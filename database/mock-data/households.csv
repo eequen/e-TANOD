@@ -1,0 +1,43 @@
+household_id,address,zone,latitude,longitude,head_of_family_id,num_members
+1,"63 Purok 5, Barangay San Isidro, Naga City",Zone A,13.621863,123.194581,1,3
+2,"179 Purok 3, Barangay San Isidro, Naga City",Zone A,13.621966,123.194919,4,5
+3,"180 Purok 5, Barangay San Isidro, Naga City",Zone A,13.621742,123.194666,9,2
+4,"184 Sto. Nino St., Barangay San Isidro, Naga City",Zone A,13.621605,123.194991,11,4
+5,"120 Sto. Nino St., Barangay San Isidro, Naga City",Zone A,13.621843,123.194747,15,6
+6,"33 Purok 3, Barangay San Isidro, Naga City",Zone A,13.621607,123.19492,21,5
+7,"139 Purok 4, Barangay San Isidro, Naga City",Zone A,13.621682,123.194878,26,3
+8,"115 Bagong Silang St., Barangay San Isidro, Naga City",Zone A,13.621625,123.194658,29,3
+9,"98 Purok 3, Barangay San Isidro, Naga City",Zone A,13.621964,123.194986,32,2
+10,"15 Riverside St., Barangay San Isidro, Naga City",Zone A,13.621906,123.194597,34,2
+11,"64 Sto. Nino St., Barangay San Isidro, Naga City",Zone A,13.621757,123.195004,36,6
+12,"3 Bagong Silang St., Barangay San Isidro, Naga City",Zone A,13.621711,123.195023,42,6
+13,"11 Purok 3, Barangay San Isidro, Naga City",Zone B,13.625537,123.198838,48,4
+14,"98 Purok 2, Barangay San Isidro, Naga City",Zone B,13.625395,123.199133,52,2
+15,"174 Mabini St., Barangay San Isidro, Naga City",Zone B,13.625401,123.199065,54,6
+16,"171 Mabini St., Barangay San Isidro, Naga City",Zone B,13.625408,123.198828,60,5
+17,"157 Rizal St., Barangay San Isidro, Naga City",Zone B,13.625286,123.198882,65,2
+18,"200 Purok 2, Barangay San Isidro, Naga City",Zone B,13.625613,123.199125,67,5
+19,"21 Bagong Silang St., Barangay San Isidro, Naga City",Zone B,13.625381,123.198924,72,3
+20,"2 Rizal St., Barangay San Isidro, Naga City",Zone B,13.625671,123.199035,75,4
+21,"98 Purok 5, Barangay San Isidro, Naga City",Zone B,13.625665,123.198853,79,4
+22,"145 Purok 2, Barangay San Isidro, Naga City",Zone B,13.625383,123.198988,83,3
+23,"31 Sto. Nino St., Barangay San Isidro, Naga City",Zone B,13.625589,123.198908,86,6
+24,"72 Riverside St., Barangay San Isidro, Naga City",Zone B,13.625371,123.199137,92,6
+25,"50 Purok 3, Barangay San Isidro, Naga City",Zone C,13.617829,123.190517,98,3
+26,"27 Rizal St., Barangay San Isidro, Naga City",Zone C,13.617832,123.19067,101,2
+27,"145 Purok 3, Barangay San Isidro, Naga City",Zone C,13.618058,123.190294,103,4
+28,"116 Mabini St., Barangay San Isidro, Naga City",Zone C,13.618023,123.190341,107,6
+29,"155 Riverside St., Barangay San Isidro, Naga City",Zone C,13.617793,123.190469,113,4
+30,"74 Rizal St., Barangay San Isidro, Naga City",Zone C,13.618161,123.190421,117,5
+31,"105 Bagong Silang St., Barangay San Isidro, Naga City",Zone C,13.617847,123.190523,122,2
+32,"49 Mabini St., Barangay San Isidro, Naga City",Zone C,13.617885,123.190524,124,6
+33,"26 Rizal St., Barangay San Isidro, Naga City",Zone C,13.618166,123.190673,130,6
+34,"44 Purok 3, Barangay San Isidro, Naga City",Zone C,13.618014,123.19053,136,3
+35,"177 Mabini St., Barangay San Isidro, Naga City",Zone C,13.618219,123.190407,139,4
+36,"159 Purok 4, Barangay San Isidro, Naga City",Zone C,13.618136,123.19037,143,4
+37,"20 Rizal St., Barangay San Isidro, Naga City",Outlying Area,13.632033,123.205028,147,3
+38,"84 Bagong Silang St., Barangay San Isidro, Naga City",Outlying Area,13.631976,123.204956,150,6
+39,"102 Purok 1, Barangay San Isidro, Naga City",Outlying Area,13.610536,123.183013,156,4
+40,"34 Purok 1, Barangay San Isidro, Naga City",Outlying Area,13.610527,123.182964,160,2
+41,"57 Bagong Silang St., Barangay San Isidro, Naga City",Outlying Area,13.640001,123.189964,162,6
+42,"59 Rizal St., Barangay San Isidro, Naga City",Outlying Area,13.64002,123.189974,168,5

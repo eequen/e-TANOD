@@ -1,0 +1,26 @@
+# Node (mobile-app, admin-dashboard)
+node_modules/
+.next/
+dist/
+.expo/
+
+# .NET (backend-api)
+bin/
+obj/
+*.user
+
+# Python (ai-service)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Env & secrets
+.env
+.env.local
+*.pem
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
