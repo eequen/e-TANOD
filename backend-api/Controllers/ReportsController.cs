@@ -13,6 +13,8 @@ namespace BackendApi.Controllers;
 [Route("api/[controller]")]
 public class ReportsController : ControllerBase
 {
+    private static readonly string[] DisasterTypes = { "Fire", "Typhoon", "Landslide", "Flood" };
+
     private readonly AppDbContext _dbContext;
 
     public ReportsController(AppDbContext dbContext)
@@ -59,6 +61,15 @@ public class ReportsController : ControllerBase
         {
             return BadRequest("AccountId and HouseholdId are required.");
         }
+
+        if (string.IsNullOrWhiteSpace(report.DisasterType) ||
+            !DisasterTypes.Contains(report.DisasterType, StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest("DisasterType must be one of: Fire, Typhoon, Landslide, Flood.");
+        }
+
+        report.DisasterType = DisasterTypes.First(type =>
+            type.Equals(report.DisasterType, StringComparison.OrdinalIgnoreCase));
 
         if (report.Latitude == 0m && report.Longitude == 0m)
         {

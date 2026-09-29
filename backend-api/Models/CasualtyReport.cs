@@ -18,6 +18,9 @@ public class CasualtyReport
     [Column("household_id")]
     public int HouseholdId { get; set; }
 
+    [Column("disaster_type")]
+    public string? DisasterType { get; set; }
+
     [Column("priority_tag")]
     public string PriorityTag { get; set; } = "Green";
 

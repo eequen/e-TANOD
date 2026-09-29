@@ -1,0 +1,21 @@
+export const colors = {
+  maroon: "#7A1F2B",
+  maroonDark: "#54131D",
+  gold: "#F2C14E",
+  goldBorder: "#D9A929",
+  blush: "#F8E9E9",
+  surface: "#F5F2F1",
+  border: "#D9D1CE",
+  muted: "#817B78",
+  text: "#292524",
+  white: "#FFFFFF",
+  pinOrange: "#E88935",
+  pinPink: "#D65E7A",
+};
+
+export const fonts = {
+  regular: "Inter_400Regular",
+  medium: "Inter_500Medium",
+  semibold: "Inter_600SemiBold",
+  bold: "Inter_700Bold",
+};

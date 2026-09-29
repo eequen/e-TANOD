@@ -49,6 +49,7 @@ CREATE TABLE casualty_reports (
     report_id INT AUTO_INCREMENT PRIMARY KEY,
     account_id INT NOT NULL,
     household_id INT NOT NULL,
+    disaster_type VARCHAR(30),
     priority_tag ENUM('Red','Orange','Green') NOT NULL,
     description TEXT,
     latitude DECIMAL(9,6) NOT NULL,
@@ -103,7 +104,10 @@ INSERT INTO households (household_id, address, zone, latitude, longitude, head_o
 (39, '14 Purok 5, Barangay Tabangao Ambulong, Batangas City', 'Purok 5', 13.765040, 121.065010, 156, 4),
 (40, '59 Purok 5, Barangay Tabangao Ambulong, Batangas City', 'Purok 5', 13.765690, 121.065740, 160, 2),
 (41, '88 Purok 6, Barangay Tabangao Ambulong, Batangas City', 'Purok 6', 13.766970, 121.067230, 162, 6),
-(42, '25 Purok 6, Barangay Tabangao Ambulong, Batangas City', 'Purok 6', 13.767520, 121.068090, 168, 5);
+(42, '25 Purok 6, Barangay Tabangao Ambulong, Batangas City', 'Purok 6', 13.767520, 121.068090, 168, 5),
+(43, 'DEMO household A, Purok 1, Barangay Tabangao Ambulong, Batangas City', 'Purok 1', 13.760900, 121.058900, 173, 1),
+(44, 'DEMO household B, Purok 2, Barangay Tabangao Ambulong, Batangas City', 'Purok 2', 13.762100, 121.061200, 174, 1),
+(45, 'DEMO household C, Purok 3, Barangay Tabangao Ambulong, Batangas City', 'Purok 3', 13.763800, 121.063500, 175, 1);
 
 -- Members (with synthetic birthdate and contact number)
 INSERT INTO members (member_id, household_id, first_name, last_name, sex, age, birthdate, contact_number, relationship_to_head, is_senior_citizen, is_pwd) VALUES
@@ -278,7 +282,10 @@ INSERT INTO members (member_id, household_id, first_name, last_name, sex, age, b
 (169, 42, 'Cristina', 'Villanueva', 'F', 27, '1997-07-15', '09123456949', 'Daughter', 0, 0),
 (170, 42, 'Pedro', 'Cruz', 'M', 63, '1961-11-04', '09123456950', 'Grandparent', 1, 0),
 (171, 42, 'Teresita', 'Navarro', 'F', 21, '2003-03-21', '09123456951', 'In-law', 0, 0),
-(172, 42, 'Carmen', 'Ramos', 'F', 40, '1984-09-12', '09123456952', 'Sibling', 0, 0);
+(172, 42, 'Carmen', 'Ramos', 'F', 40, '1984-09-12', '09123456952', 'Sibling', 0, 0),
+(173, 43, 'Kent Patrick', 'Ilao', 'M', 28, '1998-06-14', '09931578588', 'Head', 0, 0),
+(174, 44, 'Faith', 'Gonzales', 'F', 25, '2001-09-03', '09931578589', 'Head', 0, 0),
+(175, 45, 'Alyzza Monique', 'Aragon', 'F', 25, '2000-12-12', '09931578587', 'Head', 0, 0);
 
 -- Accounts (Admin account + pre-seeded accounts ONLY for the reporters of seed casualty reports)
 INSERT INTO accounts (account_id, member_id, username, email, password_hash, is_verified, role) VALUES
@@ -309,28 +316,28 @@ INSERT INTO accounts (account_id, member_id, username, email, password_hash, is_
 (25, 168, 'joy.gonzales42', 'joy.gonzales42@example.com', 'MOCK_HASH_NOT_REAL', 1, 'resident');
 
 -- Casualty Reports (simulated flood scenario referencing seeded accounts)
-INSERT INTO casualty_reports (report_id, account_id, household_id, priority_tag, description, latitude, longitude, photo_url, status) VALUES
-(1, 2, 21, 'Orange', 'Minor injury, needs first aid supplies', 13.625621, 123.19886, NULL, 'Verified'),
-(2, 3, 10, 'Green', 'Flood water receding, monitoring situation', 13.621914, 123.194553, NULL, 'Resolved'),
-(3, 4, 26, 'Orange', 'Ground floor flooded, family relocated upstairs', 13.617787, 123.190706, NULL, 'Submitted'),
-(4, 5, 4, 'Orange', 'Ground floor flooded, family relocated upstairs', 13.621567, 123.194972, NULL, 'Resolved'),
-(5, 6, 5, 'Green', 'Minor property damage, no injuries', 13.621851, 123.194761, NULL, 'Submitted'),
-(6, 7, 27, 'Orange', 'Minor injury, needs first aid supplies', 13.618014, 123.19025, NULL, 'Resolved'),
-(7, 8, 18, 'Orange', 'Minor injury, needs first aid supplies', 13.625606, 123.199106, NULL, 'Resolved'),
-(8, 9, 33, 'Orange', 'Flood water entering home, requesting relief goods', 13.618146, 123.190702, NULL, 'Verified'),
-(9, 10, 12, 'Green', 'Minor property damage, no injuries', 13.621718, 123.195026, NULL, 'Submitted'),
-(10, 11, 19, 'Green', 'Flood water receding, monitoring situation', 13.62536, 123.198972, NULL, 'Verified'),
-(11, 12, 2, 'Red', 'Elderly resident unable to evacuate, needs rescue', 13.621992, 123.194884, NULL, 'Submitted'),
-(12, 13, 17, 'Orange', 'Ground floor flooded, family relocated upstairs', 13.625244, 123.198888, NULL, 'Resolved'),
-(13, 14, 7, 'Green', 'Requesting evacuation center info', 13.621702, 123.194887, NULL, 'Verified'),
-(14, 15, 34, 'Orange', 'Flood water entering home, requesting relief goods', 13.618048, 123.190574, NULL, 'Submitted'),
-(15, 16, 3, 'Orange', 'Minor injury, needs first aid supplies', 13.621698, 123.194686, NULL, 'Submitted'),
-(16, 17, 14, 'Green', 'Flood water receding, monitoring situation', 13.625373, 123.199122, NULL, 'Verified'),
-(17, 18, 36, 'Green', 'Minor property damage, no injuries', 13.618122, 123.190381, NULL, 'Verified'),
-(18, 19, 22, 'Orange', 'Ground floor flooded, family relocated upstairs', 13.625346, 123.198963, NULL, 'Verified'),
-(19, 20, 37, 'Orange', 'Flood water entering home, requesting relief goods', 13.632, 123.205018, NULL, 'Submitted'),
-(20, 21, 38, 'Orange', 'Ground floor flooded, family relocated upstairs', 13.632012, 123.204934, NULL, 'Verified'),
-(21, 22, 39, 'Orange', 'Flood water entering home, requesting relief goods', 13.610574, 123.183059, NULL, 'Resolved'),
-(22, 23, 40, 'Red', 'Family trapped on rooftop, water rising fast', 13.6105, 123.182937, NULL, 'Submitted'),
-(23, 24, 41, 'Orange', 'Minor injury, needs first aid supplies', 13.639977, 123.189914, NULL, 'Submitted'),
-(24, 25, 42, 'Orange', 'Flood water entering home, requesting relief goods', 13.640027, 123.190019, NULL, 'Resolved');
+INSERT INTO casualty_reports (report_id, account_id, household_id, disaster_type, priority_tag, description, latitude, longitude, photo_url, status) VALUES
+(1, 2, 21, 'Flood', 'Orange', 'Minor injury, needs first aid supplies', 13.761880, 121.060920, NULL, 'Verified'),
+(2, 3, 10, 'Flood', 'Green', 'Flood water receding, monitoring situation', 13.764410, 121.063990, NULL, 'Resolved'),
+(3, 4, 26, 'Flood', 'Orange', 'Ground floor flooded, family relocated upstairs', 13.764600, 121.064760, NULL, 'Submitted'),
+(4, 5, 4, 'Flood', 'Orange', 'Ground floor flooded, family relocated upstairs', 13.761302, 121.060202, NULL, 'Resolved'),
+(5, 6, 5, 'Flood', 'Green', 'Minor property damage, no injuries', 13.761780, 121.060745, NULL, 'Submitted'),
+(6, 7, 27, 'Flood', 'Orange', 'Minor injury, needs first aid supplies', 13.765210, 121.065340, NULL, 'Resolved'),
+(7, 8, 18, 'Flood', 'Orange', 'Minor injury, needs first aid supplies', 13.768250, 121.068820, NULL, 'Resolved'),
+(8, 9, 33, 'Flood', 'Orange', 'Flood water entering home, requesting relief goods', 13.761420, 121.059760, NULL, 'Verified'),
+(9, 10, 12, 'Flood', 'Green', 'Minor property damage, no injuries', 13.765460, 121.065240, NULL, 'Submitted'),
+(10, 11, 19, 'Flood', 'Green', 'Flood water receding, monitoring situation', 13.760180, 121.058500, NULL, 'Verified'),
+(11, 12, 2, 'Flood', 'Red', 'Elderly resident unable to evacuate, needs rescue', 13.760548, 121.057890, NULL, 'Submitted'),
+(12, 13, 17, 'Flood', 'Orange', 'Ground floor flooded, family relocated upstairs', 13.767830, 121.068250, NULL, 'Resolved'),
+(13, 14, 7, 'Flood', 'Green', 'Requesting evacuation center info', 13.762960, 121.062180, NULL, 'Verified'),
+(14, 15, 34, 'Flood', 'Orange', 'Flood water entering home, requesting relief goods', 13.761950, 121.060420, NULL, 'Submitted'),
+(15, 16, 3, 'Flood', 'Orange', 'Minor injury, needs first aid supplies', 13.760865, 121.058315, NULL, 'Submitted'),
+(16, 17, 14, 'Flood', 'Green', 'Flood water receding, monitoring situation', 13.766240, 121.066520, NULL, 'Verified'),
+(17, 18, 36, 'Flood', 'Green', 'Minor property damage, no injuries', 13.763430, 121.063180, NULL, 'Verified'),
+(18, 19, 22, 'Flood', 'Orange', 'Ground floor flooded, family relocated upstairs', 13.762440, 121.061510, NULL, 'Verified'),
+(19, 20, 37, 'Flood', 'Orange', 'Flood water entering home, requesting relief goods', 13.763980, 121.063820, NULL, 'Submitted'),
+(20, 21, 38, 'Flood', 'Orange', 'Ground floor flooded, family relocated upstairs', 13.764540, 121.064500, NULL, 'Verified'),
+(21, 22, 39, 'Flood', 'Orange', 'Flood water entering home, requesting relief goods', 13.765040, 121.065010, NULL, 'Resolved'),
+(22, 23, 40, 'Flood', 'Red', 'Family trapped on rooftop, water rising fast', 13.765690, 121.065740, NULL, 'Submitted'),
+(23, 24, 41, 'Flood', 'Orange', 'Minor injury, needs first aid supplies', 13.766970, 121.067230, NULL, 'Submitted'),
+(24, 25, 42, 'Flood', 'Orange', 'Flood water entering home, requesting relief goods', 13.767520, 121.068090, NULL, 'Resolved');

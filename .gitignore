@@ -8,6 +8,7 @@ dist/
 bin/
 obj/
 *.user
+backend-api/uploads/
 
 # Python (ai-service)
 __pycache__/
