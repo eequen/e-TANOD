@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<CasualtyReport> CasualtyReports => Set<CasualtyReport>();
+    public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +65,13 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
             entity.Property(r => r.Latitude).HasPrecision(9, 6);
             entity.Property(r => r.Longitude).HasPrecision(9, 6);
+        });
+
+        modelBuilder.Entity<Broadcast>(entity =>
+        {
+            entity.ToTable("broadcasts");
+            entity.HasKey(b => b.BroadcastId);
+            entity.HasIndex(b => b.CreatedAt).HasDatabaseName("idx_broadcasts_created");
         });
 
         base.OnModelCreating(modelBuilder);

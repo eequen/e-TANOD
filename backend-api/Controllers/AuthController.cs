@@ -122,6 +122,34 @@ public class AuthController : ControllerBase
         return Ok(ToSession(account));
     }
 
+    [HttpPost("admin-login")]
+    public async Task<ActionResult<AdminSessionResponse>> AdminLogin(
+        [FromBody] AdminLoginRequest request, [FromServices] AdminTokenService tokens)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.OfficialId) || string.IsNullOrEmpty(request.Password))
+        {
+            return BadRequest("Official ID and password are required.");
+        }
+
+        var officialId = request.OfficialId.Trim();
+        var account = await _dbContext.Accounts
+            .FirstOrDefaultAsync(item => item.Role == "admin" && item.Username == officialId);
+
+        if (account is null || !PasswordHasher.Verify(request.Password, account.PasswordHash))
+        {
+            return Unauthorized("Incorrect Official ID or password.");
+        }
+
+        var expiresAt = DateTimeOffset.UtcNow.AddHours(8);
+        return Ok(new AdminSessionResponse(
+            tokens.Issue(account.AccountId, expiresAt),
+            expiresAt.UtcDateTime,
+            account.AccountId,
+            account.Username ?? officialId,
+            account.DisplayName ?? account.Username ?? officialId,
+            account.PositionTitle));
+    }
+
     private static SessionResponse ToSession(Account account)
     {
         var member = account.Member;

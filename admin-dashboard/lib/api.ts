@@ -1,2 +1,79 @@
-// Central fetch helper pointing at backend-api
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5123";
+
+const SESSION_KEY = "etanod.admin.session";
+
+export type AdminSession = {
+	token: string;
+	expiresAt: string;
+	accountId: number;
+	username: string;
+	displayName: string;
+	position: string | null;
+};
+
+export function getSession(): AdminSession | null {
+	if (typeof window === "undefined") return null;
+	try {
+		const raw = window.sessionStorage.getItem(SESSION_KEY);
+		if (!raw) return null;
+		const session = JSON.parse(raw) as AdminSession;
+		const expiresAt = Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(session.expiresAt) ? session.expiresAt : `${session.expiresAt}Z`);
+		return expiresAt > Date.now() ? session : null;
+	} catch {
+		return null;
+	}
+}
+
+export function saveSession(session: AdminSession) {
+	window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+}
+
+export function clearSession() {
+	window.sessionStorage.removeItem(SESSION_KEY);
+}
+
+export class ApiError extends Error {
+	status: number;
+	constructor(message: string, status: number) {
+		super(message);
+		this.status = status;
+	}
+}
+
+async function readError(response: Response): Promise<string> {
+	const text = await response.text();
+	try {
+		const parsed = JSON.parse(text);
+		if (typeof parsed === "string") return parsed;
+		if (parsed?.detail || parsed?.title) return parsed.detail || parsed.title;
+	} catch {
+		return text || `Request failed (${response.status})`;
+	}
+	return text || `Request failed (${response.status})`;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+	const session = getSession();
+	const headers = new Headers(init.headers);
+	if (init.body) headers.set("Content-Type", "application/json");
+	if (session) headers.set("Authorization", `Bearer ${session.token}`);
+
+	let response: Response;
+	try {
+		response = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+	} catch {
+		throw new ApiError(`Cannot reach the API at ${API_URL}. Is backend-api running?`, 0);
+	}
+
+	if (response.status === 401 && !path.includes("/auth/")) {
+		clearSession();
+		if (typeof window !== "undefined") window.location.href = "/login";
+	}
+	if (!response.ok) throw new ApiError(await readError(response), response.status);
+	return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+export function photoSrc(photoUrl: string | null): string | null {
+	if (!photoUrl) return null;
+	return /^https?:\/\//.test(photoUrl) ? photoUrl : `${API_URL}${photoUrl}`;
+}

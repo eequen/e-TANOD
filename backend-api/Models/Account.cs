@@ -28,5 +28,11 @@ public class Account
     [Column("role")]
     public string Role { get; set; } = "resident";
 
+    [Column("display_name")]
+    public string? DisplayName { get; set; }
+
+    [Column("position_title")]
+    public string? PositionTitle { get; set; }
+
     public Member? Member { get; set; }
 }

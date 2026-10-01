@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.RateLimiting;
 using BackendApi.Data;
+using BackendApi.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -39,6 +40,7 @@ builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
         .AllowAnyHeader()
         .AllowAnyMethod();
 }));
+    builder.Services.AddSingleton(new AdminTokenService(builder.Configuration["Admin:TokenSecret"]));
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("Default");

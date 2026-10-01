@@ -1,0 +1,40 @@
+using System;
+using System.Collections.Generic;
+using BackendApi.Services;
+
+namespace BackendApi.Models;
+
+public record AdminLoginRequest(string? OfficialId, string? Password);
+public record AdminSessionResponse(string Token, DateTime ExpiresAt, int AccountId, string Username, string DisplayName, string? Position);
+
+public record AdminReportDto(
+    int ReportId, string Ticket, string ClusterId, string? DisasterType, string Priority, string Status,
+    string? Description, decimal Latitude, decimal Longitude, string? PhotoUrl, DateTime CreatedAt,
+    int AccountId, string ReporterName, string? Zone, string? Address);
+
+public record ClusterDto(
+    string ClusterId, string? DisasterType, string Priority, string Status, int ReportCount, int PendingCount,
+    double CenterLatitude, double CenterLongitude, double RadiusMeters, string? Zone, string? Address,
+    DateTime FirstReportedAt, DateTime LatestReportedAt, List<AdminReportDto> Reports);
+
+public record ReporterStatsDto(int AccountId, string Name, int Total, int Accepted, int Rejected, string TicketId);
+public record ClusterDetailDto(ClusterDto Cluster, ReporterStatsDto? TopReporter);
+public record UpdateStatusRequest(string? Status);
+public record AdminSummaryDto(int Total, int Pending, int Verified, int Resolved, int Rejected, int ActiveClusters, string? LatestAdvisory);
+public record VerifiedClusterDto(string ClusterId, string? DisasterType, string? Zone, int ReportCount, string Status);
+
+public record OfficialReportDto(
+    string Disaster, string From, string To, DateTime GeneratedAt, int ReportCount, int VerifiedReports,
+    int AffectedFamilies, int AffectedPersons, List<VerifiedClusterDto> VerifiedClusters, string PreparedBy);
+
+public record CensusHouseholdDto(
+    int HouseholdId, string Address, string? Zone, string? HeadName, int Residents, int Seniors, int Pwd,
+    decimal Latitude, decimal Longitude);
+public record CensusDto(int Households, int Residents, int Seniors, int Pwd, List<CensusHouseholdDto> Items);
+
+public record ZoneRequest(string? Type, double? CenterLat, double? CenterLng, double? RadiusM, List<GeoPoint>? Points);
+public record ZonePreviewDto(int Households, int Residents, double AreaKm2);
+public record CreateBroadcastRequest(string? Kind, string? Title, string? Message, ZoneRequest? Zone);
+public record BroadcastDto(
+    int BroadcastId, string Kind, string Title, string Message, string ZoneType, int Households, int Residents,
+    double AreaKm2, string Status, DateTime CreatedAt);

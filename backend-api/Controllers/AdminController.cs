@@ -1,0 +1,347 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using BackendApi.Data;
+using BackendApi.Filters;
+using BackendApi.Models;
+using BackendApi.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace BackendApi.Controllers;
+
+[ApiController]
+[Route("api/admin")]
+[AdminAuthorize]
+public class AdminController : ControllerBase
+{
+    private static readonly string[] Statuses = { "Submitted", "Verified", "Resolved", "Rejected" };
+    private static readonly string[] BroadcastKinds = { "Evacuate", "Advisory", "All clear" };
+    private static readonly string[] Disasters = { "Fire", "Typhoon", "Landslide", "Flood" };
+    private static readonly TimeSpan PhilippineOffset = TimeSpan.FromHours(8);
+
+    private readonly AppDbContext _db;
+
+    public AdminController(AppDbContext db) => _db = db;
+
+    [HttpGet("reports")]
+    public async Task<ActionResult<List<AdminReportDto>>> GetReports()
+    {
+        var reports = await ReportsWithReporter().OrderByDescending(report => report.CreatedAt).ToListAsync();
+        var (_, clusterOf) = BuildClusters(reports);
+        return Ok(reports.Select(report => ToReportDto(report, clusterOf[report.ReportId])).ToList());
+    }
+
+    [HttpPatch("reports/{id:int}/status")]
+    public async Task<ActionResult> UpdateReportStatus(int id, [FromBody] UpdateStatusRequest request)
+    {
+        var status = NormalizeStatus(request?.Status);
+        if (status is null) return BadRequest("Status must be one of: Submitted, Verified, Resolved, Rejected.");
+
+        var report = await _db.CasualtyReports.FirstOrDefaultAsync(item => item.ReportId == id);
+        if (report is null) return NotFound();
+
+        report.Status = status;
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpGet("clusters")]
+    public async Task<ActionResult<List<ClusterDto>>> GetClusters([FromQuery] bool activeOnly = false)
+    {
+        var reports = await ReportsWithReporter().ToListAsync();
+        var (clusters, _) = BuildClusters(reports);
+        return Ok(clusters
+            .Where(cluster => !activeOnly || cluster.Status is "Submitted" or "Verified")
+            .OrderByDescending(cluster => PriorityRank(cluster.Priority))
+            .ThenByDescending(cluster => cluster.LatestReportedAt)
+            .ToList());
+    }
+
+    [HttpGet("clusters/{clusterId}")]
+    public async Task<ActionResult<ClusterDetailDto>> GetCluster(string clusterId)
+    {
+        var reports = await ReportsWithReporter().ToListAsync();
+        var (clusters, _) = BuildClusters(reports);
+        var cluster = clusters.FirstOrDefault(item => item.ClusterId.Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        if (cluster is null) return NotFound();
+
+        var top = cluster.Reports.OrderByDescending(report => PriorityRank(report.Priority)).ThenBy(report => report.CreatedAt).First();
+        var statuses = await _db.CasualtyReports.AsNoTracking()
+            .Where(report => report.AccountId == top.AccountId)
+            .Select(report => report.Status)
+            .ToListAsync();
+        var stats = new ReporterStatsDto(top.AccountId, top.ReporterName, statuses.Count,
+            statuses.Count(status => status is "Verified" or "Resolved"), statuses.Count(status => status == "Rejected"), top.Ticket);
+
+        return Ok(new ClusterDetailDto(cluster, stats));
+    }
+
+    [HttpPatch("clusters/{clusterId}/status")]
+    public async Task<ActionResult> UpdateClusterStatus(string clusterId, [FromBody] UpdateStatusRequest request)
+    {
+        var status = NormalizeStatus(request?.Status);
+        if (status is null or "Submitted") return BadRequest("Cluster status must be one of: Verified, Resolved, Rejected.");
+
+        var reports = await _db.CasualtyReports.ToListAsync();
+        var groups = ClusterService.Group(reports.Select(ToPoint).ToList());
+        var group = groups.FirstOrDefault(ids => ClusterService.ClusterId(ids[0]).Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        if (group is null) return NotFound();
+
+        var changeableStatuses = status == "Verified" ? new[] { "Submitted" } : new[] { "Submitted", "Verified" };
+        foreach (var report in reports.Where(report => group.Contains(report.ReportId) && changeableStatuses.Contains(report.Status)))
+        {
+            report.Status = status;
+        }
+
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<AdminSummaryDto>> GetSummary()
+    {
+        var reports = await ReportsWithReporter().ToListAsync();
+        var (clusters, _) = BuildClusters(reports);
+        var latestAdvisory = await _db.Broadcasts.AsNoTracking()
+            .Where(broadcast => broadcast.Kind == "Advisory")
+            .OrderByDescending(broadcast => broadcast.CreatedAt)
+            .Select(broadcast => broadcast.Title)
+            .FirstOrDefaultAsync();
+
+        return Ok(new AdminSummaryDto(
+            reports.Count,
+            reports.Count(report => report.Status == "Submitted"),
+            reports.Count(report => report.Status == "Verified"),
+            reports.Count(report => report.Status == "Resolved"),
+            reports.Count(report => report.Status == "Rejected"),
+            clusters.Count(cluster => cluster.Status is "Submitted" or "Verified"),
+            latestAdvisory));
+    }
+
+    [HttpGet("official-report")]
+    public async Task<ActionResult<OfficialReportDto>> GetOfficialReport(
+        [FromQuery] string? disaster, [FromQuery] string? from, [FromQuery] string? to)
+    {
+        if (!TryParseDate(from, out var fromDate) || !TryParseDate(to, out var toDate) || toDate < fromDate)
+            return BadRequest("Provide a valid date range as yyyy-MM-dd.");
+
+        string? disasterType = null;
+        if (!string.IsNullOrWhiteSpace(disaster) && !disaster.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            disasterType = Disasters.FirstOrDefault(item => item.Equals(disaster, StringComparison.OrdinalIgnoreCase));
+            if (disasterType is null) return BadRequest("Disaster must be Fire, Typhoon, Landslide, Flood, or All.");
+        }
+
+        var fromUtc = fromDate.Add(-PhilippineOffset);
+        var toUtc = toDate.AddDays(1).Add(-PhilippineOffset);
+        IQueryable<CasualtyReport> query = ReportsWithReporter().Where(report => report.CreatedAt >= fromUtc && report.CreatedAt < toUtc);
+        if (disasterType is not null) query = query.Where(report => report.DisasterType == disasterType);
+
+        var reports = await query.ToListAsync();
+        var (clusters, _) = BuildClusters(reports);
+        var countedReports = reports.Where(report => report.Status != "Rejected").ToList();
+        var householdIds = countedReports.Select(report => report.HouseholdId).Distinct().ToList();
+        var memberCounts = await MemberCountsByHousehold();
+        var affectedPersons = householdIds.Sum(id => memberCounts.TryGetValue(id, out var count) ? count : 0);
+
+        var adminId = (int)HttpContext.Items[AdminAuthorizeAttribute.AccountIdItem]!;
+        var admin = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(account => account.AccountId == adminId);
+
+        return Ok(new OfficialReportDto(
+            disasterType ?? "All", fromDate.ToString("yyyy-MM-dd"), toDate.ToString("yyyy-MM-dd"), DateTime.UtcNow,
+            reports.Count, reports.Count(report => report.Status is "Verified" or "Resolved"),
+            householdIds.Count, affectedPersons,
+            clusters.Where(cluster => cluster.Status is "Verified" or "Resolved")
+                .Select(cluster => new VerifiedClusterDto(cluster.ClusterId, cluster.DisasterType, cluster.Zone, cluster.ReportCount, cluster.Status)).ToList(),
+            admin?.DisplayName ?? admin?.Username ?? "Barangay official"));
+    }
+
+    [HttpGet("census")]
+    public async Task<ActionResult<CensusDto>> GetCensus()
+    {
+        var households = await _db.Households.AsNoTracking().Include(household => household.Members)
+            .OrderBy(household => household.HouseholdId).ToListAsync();
+        var items = households.Select(household =>
+        {
+            var members = household.Members ?? new List<Member>();
+            var head = members.FirstOrDefault(member => member.MemberId == household.HeadOfFamilyId)
+                       ?? members.FirstOrDefault(member => member.RelationshipToHead == "Head");
+            return new CensusHouseholdDto(household.HouseholdId, household.Address, household.Zone,
+                head is null ? null : $"{head.FirstName} {head.LastName}", members.Count,
+                members.Count(member => member.IsSeniorCitizen), members.Count(member => member.IsPwd),
+                household.Latitude, household.Longitude);
+        }).ToList();
+
+        return Ok(new CensusDto(items.Count, items.Sum(item => item.Residents), items.Sum(item => item.Seniors), items.Sum(item => item.Pwd), items));
+    }
+
+    [HttpPost("broadcasts/preview")]
+    public async Task<ActionResult<ZonePreviewDto>> PreviewZone([FromBody] ZoneRequest zone)
+    {
+        var error = ValidateZone(zone);
+        if (error is not null) return BadRequest(error);
+        return Ok(await MeasureZone(zone));
+    }
+
+    [HttpGet("broadcasts")]
+    public async Task<ActionResult<List<BroadcastDto>>> GetBroadcasts([FromQuery] int limit = 10)
+    {
+        var rows = await _db.Broadcasts.AsNoTracking().OrderByDescending(item => item.CreatedAt)
+            .Take(Math.Clamp(limit, 1, 50)).ToListAsync();
+        return Ok(rows.Select(ToBroadcastDto).ToList());
+    }
+
+    [HttpPost("broadcasts")]
+    public async Task<ActionResult<BroadcastDto>> CreateBroadcast([FromBody] CreateBroadcastRequest request)
+    {
+        var kind = BroadcastKinds.FirstOrDefault(item => item.Equals(request?.Kind?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (kind is null) return BadRequest("Kind must be Evacuate, Advisory, or All clear.");
+
+        var title = request!.Title?.Trim();
+        var message = request.Message?.Trim();
+        if (string.IsNullOrEmpty(title) || title.Length > 150) return BadRequest("Title is required (max 150 characters).");
+        if (string.IsNullOrEmpty(message) || message.Length > 1000) return BadRequest("Message is required (max 1000 characters).");
+
+        var error = ValidateZone(request.Zone);
+        if (error is not null) return BadRequest(error);
+
+        var zone = request.Zone!;
+        var measured = await MeasureZone(zone);
+        if (measured.Residents == 0) return BadRequest("The selected zone contains no registered residents.");
+
+        var broadcast = new Broadcast
+        {
+            Kind = kind,
+            Title = title,
+            Message = message,
+            ZoneType = zone.Type!.ToLowerInvariant(),
+            ZoneJson = JsonSerializer.Serialize(zone),
+            Households = measured.Households,
+            Residents = measured.Residents,
+            AreaKm2 = measured.AreaKm2,
+            Status = "Queued",
+            CreatedByAccountId = (int)HttpContext.Items[AdminAuthorizeAttribute.AccountIdItem]!,
+            CreatedAt = DateTime.UtcNow,
+        };
+        _db.Broadcasts.Add(broadcast);
+        await _db.SaveChangesAsync();
+        return StatusCode(StatusCodes.Status201Created, ToBroadcastDto(broadcast));
+    }
+
+    private IQueryable<CasualtyReport> ReportsWithReporter() =>
+        _db.CasualtyReports.AsNoTracking()
+            .Include(report => report.Household)
+            .Include(report => report.Account)
+            .ThenInclude(account => account!.Member);
+
+    private async Task<Dictionary<int, int>> MemberCountsByHousehold() =>
+        await _db.Members.AsNoTracking()
+            .GroupBy(member => member.HouseholdId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Key, item => item.Count);
+
+    private static ClusterPoint ToPoint(CasualtyReport report) =>
+        new(report.ReportId, report.DisasterType, (double)report.Latitude, (double)report.Longitude);
+
+    private static (List<ClusterDto> Clusters, Dictionary<int, string> ClusterOf) BuildClusters(IReadOnlyList<CasualtyReport> reports)
+    {
+        var byId = reports.ToDictionary(report => report.ReportId);
+        var clusterOf = new Dictionary<int, string>();
+        var clusters = new List<ClusterDto>();
+
+        foreach (var group in ClusterService.Group(reports.Select(ToPoint).ToList()))
+        {
+            var id = ClusterService.ClusterId(group[0]);
+            var members = group.Select(reportId => byId[reportId]).ToList();
+            foreach (var member in members) clusterOf[member.ReportId] = id;
+
+            var latitude = members.Average(member => (double)member.Latitude);
+            var longitude = members.Average(member => (double)member.Longitude);
+            var spread = members.Max(member => GeoMath.DistanceMeters(latitude, longitude, (double)member.Latitude, (double)member.Longitude));
+            var first = members.OrderBy(member => member.CreatedAt).First();
+            var statuses = members.Select(member => member.Status).ToList();
+            var dtos = members.OrderByDescending(member => member.CreatedAt).Select(member => ToReportDto(member, id)).ToList();
+
+            clusters.Add(new ClusterDto(
+                id, first.DisasterType,
+                members.OrderByDescending(member => PriorityRank(member.PriorityTag)).First().PriorityTag,
+                DeriveClusterStatus(statuses), members.Count, statuses.Count(status => status == "Submitted"),
+                latitude, longitude, Math.Max(25, spread + 15),
+                first.Household?.Zone, first.Household?.Address,
+                first.CreatedAt, members.Max(member => member.CreatedAt), dtos));
+        }
+
+        return (clusters, clusterOf);
+    }
+
+    private static string DeriveClusterStatus(IReadOnlyCollection<string> statuses)
+    {
+        if (statuses.All(status => status == "Rejected")) return "Rejected";
+        var live = statuses.Where(status => status != "Rejected").ToList();
+        if (live.Any(status => status == "Submitted")) return "Submitted";
+        return live.Any(status => status == "Verified") ? "Verified" : "Resolved";
+    }
+
+    private static AdminReportDto ToReportDto(CasualtyReport report, string clusterId)
+    {
+        var member = report.Account?.Member;
+        var name = member is not null ? $"{member.FirstName} {member.LastName}" : report.Account?.Username ?? "Unknown";
+        return new AdminReportDto(report.ReportId, $"T-{report.ReportId}", clusterId, report.DisasterType, report.PriorityTag,
+            report.Status, report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.CreatedAt,
+            report.AccountId, name, report.Household?.Zone, report.Household?.Address);
+    }
+
+    private static int PriorityRank(string? priority) => priority switch { "Red" => 3, "Orange" => 2, _ => 1 };
+
+    private static string? NormalizeStatus(string? status) =>
+        Statuses.FirstOrDefault(value => value.Equals(status?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static bool TryParseDate(string? value, out DateTime date) =>
+        DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    private static BroadcastDto ToBroadcastDto(Broadcast broadcast) =>
+        new(broadcast.BroadcastId, broadcast.Kind, broadcast.Title, broadcast.Message, broadcast.ZoneType,
+            broadcast.Households, broadcast.Residents, broadcast.AreaKm2, broadcast.Status, broadcast.CreatedAt);
+
+    private static string? ValidateZone(ZoneRequest? zone)
+    {
+        static bool ValidLatLng(double latitude, double longitude) => latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180;
+
+        switch (zone?.Type?.ToLowerInvariant())
+        {
+            case "circle":
+                if (zone.CenterLat is null || zone.CenterLng is null || !ValidLatLng(zone.CenterLat.Value, zone.CenterLng.Value))
+                    return "Circle zone needs a valid center.";
+                if (zone.RadiusM is null or < 20 or > 5000) return "Radius must be between 20 m and 5,000 m.";
+                return null;
+            case "polygon":
+                if (zone.Points is null || zone.Points.Count < 3 || zone.Points.Count > 100)
+                    return "Polygon zone needs 3 to 100 points.";
+                return zone.Points.All(point => ValidLatLng(point.Lat, point.Lng)) ? null : "Polygon contains an invalid coordinate.";
+            default:
+                return "Zone type must be circle or polygon.";
+        }
+    }
+
+    private async Task<ZonePreviewDto> MeasureZone(ZoneRequest zone)
+    {
+        var isCircle = zone.Type!.Equals("circle", StringComparison.OrdinalIgnoreCase);
+        var polygon = isCircle ? null : zone.Points!;
+        var households = await _db.Households.AsNoTracking().ToListAsync();
+        var inside = households.Where(household => isCircle
+            ? GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)household.Latitude, (double)household.Longitude) <= zone.RadiusM!.Value
+            : GeoMath.PolygonContains(polygon!, (double)household.Latitude, (double)household.Longitude)).ToList();
+
+        var memberCounts = await MemberCountsByHousehold();
+        var residents = inside.Sum(household => memberCounts.TryGetValue(household.HouseholdId, out var count) ? count : 0);
+        var area = isCircle
+            ? Math.PI * zone.RadiusM!.Value * zone.RadiusM.Value / 1_000_000
+            : GeoMath.PolygonAreaKm2(polygon!);
+        return new ZonePreviewDto(inside.Count, residents, Math.Round(area, 3));
+    }
+}
