@@ -171,3 +171,6 @@ member_id,household_id,first_name,last_name,sex,age,birthdate,contact_number,rel
 170,42,Pedro,Cruz,M,63,1961-11-04,09123456950,Grandparent,1,0
 171,42,Teresita,Navarro,F,21,2003-03-21,09123456951,In-law,0,0
 172,42,Carmen,Ramos,F,40,1984-09-12,09123456952,Sibling,0,0
+173,43,Kent Patrick,Ilao,M,28,1998-06-14,09931578588,Head,0,0
+174,44,Faith,Gonzales,F,25,2001-09-03,09931578589,Head,0,0
+175,45,Alyzza Monique,Aragon,F,25,2000-12-12,09931578587,Head,0,0

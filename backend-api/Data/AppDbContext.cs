@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("households");
             entity.HasKey(h => h.HouseholdId);
+            entity.HasIndex(h => h.Zone).HasDatabaseName("idx_households_zone");
             entity.Property(h => h.Latitude).HasPrecision(9, 6);
             entity.Property(h => h.Longitude).HasPrecision(9, 6);
         });
@@ -28,10 +29,11 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("members");
             entity.HasKey(m => m.MemberId);
+            entity.HasIndex(m => m.HouseholdId).HasDatabaseName("idx_members_household");
             entity.HasOne(m => m.Household)
                 .WithMany(h => h.Members)
                 .HasForeignKey(m => m.HouseholdId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Account>(entity =>
@@ -48,14 +50,18 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("casualty_reports");
             entity.HasKey(r => r.ReportId);
+            entity.HasIndex(r => new { r.AccountId, r.CreatedAt }).HasDatabaseName("idx_reports_account_created");
+            entity.HasIndex(r => new { r.HouseholdId, r.CreatedAt }).HasDatabaseName("idx_reports_household_created");
+            entity.HasIndex(r => new { r.Status, r.CreatedAt }).HasDatabaseName("idx_reports_status_created");
+            entity.HasIndex(r => new { r.Latitude, r.Longitude }).HasDatabaseName("idx_reports_location");
             entity.HasOne(r => r.Account)
                 .WithMany()
                 .HasForeignKey(r => r.AccountId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(r => r.Household)
                 .WithMany()
                 .HasForeignKey(r => r.HouseholdId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(r => r.Latitude).HasPrecision(9, 6);
             entity.Property(r => r.Longitude).HasPrecision(9, 6);
         });

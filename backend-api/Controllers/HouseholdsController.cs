@@ -25,7 +25,6 @@ public class HouseholdsController : ControllerBase
         var households = await _dbContext.Households
             .AsNoTracking()
             .OrderBy(h => h.HouseholdId)
-            .Take(20)
             .ToListAsync();
 
         return Ok(households);

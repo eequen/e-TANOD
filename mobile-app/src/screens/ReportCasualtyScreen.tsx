@@ -55,12 +55,12 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
       Alert.alert("Camera access needed", "Allow camera access in Settings to take a photo.");
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.6 });
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.6 });
     if (!result.canceled) setPhoto(result.assets[0]);
   };
 
   const chooseFromGallery = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.6 });
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
     if (!result.canceled) setPhoto(result.assets[0]);
   };
 
@@ -85,7 +85,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
       const location = await getReportLocation({ latitude: household.latitude, longitude: household.longitude });
       if (!location) throw new Error("We couldn't determine the incident location.");
       const photoUrl = photo ? await uploadsApi.photo(photo.uri, photo.mimeType, photo.fileName) : null;
-      await reportsApi.create({
+      const created = await reportsApi.create({
         accountId: session.accountId,
         householdId: household.householdId,
         disasterType: disaster,
@@ -94,7 +94,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         longitude: round6(location.longitude),
         photoUrl,
       });
-      Alert.alert("Report submitted", "Barangay officials have received your report.", [{ text: "OK", onPress: () => navigation.goBack() }]);
+      navigation.replace("ReportSubmitted", { reportId: created.reportId });
     } catch (cause) {
       setError(getErrorMessage(cause));
     } finally {

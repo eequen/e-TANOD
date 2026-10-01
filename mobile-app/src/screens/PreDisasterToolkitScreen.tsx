@@ -6,6 +6,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Backpack, BatteryFull, CircleCheck, Droplet, FileText, LucideIcon, Navigation, Pill, Shirt, Siren, SquarePlus, Utensils, Zap } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { StepHeading } from "../components/StepHeading";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -79,6 +80,7 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
           <Pressable style={styles.navigateButton} onPress={navigate} accessibilityRole="button"><Navigation size={14} color={colors.white} /><Txt size={11} weight="bold" color={colors.white}>Navigate</Txt></Pressable>
         </View>
       </ScrollView>
+      <ResidentBottomBar active="Home" />
     </View>
   );
 }

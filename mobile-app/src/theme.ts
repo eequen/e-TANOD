@@ -11,6 +11,8 @@ export const colors = {
   white: "#FFFFFF",
   pinOrange: "#E88935",
   pinPink: "#D65E7A",
+  red: "#B3261E",
+  green: "#2F8F57",
 };
 
 export const fonts = {

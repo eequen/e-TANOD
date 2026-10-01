@@ -9,7 +9,7 @@ Registration matches the resident's name and mobile number against census data a
 
 ```powershell
 cd mobile-app
-npm install
+npm ci
 $env:EXPO_PUBLIC_API_URL = "http://localhost:5123"
 npm start
 ```

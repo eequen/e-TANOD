@@ -47,6 +47,17 @@ export interface CasualtyReport extends CreateReportPayload {
   createdAt: string;
 }
 
+export interface HouseholdMember {
+  memberId: number;
+  householdId: number;
+  firstName: string;
+  lastName: string;
+  age: number | null;
+  relationshipToHead: string | null;
+  isSeniorCitizen: boolean;
+  isPwd: boolean;
+}
+
 export const authApi = {
   async register(fullName: string, mobileNumber: string, username: string, password: string): Promise<Session> {
     const { data } = await api.post<Session>("/api/auth/register", { fullName, mobileNumber, username, password });
@@ -59,8 +70,30 @@ export const authApi = {
 };
 
 export const reportsApi = {
+  async list(): Promise<CasualtyReport[]> {
+    const { data } = await api.get<CasualtyReport[]>("/api/reports");
+    return data;
+  },
+  async get(reportId: number): Promise<CasualtyReport> {
+    const { data } = await api.get<CasualtyReport>(`/api/reports/${reportId}`);
+    return data;
+  },
   async create(payload: CreateReportPayload): Promise<CasualtyReport> {
     const { data } = await api.post<CasualtyReport>("/api/reports", payload);
+    return data;
+  },
+};
+
+export const householdsApi = {
+  async list(): Promise<HouseholdInfo[]> {
+    const { data } = await api.get<HouseholdInfo[]>("/api/households");
+    return data;
+  },
+};
+
+export const membersApi = {
+  async forHousehold(householdId: number): Promise<HouseholdMember[]> {
+    const { data } = await api.get<HouseholdMember[]>("/api/members", { params: { householdId } });
     return data;
   },
 };

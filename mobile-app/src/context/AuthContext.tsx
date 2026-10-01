@@ -7,7 +7,7 @@ const SESSION_KEY = "etanod.session";
 interface AuthContextValue {
   session: Session | null;
   loading: boolean;
-  login: (censusId: string, password: string) => Promise<void>;
+  login: (censusId: string, password: string, remember?: boolean) => Promise<void>;
   register: (fullName: string, mobileNumber: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -27,13 +27,17 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       .finally(() => setLoading(false));
   }, []);
 
-  const saveSession = async (next: Session) => {
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
+  const saveSession = async (next: Session, remember = true) => {
+    if (remember) {
+      await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    } else {
+      await AsyncStorage.removeItem(SESSION_KEY);
+    }
     setSession(next);
   };
 
-  const login = async (censusId: string, password: string) => {
-    await saveSession(await authApi.login(censusId, password));
+  const login = async (censusId: string, password: string, remember = true) => {
+    await saveSession(await authApi.login(censusId, password), remember);
   };
 
   const register = async (fullName: string, mobileNumber: string, username: string, password: string) => {

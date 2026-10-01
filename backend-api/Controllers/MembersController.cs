@@ -20,12 +20,16 @@ public class MembersController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Member>>> GetMembers()
+    public async Task<ActionResult<IEnumerable<Member>>> GetMembers([FromQuery] int? householdId)
     {
-        var members = await _dbContext.Members
-            .AsNoTracking()
+        var query = _dbContext.Members.AsNoTracking();
+        if (householdId.HasValue)
+        {
+            query = query.Where(m => m.HouseholdId == householdId.Value);
+        }
+
+        var members = await query
             .OrderBy(m => m.MemberId)
-            .Take(20)
             .ToListAsync();
 
         return Ok(members);

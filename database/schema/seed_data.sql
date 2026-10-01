@@ -1,5 +1,6 @@
 -- Barangay-Based Casualty Reporting System
 -- Mock/synthetic seed data for development & demo (NOT real census data)
+-- DESTRUCTIVE: drops and recreates all project tables. Run only on a disposable database.
 
 CREATE DATABASE IF NOT EXISTS barangay_reporting;
 USE barangay_reporting;
@@ -16,7 +17,10 @@ CREATE TABLE households (
     latitude DECIMAL(9,6) NOT NULL,
     longitude DECIMAL(9,6) NOT NULL,
     head_of_family_id INT,
-    num_members INT
+    num_members INT,
+    KEY idx_households_zone (zone),
+    CONSTRAINT chk_households_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_households_longitude CHECK (longitude BETWEEN -180 AND 180)
 );
 
 CREATE TABLE members (
@@ -31,7 +35,8 @@ CREATE TABLE members (
     relationship_to_head VARCHAR(50),
     is_senior_citizen TINYINT(1) DEFAULT 0,
     is_pwd TINYINT(1) DEFAULT 0,
-    FOREIGN KEY (household_id) REFERENCES households(household_id)
+    KEY idx_members_household (household_id),
+    FOREIGN KEY (household_id) REFERENCES households(household_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE accounts (
@@ -50,15 +55,21 @@ CREATE TABLE casualty_reports (
     account_id INT NOT NULL,
     household_id INT NOT NULL,
     disaster_type VARCHAR(30),
-    priority_tag ENUM('Red','Orange','Green') NOT NULL,
+    priority_tag ENUM('Red','Orange','Green') NOT NULL DEFAULT 'Green',
     description TEXT,
     latitude DECIMAL(9,6) NOT NULL,
     longitude DECIMAL(9,6) NOT NULL,
     photo_url VARCHAR(255),
-    status ENUM('Submitted','Verified','Resolved','Rejected') DEFAULT 'Submitted',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (account_id) REFERENCES accounts(account_id),
-    FOREIGN KEY (household_id) REFERENCES households(household_id)
+    status ENUM('Submitted','Verified','Resolved','Rejected') NOT NULL DEFAULT 'Submitted',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_reports_account_created (account_id, created_at),
+    KEY idx_reports_household_created (household_id, created_at),
+    KEY idx_reports_status_created (status, created_at),
+    KEY idx_reports_location (latitude, longitude),
+    CONSTRAINT chk_reports_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_reports_longitude CHECK (longitude BETWEEN -180 AND 180),
+    FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT,
+    FOREIGN KEY (household_id) REFERENCES households(household_id) ON DELETE RESTRICT
 );
 
 -- Households

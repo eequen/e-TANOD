@@ -28,7 +28,6 @@ public class ReportsController : ControllerBase
         var reports = await _dbContext.CasualtyReports
             .AsNoTracking()
             .OrderByDescending(r => r.CreatedAt)
-            .Take(20)
             .ToListAsync();
 
         return Ok(reports);
@@ -62,6 +61,11 @@ public class ReportsController : ControllerBase
             return BadRequest("AccountId and HouseholdId are required.");
         }
 
+        if (string.IsNullOrWhiteSpace(report.Description))
+        {
+            return BadRequest("Description is required.");
+        }
+
         if (string.IsNullOrWhiteSpace(report.DisasterType) ||
             !DisasterTypes.Contains(report.DisasterType, StringComparer.OrdinalIgnoreCase))
         {
@@ -71,15 +75,25 @@ public class ReportsController : ControllerBase
         report.DisasterType = DisasterTypes.First(type =>
             type.Equals(report.DisasterType, StringComparison.OrdinalIgnoreCase));
 
-        if (report.Latitude == 0m && report.Longitude == 0m)
+        if (report.Latitude is < -90m or > 90m || report.Longitude is < -180m or > 180m ||
+            (report.Latitude == 0m && report.Longitude == 0m))
         {
-            return BadRequest("Valid latitude and longitude are required.");
+            return BadRequest("Latitude must be between -90 and 90 and longitude between -180 and 180.");
         }
 
-        var hasAccount = await _dbContext.Accounts.AnyAsync(a => a.AccountId == report.AccountId);
+        if (!string.IsNullOrWhiteSpace(report.PriorityTag) &&
+            !new[] { "Red", "Orange", "Green" }.Contains(report.PriorityTag, StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest("PriorityTag must be Red, Orange, or Green.");
+        }
+
+        var account = await _dbContext.Accounts
+            .AsNoTracking()
+            .Include(a => a.Member)
+            .FirstOrDefaultAsync(a => a.AccountId == report.AccountId);
         var hasHousehold = await _dbContext.Households.AnyAsync(h => h.HouseholdId == report.HouseholdId);
 
-        if (!hasAccount)
+        if (account is null)
         {
             return BadRequest("Account does not exist.");
         }
@@ -89,9 +103,16 @@ public class ReportsController : ControllerBase
             return BadRequest("Household does not exist.");
         }
 
+        if (account.Member is not null && account.Member.HouseholdId != report.HouseholdId)
+        {
+            return BadRequest("Residents may only report incidents for their own household.");
+        }
+
         report.CreatedAt = DateTime.UtcNow;
-        report.Status ??= "Submitted";
-        report.PriorityTag ??= "Green";
+        report.Status = "Submitted";
+        report.PriorityTag = string.IsNullOrWhiteSpace(report.PriorityTag)
+            ? "Green"
+            : char.ToUpperInvariant(report.PriorityTag[0]) + report.PriorityTag.Substring(1).ToLowerInvariant();
 
         _dbContext.CasualtyReports.Add(report);
         await _dbContext.SaveChangesAsync();

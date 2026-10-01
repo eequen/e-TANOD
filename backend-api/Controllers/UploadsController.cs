@@ -22,8 +22,9 @@ public class UploadsController : ControllerBase
     }
 
     [HttpPost("photo")]
+    [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxBytes)]
-    public async Task<IActionResult> UploadPhoto([FromForm] IFormFile file)
+    public async Task<IActionResult> UploadPhoto(IFormFile file)
     {
         if (file is null || file.Length == 0)
         {
