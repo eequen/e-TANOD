@@ -67,12 +67,11 @@ Write-Host "[2/4] Admin login key" -ForegroundColor Cyan
 Write-Host "  This signs admin dashboard logins. Everyone testing together must use the SAME key." -ForegroundColor Gray
 Write-Host "  Ask your group owner for it, or press Enter for a random one (you will be logged out next run)." -ForegroundColor Gray
 if ([string]::IsNullOrWhiteSpace($env:Admin__TokenSecret)) {
-  $t = Read-Host "  Admin__TokenSecret (Enter = random for now)"
+  $t = Read-Host "  Admin__TokenSecret (Enter = use saved user-secret if set, else random for now)"
   if ([string]::IsNullOrWhiteSpace($t)) {
-    $t = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Max 256 }))
-    Write-Host "  Using a random key for this run only." -ForegroundColor Yellow
-  }
-  $env:Admin__TokenSecret = $t
+    Write-Host "  Leaving unset: backend uses 'dotnet user-secrets' value if you saved one," -ForegroundColor Yellow
+    Write-Host "  otherwise sessions reset when the API restarts." -ForegroundColor Yellow
+  } else { $env:Admin__TokenSecret = $t }
 }
 Write-Host "  OK." -ForegroundColor Green
 Write-Host ""
