@@ -32,7 +32,7 @@ def main() -> None:
     print(
         "UPDATE accounts SET "
         f"username = {sql(official_id)}, display_name = {sql(display_name)}, "
-        f"position_title = {sql(position)}, password_hash = {sql(password_hash)}, is_verified = 1 "
+        f"position_title = {sql(position)}, password_hash = {sql(password_hash)}, is_verified = true "
         "WHERE role = 'admin' AND account_id = 1;"
     )
 

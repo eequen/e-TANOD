@@ -1,17 +1,16 @@
 # Backend API (.NET 8)
 
-The API provides health checks, MariaDB-backed household and member data, and casualty report retrieval and submission.
+The API provides health checks, Supabase Postgres-backed household and member data, and casualty report retrieval and submission.
 
-## Run locally
-
-Set the database password in the current terminal session before starting the API:
+## Run locally (Supabase)
 
 ```powershell
-$env:DB_PASSWORD = "your-local-password"
+$env:SUPABASE_DB_URL = "Host=db.xxxxx.supabase.co;Port=5432;Database=postgres;Username=postgres;Password=paste-here;SSL Mode=Require;Trust Server Certificate=true;"
+$env:Admin__TokenSecret = "long-random-32-chars-min"
 dotnet run --project backend-api/backend-api.csproj --urls http://0.0.0.0:5123
 ```
 
-Optional variables are `DB_HOST`, `DB_NAME`, and `DB_USER`. The committed configuration contains a placeholder only; do not commit a real password.
+Or use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` instead of `SUPABASE_DB_URL`. The committed configuration contains a placeholder only; do not commit real passwords. See `database/supabase/README.md` for table + mock seed setup.
 
 ## API routes
 
@@ -44,7 +43,7 @@ The dashboard origin defaults to `http://localhost:3000`. Configure `Cors:Allowe
 
 The API applies a per-client limit of 120 requests per minute. Configure forwarded headers before using a reverse proxy or public tunnel so client IPs and HTTPS scheme are handled correctly.
 
-For a new empty database, use `database/schema/001_schema.sql` for tables and indexes, or `seed_data.sql` once for a destructive rebuild with demo data. Existing databases may need `002_add_disaster_type.sql`, `003_add_placeholder_residents.sql`, `004_add_query_indexes.sql`, and `005_admin_dashboard.sql`; inspect schema/IDs first. Do not rerun the destructive seed script on data you want to retain.
+For a new Supabase database, run `database/supabase/001_schema.sql` then `database/supabase/002_seed.sql` once in the SQL Editor. Legacy MariaDB files under `database/schema/` are not used on this branch.
 
 Admin API routes require a bearer token from `/api/auth/admin-login`. Set `Admin__TokenSecret` to a long random value so issued tokens remain valid across API restarts. For a fresh demo database, the admin seed account has a placeholder password hash; run `python database/tools/make_admin_update.py` and execute its generated SQL locally to assign an official ID and password.
 

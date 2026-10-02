@@ -7,7 +7,7 @@ import type { Cluster } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 export default function ClustersPage() {
-  const { data, error, loading } = useApi<Cluster[]>("/api/admin/clusters", 20000);
+  const { data, error, loading } = useApi<Cluster[]>("/api/admin/clusters", 60000);
   return <><PageHeader title="Incident clusters" subtitle="Same-disaster reports grouped within 50 metres" /><section className="shell">
     {error && <p className="error">{error}</p>}
     <div className="table-card"><div className="table-scroll"><table>

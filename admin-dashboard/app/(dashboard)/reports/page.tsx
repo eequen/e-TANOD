@@ -16,7 +16,7 @@ const TABS: { key: "All" | ReportStatus; label: string }[] = [
 
 function ReportsTable() {
   const params = useSearchParams();
-  const { data, error, loading } = useApi<AdminReport[]>("/api/admin/reports", 20000);
+  const { data, error, loading } = useApi<AdminReport[]>("/api/admin/reports", 60000);
   const [tab, setTab] = useState<"All" | ReportStatus>("All");
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [page, setPage] = useState(1);

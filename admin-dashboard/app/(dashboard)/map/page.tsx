@@ -10,8 +10,8 @@ import { useApi } from "@/lib/useApi";
 
 export default function LiveMapPage() {
   const router = useRouter();
-  const clusters = useApi<Cluster[]>("/api/admin/clusters?activeOnly=true", 15000);
-  const summary = useApi<Summary>("/api/admin/summary", 15000);
+  const clusters = useApi<Cluster[]>("/api/admin/clusters?activeOnly=true", 60000);
+  const summary = useApi<Summary>("/api/admin/summary", 60000);
   const [picked, setPicked] = useState<string | null>(null);
   const list = clusters.data ?? [];
   const selectedId = picked && list.some((cluster) => cluster.clusterId === picked) ? picked : list[0]?.clusterId ?? null;

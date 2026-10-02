@@ -45,22 +45,40 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("Default");
 
-    if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("REPLACE_WITH_LOCAL_PASSWORD", StringComparison.OrdinalIgnoreCase))
+    if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("REPLACE_WITH", StringComparison.OrdinalIgnoreCase))
     {
-        var host = builder.Configuration["DB_HOST"] ?? "localhost";
-        var database = builder.Configuration["DB_NAME"] ?? "barangay_reporting";
-        var user = builder.Configuration["DB_USER"] ?? "root";
-        var password = builder.Configuration["DB_PASSWORD"];
-
-        if (string.IsNullOrWhiteSpace(password))
+        // Supabase Postgres (preferred) or any Postgres host.
+        // Set SUPABASE_DB_URL directly, or DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD.
+        var supabaseUrl = builder.Configuration["SUPABASE_DB_URL"];
+        if (!string.IsNullOrWhiteSpace(supabaseUrl))
         {
-            throw new InvalidOperationException("Set DB_PASSWORD or ConnectionStrings:Default locally before running the API.");
+            connectionString = supabaseUrl;
         }
+        else
+        {
+            var host = builder.Configuration["DB_HOST"] ?? "localhost";
+            var port = builder.Configuration["DB_PORT"] ?? "5432";
+            var database = builder.Configuration["DB_NAME"] ?? "postgres";
+            var user = builder.Configuration["DB_USER"] ?? "postgres";
+            var password = builder.Configuration["DB_PASSWORD"];
 
-        connectionString = $"Server={host};Database={database};User={user};Password={password};";
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                throw new InvalidOperationException("Set SUPABASE_DB_URL or DB_PASSWORD (or ConnectionStrings:Default) locally before running the API.");
+            }
+
+            connectionString = $"Host={host};Port={port};Database={database};Username={user};Password={password};SSL Mode=Require;Trust Server Certificate=true;";
+        }
     }
 
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+    if (!connectionString.Contains("Timeout", StringComparison.OrdinalIgnoreCase))
+        connectionString += ";Timeout=60;Command Timeout=60";
+    if (!connectionString.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase))
+        connectionString += ";Maximum Pool Size=5;Minimum Pool Size=0";
+    if (!connectionString.Contains("Keepalive", StringComparison.OrdinalIgnoreCase))
+        connectionString += ";Keepalive=30";
+
+    options.UseNpgsql(connectionString);
 });
 
 var app = builder.Build();

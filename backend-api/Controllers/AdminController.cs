@@ -137,8 +137,8 @@ public class AdminController : ControllerBase
             if (disasterType is null) return BadRequest("Disaster must be Fire, Typhoon, Landslide, Flood, or All.");
         }
 
-        var fromUtc = fromDate.Add(-PhilippineOffset);
-        var toUtc = toDate.AddDays(1).Add(-PhilippineOffset);
+        var fromUtc = DateTime.SpecifyKind(fromDate.Add(-PhilippineOffset), DateTimeKind.Utc);
+        var toUtc = DateTime.SpecifyKind(toDate.AddDays(1).Add(-PhilippineOffset), DateTimeKind.Utc);
         IQueryable<CasualtyReport> query = ReportsWithReporter().Where(report => report.CreatedAt >= fromUtc && report.CreatedAt < toUtc);
         if (disasterType is not null) query = query.Where(report => report.DisasterType == disasterType);
 
