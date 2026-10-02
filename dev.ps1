@@ -43,23 +43,29 @@ if ([string]::IsNullOrWhiteSpace($env:SUPABASE_DB_URL)) {
   Write-Host "  Paste SUPABASE_DB_URL below (visible so paste works). Nothing is saved to git." -ForegroundColor Yellow
   $env:SUPABASE_DB_URL = (Read-Host "  SUPABASE_DB_URL").Trim().Trim('"')
 }
-if ([string]::IsNullOrWhiteSpace($env:SUPABASE_DB_URL)) { Write-Host "  SUPABASE_DB_URL is required. Run ./dev.ps1 again." -ForegroundColor Red; exit 1 }
-if ($env:SUPABASE_DB_URL -notlike "*Host=*" -or $env:SUPABASE_DB_URL -like "*YOUR-PASSWORD*" -or $env:SUPABASE_DB_URL -like "*PASTE*") {
-  Write-Host "  That does not look like a real URL (needs Host= and your real password)." -ForegroundColor Red
-  Write-Host "  Run ./dev.ps1 again and paste carefully." -ForegroundColor Yellow
-  exit 1
+if ([string]::IsNullOrWhiteSpace($env:SUPABASE_DB_URL)) {
+  Write-Host "  Empty: will use saved 'dotnet user-secrets' value in backend-api (if you ran user-secrets set)." -ForegroundColor Yellow
+  Write-Host "  If the API later says set SUPABASE_DB_URL, save it or re-run and paste." -ForegroundColor Yellow
+  $skipDbCheck = $true
 }
-# Quick network check (port open?).
-try {
-  $m = [regex]::Match($env:SUPABASE_DB_URL, "Host=([^;]+).*?Port=(\d+)", "IgnoreCase")
-  if ($m.Success) {
-    $t = Test-NetConnection -ComputerName $m.Groups[1].Value -Port $m.Groups[2].Value -WarningAction SilentlyContinue
-    if (-not $t.TcpTestSucceeded) {
-      Write-Host "  WARNING: cannot reach $($m.Groups[1].Value):$($m.Groups[2].Value)." -ForegroundColor Yellow
-      Write-Host "  School/office WiFi often blocks port 5432 - try a phone hotspot." -ForegroundColor Yellow
-    } else { Write-Host "  OK: database port reachable." -ForegroundColor Green }
+if (-not $skipDbCheck) {
+  if ($env:SUPABASE_DB_URL -notlike "*Host=*" -or $env:SUPABASE_DB_URL -like "*YOUR-PASSWORD*" -or $env:SUPABASE_DB_URL -like "*PASTE*") {
+    Write-Host "  That does not look like a real URL (needs Host= and your real password)." -ForegroundColor Red
+    Write-Host "  Run ./dev.ps1 again and paste carefully." -ForegroundColor Yellow
+    exit 1
   }
-} catch { Write-Host "  (Skipped network check.)" -ForegroundColor DarkGray }
+  # Quick network check (port open?).
+  try {
+    $m = [regex]::Match($env:SUPABASE_DB_URL, "Host=([^;]+).*?Port=(\d+)", "IgnoreCase")
+    if ($m.Success) {
+      $t = Test-NetConnection -ComputerName $m.Groups[1].Value -Port $m.Groups[2].Value -WarningAction SilentlyContinue
+      if (-not $t.TcpTestSucceeded) {
+        Write-Host "  WARNING: cannot reach $($m.Groups[1].Value):$($m.Groups[2].Value)." -ForegroundColor Yellow
+        Write-Host "  School/office WiFi often blocks port 5432 - try a phone hotspot." -ForegroundColor Yellow
+      } else { Write-Host "  OK: database port reachable." -ForegroundColor Green }
+    }
+  } catch { Write-Host "  (Skipped network check.)" -ForegroundColor DarkGray }
+}
 Write-Host ""
 
 # ---------- Step 2: admin token secret ----------
@@ -102,7 +108,13 @@ Write-Host "[4/4] Starting 3 windows (backend, dashboard, mobile)..." -Foregroun
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $q = { param($x) $x.Replace("'", "''") }
 
-$be = "`$host.ui.RawUI.WindowTitle='e-TANOD backend'; `$env:SUPABASE_DB_URL='$(& $q $env:SUPABASE_DB_URL)'; `$env:Admin__TokenSecret='$(& $q $env:Admin__TokenSecret)'; dotnet run --project '$root\backend-api\backend-api.csproj' --urls http://0.0.0.0:5123"
+$beParts = @("`$host.ui.RawUI.WindowTitle='e-TANOD backend'")
+# Only forward secrets explicitly pasted now; otherwise the backend falls back
+# to per-PC 'dotnet user-secrets' values (nothing is inherited as empty).
+if (-not [string]::IsNullOrWhiteSpace($env:SUPABASE_DB_URL)) { $beParts += "`$env:SUPABASE_DB_URL='$(& $q $env:SUPABASE_DB_URL)'" }
+if (-not [string]::IsNullOrWhiteSpace($env:Admin__TokenSecret)) { $beParts += "`$env:Admin__TokenSecret='$(& $q $env:Admin__TokenSecret)'" }
+$beParts += "dotnet run --project '$root\backend-api\backend-api.csproj' --urls http://0.0.0.0:5123"
+$be = $beParts -join "; "
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $be
 
 $dash = "`$host.ui.RawUI.WindowTitle='e-TANOD dashboard'; cd '$root\admin-dashboard'; if (-not (Test-Path node_modules)) { Write-Host 'First run: installing dashboard packages...'; npm ci }; `$env:NEXT_PUBLIC_API_URL='http://localhost:5123'; npm run dev"
