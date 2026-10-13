@@ -48,7 +48,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <StatusBar style="light" />
       <ScreenHeader title="Resident map" onBack={() => _navigation.goBack()} />
       <View style={styles.mapWrap}>
-        <MapView style={styles.map} initialRegion={region} showsUserLocation>
+        <MapView style={styles.map} initialRegion={region} showsUserLocation mapType="none">
           <UrlTile urlTemplate="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}" maximumZ={19} flipY={false} />
           {households.map((household) => (
             <Marker
