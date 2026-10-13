@@ -1,14 +1,15 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import ClusterMap from "@/components/ClusterMap";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { api, photoSrc } from "@/lib/api";
-import { clock, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { api, photoSrc } from "@/lib/api";import { clock, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import type { ClusterDetail } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
+
+const LeafletClusterMap = dynamic(() => import("@/components/LeafletClusterMap"), { ssr: false });
 
 export default function ClusterDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,7 +45,7 @@ export default function ClusterDetailPage() {
         </table></div></div>
       </div>
       <div className="detail-side">
-        <div className="card map-mini"><small className="muted">Zone preview</small><ClusterMap clusters={[cluster]} showLabels={false} showReportDots minSpanM={110} /></div>
+        <div className="card map-mini"><small className="muted">Zone preview</small><LeafletClusterMap clusters={[cluster]} showReportDots /></div>
         {top && <div className="card"><h3>Reporter · {top.name} <small className="muted">(top report {top.ticketId})</small></h3><div className="kpis"><div><strong>{top.total}</strong><span>Total</span></div><div><strong>{top.accepted}</strong><span>Accepted</span></div><div><strong>{top.rejected}</strong><span>Rejected</span></div></div><p className="muted small">Reference statistics only; review decisions remain with the official.</p></div>}
         <div className="card"><h3>Status timeline</h3><ul className="timeline"><li><strong>Submitted · {oldest ? clock(oldest.createdAt) : "—"}</strong><small>{cluster.reportCount} reports grouped</small></li><li><strong>{cluster.status === "Submitted" ? "Awaiting verification" : statusLabel(cluster.status)} · latest</strong>{cluster.pendingCount > 0 && cluster.status !== "Submitted" && <small>{cluster.pendingCount} report(s) still pending</small>}</li></ul></div>
         {actionError && <p className="error">{actionError}</p>}

@@ -1,12 +1,14 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import ClusterMap from "@/components/ClusterMap";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import { longDate, priorityTone, statusLabel, typeIcon } from "@/lib/format";
 import type { Cluster, Summary } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
+
+const LeafletClusterMap = dynamic(() => import("@/components/LeafletClusterMap"), { ssr: false });
 
 export default function LiveMapPage() {
   const router = useRouter();
@@ -29,7 +31,7 @@ export default function LiveMapPage() {
       {(clusters.error || summary.error) && <p className="error">{clusters.error || summary.error}</p>}
       <div className="map-layout">
         <div className="map-card">
-          {clusters.loading ? <p className="muted pad">Loading map…</p> : <ClusterMap clusters={list} selectedId={selectedId} onSelect={setPicked} />}
+          {clusters.loading ? <p className="muted pad">Loading map…</p> : <LeafletClusterMap clusters={list} selectedId={selectedId} onSelect={setPicked} />}
           <div className="legend"><Pill tone="red">Red</Pill><Pill tone="orange">Orange</Pill><Pill tone="green">Green</Pill><Pill tone="blue">Pending</Pill></div>
         </div>
         <aside className="panel">
