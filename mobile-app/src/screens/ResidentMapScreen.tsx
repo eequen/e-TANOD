@@ -49,7 +49,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <ScreenHeader title="Resident map" onBack={() => _navigation.goBack()} />
       <View style={styles.mapWrap}>
         <MapView style={styles.map} initialRegion={region} showsUserLocation>
-          <UrlTile urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maximumZ={19} flipY={false} />
+          <UrlTile urlTemplate="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}" maximumZ={19} flipY={false} />
           {households.map((household) => (
             <Marker
               key={`household-${household.householdId}`}
@@ -68,7 +68,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         <View style={styles.legend}>
           <View style={styles.legendRow}><MapPin size={14} color={colors.maroon} /><Txt size={10}>Your household</Txt></View>
           <View style={styles.legendRow}><TriangleAlert size={14} color={colors.pinOrange} /><Txt size={10}>Casualty report</Txt></View>
-          <Txt size={8} color={colors.muted}>© OpenStreetMap contributors</Txt>
+          <Txt size={8} color={colors.muted}>Tiles © Esri & contributors</Txt>
         </View>
         <Pressable style={styles.locate} onPress={openDirections} accessibilityRole="button" accessibilityLabel="Open your location in maps"><LocateFixed size={20} color={colors.maroon} /></Pressable>
       </View>
