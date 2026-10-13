@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import MapView, { Marker, Region, UrlTile } from "react-native-maps";
+import MapView, { Marker, Region } from "react-native-maps";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { LocateFixed, MapPin, Navigation, TriangleAlert } from "lucide-react-native";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -48,8 +48,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <StatusBar style="light" />
       <ScreenHeader title="Resident map" onBack={() => _navigation.goBack()} />
       <View style={styles.mapWrap}>
-        <MapView style={styles.map} initialRegion={region} showsUserLocation mapType="none">
-          <UrlTile urlTemplate="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}" maximumZ={19} flipY={false} />
+        <MapView style={styles.map} initialRegion={region} showsUserLocation>
           {households.map((household) => (
             <Marker
               key={`household-${household.householdId}`}
@@ -68,7 +67,6 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         <View style={styles.legend}>
           <View style={styles.legendRow}><MapPin size={14} color={colors.maroon} /><Txt size={10}>Your household</Txt></View>
           <View style={styles.legendRow}><TriangleAlert size={14} color={colors.pinOrange} /><Txt size={10}>Casualty report</Txt></View>
-          <Txt size={8} color={colors.muted}>Tiles © Esri & contributors</Txt>
         </View>
         <Pressable style={styles.locate} onPress={openDirections} accessibilityRole="button" accessibilityLabel="Open your location in maps"><LocateFixed size={20} color={colors.maroon} /></Pressable>
       </View>
