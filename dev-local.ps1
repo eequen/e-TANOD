@@ -6,11 +6,11 @@
 #   1. Open this folder in VS Code
 #   2. Open a terminal: menu Terminal > New Terminal
 #   3. Run:  ./dev-local.ps1
-#   4. Answer the 3 questions below
+#   4. Answer the 4 questions below (DB password, admin account, login key, mobile target)
 #   5. Three new windows open: backend, dashboard, mobile
 #
-# Needs: local PostgreSQL 18 running on port 5432 with
-# database/supabase/001_schema.sql + 002_seed.sql applied.
+# Needs: local PostgreSQL with database/supabase/001_schema.sql + 002_seed.sql
+# applied (any version with psql on PATH or under C:\Program Files\PostgreSQL).
 # This script forces local DB via ConnectionStrings__Default,
 # which overrides any saved Supabase 'dotnet user-secrets'.
 # ============================================================
@@ -59,8 +59,90 @@ $localConn = "Host=localhost;Port=5432;Database=postgres;Username=postgres;Passw
 Write-Host "  OK." -ForegroundColor Green
 Write-Host ""
 
-# ---------- Step 2: admin token secret ----------
-Write-Host "[2/4] Admin login key" -ForegroundColor Cyan
+# ---------- Step 2: local admin account ----------
+Write-Host "[2/5] Local admin account (dashboard login)" -ForegroundColor Cyan
+Write-Host "  Each PC has its own local DB, so each mate sets their own admin password here." -ForegroundColor Gray
+$psql = (Get-Command psql -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+if (-not $psql) { $psql = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName -First 1 }
+if (-not $psql) {
+  Write-Host "  psql not found: skipping admin setup." -ForegroundColor Yellow
+  Write-Host "  Install PostgreSQL (adds psql) or run python database/tools/make_admin_update.py manually." -ForegroundColor Yellow
+} else {
+  $env:PGPASSWORD = $env:DB_PASSWORD
+  $adminState = & $psql -h localhost -U postgres -d postgres -t -A -c "SELECT username || '|' || password_hash FROM accounts WHERE role='admin' AND account_id=1;" 2>&1
+  if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($adminState)) {
+    Write-Host "  Cannot read the admin row - seed the DB first, then re-run:" -ForegroundColor Yellow
+    Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\001_schema.sql' -ForegroundColor Yellow
+    Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\002_seed.sql' -ForegroundColor Yellow
+  } else {
+    $doSetup = $false
+    if ($adminState -like "*MOCK_HASH_NOT_REAL*") {
+      Write-Host "  Admin account still has the placeholder password - set a real one now." -ForegroundColor Yellow
+      $doSetup = $true
+    } else {
+      $ans = Read-Host "  Admin '$($adminState.Split('|')[0])' already has a password. Reset it? (y/N)"
+      if ($ans -eq "y" -or $ans -eq "Y") { $doSetup = $true }
+    }
+    if ($doSetup) {
+      $toolPy = Join-Path $PSScriptRoot "database\tools\make_admin_update.py"
+      $havePython = $null -ne (Get-Command python -ErrorAction SilentlyContinue)
+      if (-not $havePython) {
+        Write-Host "  python not found: install Python 3, or run this manually:" -ForegroundColor Yellow
+        Write-Host "  python database\tools\make_admin_update.py  (then paste its UPDATE line into psql)" -ForegroundColor Yellow
+      } else {
+        $officialId = (Read-Host "  Official ID [BRGY-2026-014]").Trim()
+        if ([string]::IsNullOrWhiteSpace($officialId)) { $officialId = "BRGY-2026-014" }
+        $displayName = (Read-Host "  Display name [Barangay Administrator]").Trim()
+        if ([string]::IsNullOrWhiteSpace($displayName)) { $displayName = "Barangay Administrator" }
+        $position = (Read-Host "  Position [Barangay Official]").Trim()
+        if ([string]::IsNullOrWhiteSpace($position)) { $position = "Barangay Official" }
+        $plainPw = $null
+        for ($try = 1; $try -le 3 -and [string]::IsNullOrEmpty($plainPw); $try++) {
+          $s1 = Read-Host "  New password (min 8 chars, hidden)" -AsSecureString
+          $s2 = Read-Host "  Repeat password" -AsSecureString
+          $b1 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s1)
+          $b2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s2)
+          try {
+            $p1 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b1)
+            $p2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b2)
+            if ($p1.Length -lt 8) { Write-Host "  Password must be at least 8 characters." -ForegroundColor Red }
+            elseif ($p1 -cne $p2) { Write-Host "  Passwords do not match." -ForegroundColor Red }
+            else { $plainPw = $p1 }
+          } finally {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b1)
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b2)
+          }
+        }
+        if ([string]::IsNullOrEmpty($plainPw)) {
+          Write-Host "  Skipping admin setup." -ForegroundColor Yellow
+        } else {
+          # Password lives only in this process env, never on disk or the command line.
+          $env:ETANOD_ADMIN_PASSWORD = $plainPw
+          $plainPw = $null
+          $upd = & python $toolPy --batch --official-id $officialId --display-name $displayName --position $position
+          Remove-Item Env:\ETANOD_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+          if ($LASTEXITCODE -ne 0 -or $upd -notlike "UPDATE accounts*") {
+            Write-Host "  Could not generate the admin UPDATE." -ForegroundColor Red
+          } else {
+            & $psql -h localhost -U postgres -d postgres -c $upd | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "  UPDATE failed - wrong DB_PASSWORD?" -ForegroundColor Red
+            } else {
+              $check = & $psql -h localhost -U postgres -d postgres -t -A -c "SELECT username FROM accounts WHERE role='admin' AND account_id=1;"
+              Write-Host "  Admin login ready: $check" -ForegroundColor Green
+            }
+          }
+        }
+      }
+    }
+  }
+  Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+}
+Write-Host "  OK." -ForegroundColor Green
+Write-Host ""
+
+# ---------- Step 3: admin token secret ----------
+Write-Host "[3/5] Admin login key" -ForegroundColor Cyan
 Write-Host "  This signs admin dashboard logins. Everyone testing together must use the SAME key." -ForegroundColor Gray
 Write-Host "  Ask your group owner for it, or press Enter for a random one (you will be logged out next run)." -ForegroundColor Gray
 if ([string]::IsNullOrWhiteSpace($env:Admin__TokenSecret)) {
@@ -73,8 +155,8 @@ if ([string]::IsNullOrWhiteSpace($env:Admin__TokenSecret)) {
 Write-Host "  OK." -ForegroundColor Green
 Write-Host ""
 
-# ---------- Step 3: where will you open the mobile app? ----------
-Write-Host "[3/4] Where will you open the resident app?" -ForegroundColor Cyan
+# ---------- Step 4: where will you open the mobile app? ----------
+Write-Host "[4/5] Where will you open the resident app?" -ForegroundColor Cyan
 $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
   Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } |
   Select-Object -ExpandProperty IPAddress -Unique
@@ -94,8 +176,8 @@ if ($choice -eq "2") {
 Write-Host "  Mobile app will use: $expoUrl" -ForegroundColor Green
 Write-Host ""
 
-# ---------- Step 4: start everything ----------
-Write-Host "[4/4] Starting 3 windows (backend, dashboard, mobile)..." -ForegroundColor Cyan
+# ---------- Step 5: start everything ----------
+Write-Host "[5/5] Starting 3 windows (backend, dashboard, mobile)..." -ForegroundColor Cyan
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $q = { param($x) $x.Replace("'", "''") }
 
@@ -115,12 +197,12 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", $mob
 Write-Host ""
 Write-Host "Done! What to open:" -ForegroundColor Green
 Write-Host "  Backend test page : http://localhost:5123/swagger (try GET /api/health, /api/households)" -ForegroundColor Gray
-Write-Host "  Admin dashboard   : http://localhost:3000/login (local admin: BRGY-2026-014)" -ForegroundColor Gray
+Write-Host "  Admin dashboard   : http://localhost:3000/login (Official ID from step [2/5])" -ForegroundColor Gray
 Write-Host "  Resident app      : scan the QR in the mobile window (or press W for web)" -ForegroundColor Gray
 Write-Host ""
 Write-Host "Local DB not seeded yet? Run once (password prompt each line):" -ForegroundColor Yellow
 Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\001_schema.sql' -ForegroundColor Yellow
 Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\002_seed.sql' -ForegroundColor Yellow
 Write-Host ""
-Write-Host "If the app says it cannot reach the server, you picked the wrong option in [3/4]." -ForegroundColor Yellow
+Write-Host "If the app says it cannot reach the server, you picked the wrong option in [4/5]." -ForegroundColor Yellow
 Write-Host "Close the mobile window and run ./dev-local.ps1 again with the right pick." -ForegroundColor Yellow
