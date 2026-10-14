@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import MapView, { Marker, Region } from "react-native-maps";
+import * as Location from "expo-location";
+import { WebView } from "react-native-webview";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { LocateFixed, MapPin, Navigation, TriangleAlert } from "lucide-react-native";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -13,16 +14,47 @@ import { getErrorMessage, householdsApi, HouseholdInfo, reportsApi, CasualtyRepo
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
-const DEFAULT_REGION: Region = { latitude: 13.7609, longitude: 121.0605, latitudeDelta: 0.012, longitudeDelta: 0.012 };
+const DEFAULT_CENTER = { latitude: 13.7609, longitude: 121.0605 };
+
+type MapPoint = {
+  latitude: number;
+  longitude: number;
+  color: string;
+  radius: number;
+  title: string;
+  detail: string;
+};
+
+function priorityColor(priorityTag: CasualtyReport["priorityTag"]): string {
+  if (priorityTag === "Red") return colors.red;
+  if (priorityTag === "Orange") return colors.pinOrange;
+  return colors.green;
+}
+
+function esc(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function buildMapHtml(center: { latitude: number; longitude: number }, zoom: number, points: MapPoint[]): string {
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />`
+    + `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />`
+    + `<style>html,body,#m{height:100%;margin:0;padding:0;background:#e9ede6}.leaflet-container{font:12px/1.4 system-ui,sans-serif}</style></head><body><div id="m"></div>`
+    + `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>`
+    + `var map=L.map('m',{zoomControl:true}).setView([${center.latitude},${center.longitude}],${zoom});`
+    + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
+    + `var PTS=${JSON.stringify(points)};`
+    + `PTS.forEach(function(p){L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map).bindPopup('<b>'+p.title+'</b><br/>'+p.detail);});`
+    + `</script></body></html>`;
+}
 
 export default function ResidentMapScreen({ navigation: _navigation }: Props) {
   const { session } = useAuth();
   const [households, setHouseholds] = useState<HouseholdInfo[]>([]);
   const [reports, setReports] = useState<CasualtyReport[]>([]);
+  const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const home = session?.household;
-  const region: Region = home ? { latitude: home.latitude, longitude: home.longitude, latitudeDelta: 0.009, longitudeDelta: 0.009 } : DEFAULT_REGION;
 
   useEffect(() => {
     let active = true;
@@ -34,8 +66,45 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       })
       .catch((cause) => { if (active) setError(getErrorMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
+    Location.requestForegroundPermissionsAsync()
+      .then((permission) => {
+        if (permission.status !== "granted") return null;
+        return Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      })
+      .then((position) => {
+        if (active && position) setUserLoc({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+      })
+      .catch(() => undefined);
     return () => { active = false; };
   }, []);
+
+  const center = home ? { latitude: home.latitude, longitude: home.longitude } : DEFAULT_CENTER;
+
+  const html = useMemo(() => {
+    const points: MapPoint[] = households.map((household) => ({
+      latitude: household.latitude,
+      longitude: household.longitude,
+      color: household.householdId === home?.householdId ? colors.maroon : colors.pinOrange,
+      radius: household.householdId === home?.householdId ? 10 : 7,
+      title: esc(household.householdId === home?.householdId ? "Your household" : `Household ${household.householdId}`),
+      detail: esc(household.address),
+    }));
+    for (const report of reports) {
+      points.push({
+        latitude: report.latitude,
+        longitude: report.longitude,
+        color: priorityColor(report.priorityTag),
+        radius: 8,
+        title: esc(`Report ${report.reportId} (${report.disasterType ?? "Incident"})`),
+        detail: esc(report.status),
+      });
+    }
+    if (userLoc) {
+      points.push({ latitude: userLoc.latitude, longitude: userLoc.longitude, color: "#2563eb", radius: 8, title: "You are here", detail: "GPS location" });
+    }
+    return buildMapHtml(center, home ? 16 : 15, points);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [households, reports, userLoc, home?.householdId]);
 
   const openDirections = () => {
     if (!home) return;
@@ -48,20 +117,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <StatusBar style="light" />
       <ScreenHeader title="Resident map" onBack={() => _navigation.goBack()} />
       <View style={styles.mapWrap}>
-        <MapView style={styles.map} initialRegion={region} showsUserLocation>
-          {households.map((household) => (
-            <Marker
-              key={`household-${household.householdId}`}
-              coordinate={{ latitude: household.latitude, longitude: household.longitude }}
-              title={household.householdId === home?.householdId ? "Your household" : `Household ${household.householdId}`}
-              description={household.address}
-              pinColor={household.householdId === home?.householdId ? colors.maroon : colors.pinOrange}
-            />
-          ))}
-          {reports.map((report) => (
-            <Marker key={`report-${report.reportId}`} coordinate={{ latitude: report.latitude, longitude: report.longitude }} title={`Report ${report.reportId}`} description={`${report.disasterType ?? "Incident"} · ${report.status}`} pinColor={report.priorityTag === "Red" ? colors.red : report.priorityTag === "Orange" ? colors.pinOrange : colors.green} />
-          ))}
-        </MapView>
+        <WebView source={{ html }} style={styles.map} javaScriptEnabled domStorageEnabled originWhitelist={["*"]} />
         {loading && <View style={styles.loading}><ActivityIndicator size="large" color={colors.maroon} /><Txt size={12} weight="semibold">Loading households and reports…</Txt></View>}
         {error && <View style={styles.error}><ErrorBanner message={error} /></View>}
         <View style={styles.legend}>
