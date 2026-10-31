@@ -51,10 +51,7 @@ textarea.field { resize: vertical; }
 .pill-gray { background: #8a8483; }
 .pill-yellow { background: var(--yellow); color: var(--red-dark); }
 
-.logo { display: inline-flex; align-items: center; gap: 1px; font-weight: 800; line-height: 1; }
-.logo-e { color: var(--yellow); }
-.logo-t { color: #fff; }
-.logo-pin { margin: 0 1px; color: var(--yellow); }
+.logo-img { display: block; }
 .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; background: var(--red); color: #fff; }
 .sidebar-logo p { max-width: 220px; margin-top: 10px; color: rgba(255,255,255,.85); font-size: 11px; }
@@ -89,6 +86,7 @@ textarea.field { resize: vertical; }
 .login-stats span { display: block; margin-top: 5px; color: rgba(255,255,255,.85); font-size: 12px; }
 .login-form-wrap { display: grid; place-items: center; padding: 36px; }
 .login-form { width: 100%; max-width: 440px; }
+.login-form .logo-img { margin-bottom: 22px; }
 .login-form h1 { font-size: 30px; }
 .login-form .btn { margin-top: 23px; }
 .login-form .field { padding: 15px 17px; }

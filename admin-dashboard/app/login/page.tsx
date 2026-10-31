@@ -38,6 +38,7 @@ export default function LoginPage() {
         </div>
       </div></section>
       <section className="login-form-wrap"><form className="login-form" onSubmit={submit}>
+        <Logo size={30} variant="dark" />
         <h1>Official sign in</h1><p className="muted">For barangay officials and authorized staff.</p>
         <label htmlFor="official-id">Official ID</label>
         <input id="official-id" className="field" value={officialId} onChange={(event) => setOfficialId(event.target.value)} placeholder="Official ID" autoComplete="username" required />

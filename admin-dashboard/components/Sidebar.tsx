@@ -18,7 +18,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   return (
     <aside className="sidebar">
-      <div className="sidebar-logo"><Logo /><p>Every-home Tracking and Alert Network for Disaster Casualty Reporting</p></div>
+      <div className="sidebar-logo"><Logo size={38} /><p>Every-home Tracking and Alert Network for Disaster Casualty Reporting</p></div>
       <nav aria-label="Dashboard navigation">
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className={`nav-item ${pathname.startsWith(href) ? "active" : ""}`}>

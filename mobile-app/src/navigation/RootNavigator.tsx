@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { BrandLogo } from "../components/BrandLogo";
 import { useAuth } from "../context/AuthContext";
 import EmergencyPhonebookScreen from "../screens/EmergencyPhonebookScreen";
 import FamilyHeadcountScreen from "../screens/FamilyHeadcountScreen";
@@ -26,7 +27,12 @@ export default function RootNavigator() {
   const { session, loading } = useAuth();
 
   if (loading) {
-    return <View style={styles.loading}><ActivityIndicator size="large" color={colors.maroon} /></View>;
+    return (
+      <View style={styles.loading}>
+        <BrandLogo height={44} variant="dark" />
+        <ActivityIndicator size="large" color={colors.maroon} />
+      </View>
+    );
   }
 
   return (
@@ -57,4 +63,4 @@ export default function RootNavigator() {
   );
 }
 
-const styles = StyleSheet.create({ loading: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.white } });
+const styles = StyleSheet.create({ loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 22, backgroundColor: colors.white } });

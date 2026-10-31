@@ -2,8 +2,9 @@ import React, { useRef, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Check, Eye, EyeOff, MapPin } from "lucide-react-native";
+import { Check, Eye, EyeOff } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
@@ -47,10 +48,7 @@ export default function LoginScreen({ navigation }: Props) {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" bounces={false}>
         <View style={[styles.brand, { paddingTop: insets.top + 9 }]}>
-          <View style={styles.logoRow}>
-            <View style={styles.logoCircle}><Txt size={22} weight="bold" color={colors.maroonDark}>e</Txt></View>
-            <View style={styles.wordmark}><Txt size={24} weight="bold" color={colors.maroonDark}>TANOD</Txt><MapPin size={22} color={colors.maroonDark} /></View>
-          </View>
+          <BrandLogo height={40} variant="dark" />
           <Txt size={10} weight="medium" color={colors.muted} style={styles.tagline}>
             Every-home Tracking and Alert Network for Disaster Casualty Reporting
           </Txt>
@@ -113,9 +111,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   brand: { backgroundColor: colors.white, alignItems: "center", gap: 6, paddingBottom: 24, paddingHorizontal: 20 },
-  logoRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  logoCircle: { width: 38, height: 38, borderRadius: 20, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  wordmark: { flexDirection: "row", alignItems: "center", gap: 2 },
   tagline: { maxWidth: 280, textAlign: "center" },
   form: { flex: 1, backgroundColor: colors.maroon, alignItems: "center", gap: 16, paddingHorizontal: 24, paddingTop: 28 },
   input: { width: "100%", backgroundColor: colors.white, borderRadius: 10, padding: 14 },

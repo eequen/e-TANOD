@@ -1,11 +1,21 @@
-import { MapPin } from "lucide-react";
+import Image from "next/image";
 
-export default function Logo({ size = 34 }: { size?: number }) {
+export default function Logo({
+  size = 34,
+  variant = "light",
+}: {
+  size?: number;
+  variant?: "light" | "dark";
+}) {
   return (
-    <span className="logo" style={{ fontSize: size }} aria-label="e-TANOD">
-      <span className="logo-e">e-</span><span className="logo-t">TAN</span>
-      <MapPin className="logo-pin" aria-hidden size={size * 0.72} strokeWidth={3} />
-      <span className="logo-t">D</span>
-    </span>
+    <Image
+      src={variant === "light" ? "/logos/etanod-wordmark.png" : "/logos/etanod-wordmark-ink.png"}
+      alt="e-TANOD"
+      width={630}
+      height={184}
+      priority
+      className="logo-img"
+      style={{ height: size, width: "auto" }}
+    />
   );
 }

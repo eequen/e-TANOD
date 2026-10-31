@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AtSign, Check, Lock, Phone, ShieldCheck, User } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { InputRow } from "../components/InputRow";
@@ -55,6 +56,7 @@ export default function RegisterScreen({ navigation }: Props) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
+        <BrandLogo height={26} style={styles.headerLogo} />
         <Txt size={18} weight="bold" color={colors.white}>Create Your e-TANOD Account</Txt>
         <Txt size={12} color={colors.white} style={styles.headerSubtitle}>Register using your census details for a verified account.</Txt>
       </View>
@@ -91,6 +93,7 @@ export default function RegisterScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.white },
   header: { backgroundColor: colors.maroon, paddingBottom: 24, paddingHorizontal: 20, gap: 10 },
+  headerLogo: { alignSelf: "flex-start" },
   headerSubtitle: { textAlign: "center", alignSelf: "stretch" },
   body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
   verifiedCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.blush, borderRadius: 10, padding: 14 },

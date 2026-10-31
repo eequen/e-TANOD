@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AlertTriangle, BadgeHelp, ShieldAlert } from "lucide-react-native";
+import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Txt } from "../components/Txt";
@@ -28,7 +29,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
         <Pressable onPress={() => navigation.navigate("Login")} accessibilityRole="button">
           <Txt size={12} color={colors.muted}>Remember your password? <Txt size={12} weight="bold" color={colors.maroon}>Log in</Txt></Txt>
         </Pressable>
-        <Txt size={18} weight="bold" color={colors.maroon}>e-TANOD</Txt>
+        <BrandLogo height={26} variant="dark" />
       </View>
     </View>
   );

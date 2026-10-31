@@ -3,6 +3,11 @@
 A development-stage resident casualty-reporting app and API using synthetic
 data for Barangay Tabangao Ambulong, Batangas City.
 
+## Class presentation materials
+
+The written report, 16-slide deck, PDF export, and speaker/demo guide are in
+[`docs/`](docs/README.md).
+
 ## Components
 
 | Folder | Stack | Purpose |
