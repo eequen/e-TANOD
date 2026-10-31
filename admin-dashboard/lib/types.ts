@@ -78,6 +78,14 @@ export type CensusHousehold = {
 export type Census = { households: number; residents: number; seniors: number; pwd: number; items: CensusHousehold[] };
 export type ZonePreview = { households: number; residents: number; areaKm2: number };
 
+export type SituationBrief = {
+  mode: "ai" | "fallback";
+  model: string | null;
+  brief: string;
+  generatedAt: string;
+  note: string | null;
+};
+
 export type Broadcast = {
   broadcastId: number;
   kind: string;

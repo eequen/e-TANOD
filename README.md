@@ -13,10 +13,30 @@ The written report, 16-slide deck, PDF export, and speaker/demo guide are in
 | Folder | Stack | Purpose |
 |---|---|---|
 | `mobile-app/` | Expo SDK 57, React Native | Resident registration/login, casualty reports, report status, household view, preparedness checklist, and map screens |
-| `admin-dashboard/` | Next.js | Admin login, live map, reports, clusters, census, queued broadcasts, and print-ready official report screens |
+| `admin-dashboard/` | Next.js | Admin login, live map, reports, clusters, census, queued broadcasts, AI situation brief, and print-ready official report screens |
 | `backend-api/` | ASP.NET Core .NET 8 | Resident and admin APIs, MariaDB data, report clustering, and local photo uploads |
-| `ai-service/` | Python (FastAPI) | Service scaffold; not connected to the dashboard or API |
+| `ai-service/` | Python (FastAPI) | Writes the AI situation brief for the official report (AI when an LLM key is set, otherwise a labelled data draft) |
 | `database/` | MariaDB | Schema and synthetic development data |
+
+## AI situation report
+
+The Official Reports screen can generate a situation brief with one click:
+
+1. Start the AI service: `./dev-ai.ps1` (port 8000).
+2. In the dashboard, open Official Reports and press **Generate AI brief**.
+
+Without any API key the service returns a **data draft** built from the same
+figures and the dashboard labels it as such, so the demo still works offline of
+the model. For AI-written text, set a free-tier key before starting the service
+(see [`ai-service/README.md`](ai-service/README.md)):
+
+```powershell
+$env:LLM_API_KEY = "your-free-key"
+./dev-ai.ps1
+```
+
+The brief only ever receives synthetic demo figures from the local database;
+never point it at real resident data while a third-party model key is set.
 
 ## Database setup
 

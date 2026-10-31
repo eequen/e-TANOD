@@ -41,6 +41,8 @@ builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
         .AllowAnyMethod();
 }));
     builder.Services.AddSingleton(new AdminTokenService(builder.Configuration["Admin:TokenSecret"]));
+builder.Services.AddHttpClient("ai-brief", client => client.Timeout = TimeSpan.FromSeconds(45));
+builder.Services.AddSingleton<AiBriefService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("Default");

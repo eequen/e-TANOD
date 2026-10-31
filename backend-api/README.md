@@ -34,6 +34,7 @@ In Development, Swagger UI is available at `http://localhost:5123/swagger`.
 - `GET /api/admin/census`
 - `GET /api/admin/summary`
 - `GET /api/admin/official-report`
+- `POST /api/admin/situation-report`
 - `GET /api/admin/broadcasts`
 - `POST /api/admin/broadcasts`
 - `POST /api/admin/broadcasts/preview`
@@ -44,6 +45,29 @@ The dashboard origin defaults to `http://localhost:3000`. Configure `Cors:Allowe
 The API applies a per-client limit of 120 requests per minute. Configure forwarded headers before using a reverse proxy or public tunnel so client IPs and HTTPS scheme are handled correctly.
 
 For a new Supabase database, run `database/supabase/001_schema.sql` then `database/supabase/002_seed.sql` once in the SQL Editor. Legacy MariaDB files under `database/schema/` are not used on this branch.
+
+### AI situation report
+
+`POST /api/admin/situation-report` (admin token required) gathers the same
+figures as the official report — report totals, zone/disaster/priority
+breakdowns, active clusters, recent report descriptions, census totals and
+vulnerable-resident counts — posts that context to the FastAPI ai-service, and
+returns its brief:
+
+```json
+{ "mode": "ai", "model": "openai/gpt-oss-120b", "brief": "...", "generatedAt": "...", "note": null }
+```
+
+- `mode: "ai"` — brief written by the configured language model.
+- `mode: "fallback"` — deterministic data draft (no API key, or the model was
+  unreachable); `note` explains why.
+
+Configuration: `AiService:BaseUrl` (default `http://localhost:8000`, env
+`AiService__BaseUrl`) points at the ai-service; start it with `./dev-ai.ps1`.
+`Barangay:Name/City/Province` set the barangay shown in the prompt. If the
+ai-service is not running the route answers `503` with instructions. Only
+synthetic demo data is sent to third-party model endpoints — set `LLM_API_KEY`
+in the ai-service, never in this repository.
 
 Admin API routes require a bearer token from `/api/auth/admin-login`. Set `Admin__TokenSecret` to a long random value so issued tokens remain valid across API restarts. For a fresh demo database, the admin seed account has a placeholder password hash; run `python database/tools/make_admin_update.py` and execute its generated SQL locally to assign an official ID and password.
 

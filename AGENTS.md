@@ -13,7 +13,7 @@ Barangay Tabangao Ambulong, Batangas City. It contains:
 | `admin-dashboard/` | Next.js 14 App Router, React 18, TypeScript | Admin login, live map, reports, clusters, census, broadcasts, print-ready official reports |
 | `backend-api/` | ASP.NET Core .NET 8, EF Core, Npgsql | Resident/admin APIs, authentication, report clustering, local photo uploads |
 | `database/` | PostgreSQL/Supabase SQL | Schema, synthetic seed data, admin password tool |
-| `ai-service/` | FastAPI scaffold | Not connected to the dashboard or API |
+| `ai-service/` | FastAPI | AI situation brief service (port 8000), called by the backend for `POST /api/admin/situation-report` |
 | `docs/` | Markdown, HTML, PDF | Class report, presentation deck, speaker guide |
 
 This is a Windows/PowerShell workspace. Prefer the existing scripts and
@@ -86,6 +86,17 @@ npm start
 For a physical phone, set `EXPO_PUBLIC_API_URL` to the computer's LAN IP, not
 `localhost`. For the Android emulator, use `http://10.0.2.2:5123`.
 
+AI situation brief (port `8000`; required for the Official Reports
+**Generate AI brief** button):
+
+```powershell
+./dev-ai.ps1
+```
+
+The script creates `ai-service/.venv` on first run. Without `LLM_API_KEY` it
+answers with a labelled data draft; set a free-tier key for AI-written briefs
+(see `ai-service/README.md`; never commit the key).
+
 ### Database and admin setup
 
 For a fresh database, apply in order:
@@ -103,6 +114,7 @@ register through the mobile app; seed resident accounts are placeholders.
 - API health: `http://localhost:5123/api/health`
 - Swagger: `http://localhost:5123/swagger`
 - Admin login: `http://localhost:3000/login`
+- AI service health: `http://localhost:8000/health`
 - Expo: the QR code / `W` for web in the Metro terminal
 
 ## Build and verify
@@ -121,6 +133,9 @@ npm run build
 # Mobile
 cd mobile-app
 npm run typecheck
+
+# AI service (Python syntax check)
+python -m compileall -q ai-service/app
 ```
 
 Minimum smoke test after a functional change:
@@ -130,6 +145,9 @@ Minimum smoke test after a functional change:
 3. Resident can register or log in and submit a report with a photo.
 4. The new report appears in the dashboard and, if location/type overlap, in a
    cluster.
+5. With `./dev-ai.ps1` running, Official Reports → **Generate AI brief**
+   returns a brief labelled `AI-generated` (key set) or `Data draft` (no key);
+   with the service stopped it shows the 503 instruction message.
 
 Do not claim tests passed unless you actually ran them. If a check is
 impossible in the current environment, say so.
@@ -188,9 +206,18 @@ impossible in the current environment, say so.
 
 ### AI service (`ai-service/`)
 
-Scaffold only: a FastAPI health route and placeholder clustering module. It is
-not called by the dashboard or backend. Do not describe DBSCAN/chatbot features
-as implemented.
+- FastAPI service on port 8000, started with `./dev-ai.ps1`. The backend posts
+  the situation context to `POST /brief` (`AiBriefService` in
+  `backend-api/Services/`); the dashboard never calls it directly.
+- `app/brief.py` holds the prompt, the OpenAI-compatible client
+  (`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`) and the deterministic data-draft
+  fallback. `app/schemas.py` mirrors the backend's `SituationContext` with
+  camelCase aliases — change both sides together.
+- A failed or missing model must fall back to the data draft, never an error;
+  the dashboard labels the mode honestly (`AI-generated` vs `Data draft`).
+- The runtime needs only `fastapi` + `uvicorn` (installed into
+  `ai-service/.venv` by `dev-ai.ps1`). Do not describe DBSCAN/chatbot features
+  as implemented; `app/services/clustering.py` is still a placeholder.
 
 ## Branding
 

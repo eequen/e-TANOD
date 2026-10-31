@@ -1,3 +1,5 @@
+import type { SituationBrief } from "./types";
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5123";
 
 const SESSION_KEY = "etanod.admin.session";
@@ -76,4 +78,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export function photoSrc(photoUrl: string | null): string | null {
 	if (!photoUrl) return null;
 	return /^https?:\/\//.test(photoUrl) ? photoUrl : `${API_URL}${photoUrl}`;
+}
+
+export function generateSituationReport(body: { disaster: string; from: string; to: string }) {
+	return api<SituationBrief>("/api/admin/situation-report", {
+		method: "POST",
+		body: JSON.stringify(body),
+	});
 }

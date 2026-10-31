@@ -171,6 +171,9 @@ td { border-top: 1px solid var(--line); padding: 13px 15px; font-size: 13px; ver
 .doc table th { background: none; }
 .doc h4 { margin-bottom: 6px; font-size: 15px; }
 .doc-note { color: var(--muted); font-size: 11px; }
+.doc-brief { display: grid; gap: 8px; border-top: 1px solid #ece5e2; padding-top: 14px; }
+.doc-brief h4 { display: flex; align-items: center; gap: 9px; margin-bottom: 0; }
+.brief-text { white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: var(--ink); }
 .doc footer { display: flex; justify-content: space-between; gap: 22px; margin-top: auto; font-size: 12px; }
 .sig-line { display: block; width: 180px; margin-bottom: 6px; border-top: 1px solid #333; }
 @media (max-width: 1200px) {

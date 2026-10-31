@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using BackendApi.Data;
 using BackendApi.Filters;
@@ -11,6 +12,7 @@ using BackendApi.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace BackendApi.Controllers;
 
@@ -25,8 +27,13 @@ public class AdminController : ControllerBase
     private static readonly TimeSpan PhilippineOffset = TimeSpan.FromHours(8);
 
     private readonly AppDbContext _db;
+    private readonly IConfiguration _configuration;
 
-    public AdminController(AppDbContext db) => _db = db;
+    public AdminController(AppDbContext db, IConfiguration configuration)
+    {
+        _db = db;
+        _configuration = configuration;
+    }
 
     [HttpGet("reports")]
     public async Task<ActionResult<List<AdminReportDto>>> GetReports()
@@ -161,6 +168,105 @@ public class AdminController : ControllerBase
             admin?.DisplayName ?? admin?.Username ?? "Barangay official"));
     }
 
+    [HttpPost("situation-report")]
+    public async Task<ActionResult<SituationReportDto>> GenerateSituationReport(
+        [FromBody] SituationReportRequest? request,
+        [FromServices] AiBriefService aiBriefService,
+        CancellationToken cancellationToken)
+    {
+        if (!TryParseDate(request?.From, out var fromDate)) fromDate = DateTime.Today.AddDays(-2);
+        if (!TryParseDate(request?.To, out var toDate)) toDate = DateTime.Today;
+        if (toDate < fromDate) return BadRequest("Provide a valid date range as yyyy-MM-dd.");
+
+        string? disasterType = null;
+        var disaster = request?.Disaster?.Trim();
+        if (!string.IsNullOrWhiteSpace(disaster) && !disaster.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            disasterType = Disasters.FirstOrDefault(item => item.Equals(disaster, StringComparison.OrdinalIgnoreCase));
+            if (disasterType is null) return BadRequest("Disaster must be Fire, Typhoon, Landslide, Flood, or All.");
+        }
+
+        var fromUtc = DateTime.SpecifyKind(fromDate.Add(-PhilippineOffset), DateTimeKind.Utc);
+        var toUtc = DateTime.SpecifyKind(toDate.AddDays(1).Add(-PhilippineOffset), DateTimeKind.Utc);
+        IQueryable<CasualtyReport> query = ReportsWithReporter().Where(report => report.CreatedAt >= fromUtc && report.CreatedAt < toUtc);
+        if (disasterType is not null) query = query.Where(report => report.DisasterType == disasterType);
+
+        var reports = await query.ToListAsync(cancellationToken);
+        var counted = reports.Where(report => report.Status != "Rejected").ToList();
+        var (clusters, _) = BuildClusters(counted);
+
+        var memberCounts = await MemberCountsByHousehold();
+        int PersonsOf(CasualtyReport report) => memberCounts.TryGetValue(report.HouseholdId, out var count) ? count : 0;
+
+        var householdIds = counted.Select(report => report.HouseholdId).Distinct().ToList();
+        var affectedPersons = householdIds.Sum(id => memberCounts.TryGetValue(id, out var count) ? count : 0);
+        var affectedMembers = householdIds.Count == 0
+            ? new List<Member>()
+            : await _db.Members.AsNoTracking()
+                .Where(member => householdIds.Contains(member.HouseholdId))
+                .ToListAsync(cancellationToken);
+
+        var census = new SituationCensus(
+            await _db.Households.CountAsync(cancellationToken),
+            await _db.Members.CountAsync(cancellationToken),
+            await _db.Members.CountAsync(member => member.IsSeniorCitizen, cancellationToken),
+            await _db.Members.CountAsync(member => member.IsPwd, cancellationToken));
+
+        var context = new SituationContext(
+            _configuration["Barangay:Name"] ?? "Tabangao Ambulong",
+            _configuration["Barangay:City"] ?? "Batangas City",
+            _configuration["Barangay:Province"] ?? "Batangas",
+            DateTime.UtcNow,
+            new SituationPeriod(
+                disasterType ?? "All",
+                fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            new SituationTotals(
+                reports.Count, counted.Count,
+                counted.Count(report => report.Status == "Submitted"),
+                counted.Count(report => report.Status == "Verified"),
+                counted.Count(report => report.Status == "Resolved"),
+                reports.Count - counted.Count,
+                householdIds.Count, affectedPersons,
+                clusters.Count(cluster => cluster.Status is "Submitted" or "Verified")),
+            GroupByKey(counted, report => report.DisasterType ?? "Unspecified", PersonsOf),
+            GroupByKey(counted, report => string.IsNullOrWhiteSpace(report.Household?.Zone) ? "Unzoned" : report.Household!.Zone!, PersonsOf),
+            counted.GroupBy(report => report.PriorityTag ?? "Green")
+                .Select(group => new SituationCount(group.Key, group.Count(), group.Sum(PersonsOf),
+                    group.Count(report => report.Status == "Submitted")))
+                .OrderByDescending(item => PriorityRank(item.Key))
+                .ToList(),
+            clusters.OrderByDescending(cluster => PriorityRank(cluster.Priority))
+                .ThenByDescending(cluster => cluster.ReportCount)
+                .Take(6)
+                .Select(cluster => new SituationCluster(cluster.ClusterId, cluster.DisasterType, cluster.Zone,
+                    cluster.ReportCount, cluster.Priority, cluster.Status))
+                .ToList(),
+            counted.OrderByDescending(report => report.CreatedAt)
+                .Take(8)
+                .Select(report => new SituationReportItem($"T-{report.ReportId}", report.Household?.Zone,
+                    report.DisasterType, report.PriorityTag ?? "Green", report.Status,
+                    TruncateText(report.Description, 240), report.CreatedAt))
+                .ToList(),
+            census,
+            new SituationVulnerable(
+                affectedMembers.Count(member => member.IsSeniorCitizen),
+                affectedMembers.Count(member => member.IsPwd)));
+
+        try
+        {
+            return Ok(await aiBriefService.GenerateAsync(context, cancellationToken));
+        }
+        catch (AiBriefException exception)
+        {
+            return StatusCode(
+                exception.ServiceUnavailable
+                    ? StatusCodes.Status503ServiceUnavailable
+                    : StatusCodes.Status502BadGateway,
+                exception.Message);
+        }
+    }
+
     [HttpGet("census")]
     public async Task<ActionResult<CensusDto>> GetCensus()
     {
@@ -244,6 +350,25 @@ public class AdminController : ControllerBase
             .GroupBy(member => member.HouseholdId)
             .Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Count);
+
+    private static List<SituationCount> GroupByKey(
+        List<CasualtyReport> reports,
+        Func<CasualtyReport, string> keySelector,
+        Func<CasualtyReport, int> personsOf) =>
+        reports.GroupBy(keySelector)
+            .Select(group => new SituationCount(
+                group.Key, group.Count(), group.Sum(personsOf),
+                group.Count(report => report.Status == "Submitted")))
+            .OrderByDescending(item => item.Reports)
+            .ThenBy(item => item.Key, StringComparer.Ordinal)
+            .ToList();
+
+    private static string? TruncateText(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return value;
+        value = value.Trim();
+        return value.Length <= maxLength ? value : value[..(maxLength - 1)] + "...";
+    }
 
     private static ClusterPoint ToPoint(CasualtyReport report) =>
         new(report.ReportId, report.DisasterType, (double)report.Latitude, (double)report.Longitude);

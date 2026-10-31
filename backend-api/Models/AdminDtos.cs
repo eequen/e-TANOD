@@ -38,3 +38,30 @@ public record CreateBroadcastRequest(string? Kind, string? Title, string? Messag
 public record BroadcastDto(
     int BroadcastId, string Kind, string Title, string Message, string ZoneType, int Households, int Residents,
     double AreaKm2, string Status, DateTime CreatedAt);
+
+// --- AI situation report -------------------------------------------------
+
+public record SituationReportRequest(string? Disaster, string? From, string? To);
+
+/// <summary>Answer returned by the ai-service: a language-model brief or a data draft.</summary>
+public record SituationReportDto(string Mode, string? Model, string Brief, DateTime GeneratedAt, string? Note);
+
+/// <summary>Context posted to the ai-service (POST /brief). Serialised camelCase.</summary>
+public record SituationContext(
+    string Barangay, string City, string Province, DateTime GeneratedAt,
+    SituationPeriod Period, SituationTotals Totals,
+    List<SituationCount> ByDisaster, List<SituationCount> ByZone, List<SituationCount> ByPriority,
+    List<SituationCluster> Clusters, List<SituationReportItem> RecentReports,
+    SituationCensus Census, SituationVulnerable VulnerableAffected);
+
+public record SituationPeriod(string Disaster, string From, string To);
+
+public record SituationTotals(
+    int Reports, int Counted, int Pending, int Verified, int Resolved, int Rejected,
+    int AffectedFamilies, int AffectedPersons, int ActiveClusters);
+
+public record SituationCount(string Key, int Reports, int Persons, int Pending);
+public record SituationCluster(string ClusterId, string? DisasterType, string? Zone, int ReportCount, string Priority, string Status);
+public record SituationReportItem(string Ticket, string? Zone, string? DisasterType, string Priority, string Status, string? Description, DateTime CreatedAt);
+public record SituationCensus(int Households, int Residents, int Seniors, int Pwd);
+public record SituationVulnerable(int Seniors, int Pwd);
