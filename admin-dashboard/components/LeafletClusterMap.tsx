@@ -7,7 +7,7 @@ import type { AdminReport, Cluster } from "@/lib/types";
 import { PRIORITY_COLOR } from "@/lib/geo";
 import { typeIcon } from "@/lib/format";
 
-const FALLBACK_CENTER: [number, number] = [13.7625, 121.06];
+const FALLBACK_CENTER: [number, number] = [13.716877, 121.076546];
 
 type Props = {
   clusters: Cluster[];

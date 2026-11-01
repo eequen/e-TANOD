@@ -23,7 +23,7 @@ const SERVICES: Service[] = [
   { label: "Family Headcount", icon: Users, onPress: (nav) => nav.navigate("FamilyHeadcount") },
 ];
 
-const DEFAULT_MAP_REGION: Region = { latitude: 13.7609, longitude: 121.0605, latitudeDelta: 0.012, longitudeDelta: 0.012 };
+const DEFAULT_MAP_REGION: Region = { latitude: 13.716877, longitude: 121.076546, latitudeDelta: 0.012, longitudeDelta: 0.012 };
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();

@@ -14,7 +14,7 @@ import { getErrorMessage, householdsApi, HouseholdInfo, reportsApi, CasualtyRepo
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
-const DEFAULT_CENTER = { latitude: 13.7609, longitude: 121.0605 };
+const DEFAULT_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 
 type MapPoint = {
   latitude: number;

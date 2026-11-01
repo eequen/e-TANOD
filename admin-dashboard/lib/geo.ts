@@ -1,7 +1,7 @@
 export type LatLng = { lat: number; lng: number };
 
 export function makeProjector(points: LatLng[], width: number, height: number, pad = 70, minSpan = 250) {
-  const values = points.length ? points : [{ lat: 13.7625, lng: 121.06 }];
+  const values = points.length ? points : [{ lat: 13.716877, lng: 121.076546 }];
   const latitudeCenter = values.reduce((sum, point) => sum + point.lat, 0) / values.length;
   const metersPerLongitude = 111320 * Math.cos((latitudeCenter * Math.PI) / 180);
   const metersPerLatitude = 110574;

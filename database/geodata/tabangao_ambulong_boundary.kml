@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Barangay Tabangao Ambulong, Batangas City</name>
+    <description>Boundary traced from user-provided outline and georeferenced with 4 control points (approx. accuracy tens of meters). Not an official survey boundary.</description>
+    <Style id="brgy">
+      <LineStyle><color>ff0000ff</color><width>3</width></LineStyle>
+      <PolyStyle><color>330000ff</color></PolyStyle>
+    </Style>
+    <Style id="pt"><IconStyle><scale>0.8</scale></IconStyle></Style>
+    <Placemark>
+      <name>Barangay Tabangao Ambulong</name>
+      <description>Batangas City, Batangas, CALABARZON. Postal code 4200. Population (2020): 6,038.</description>
+      <styleUrl>#brgy</styleUrl>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              121.062382,13.72368,0
+              121.062765,13.722621,0
+              121.064958,13.718524,0
+              121.06588,13.717298,0
+              121.066164,13.71552,0
+              121.067545,13.713826,0
+              121.06723,13.711791,0
+              121.067269,13.711548,0
+              121.067747,13.711497,0
+              121.068704,13.710855,0
+              121.071279,13.708638,0
+              121.072019,13.709082,0
+              121.073417,13.709418,0
+              121.075505,13.709446,0
+              121.078485,13.709236,0
+              121.081922,13.707771,0
+              121.08341,13.70808,0
+              121.085026,13.708118,0
+              121.088875,13.70862,0
+              121.08881,13.709024,0
+              121.08895,13.709749,0
+              121.088899,13.710072,0
+              121.08868,13.71037,0
+              121.088237,13.710469,0
+              121.087423,13.710221,0
+              121.086739,13.710489,0
+              121.086094,13.711054,0
+              121.085972,13.711284,0
+              121.0861,13.711551,0
+              121.086022,13.712036,0
+              121.085549,13.713124,0
+              121.084586,13.713805,0
+              121.084413,13.71382,0
+              121.083858,13.714357,0
+              121.083988,13.714874,0
+              121.083796,13.71501,0
+              121.083587,13.714978,0
+              121.082785,13.715188,0
+              121.082346,13.714997,0
+              121.081547,13.715455,0
+              121.081196,13.716312,0
+              121.081137,13.717214,0
+              121.081323,13.717656,0
+              121.081348,13.718033,0
+              121.081097,13.718533,0
+              121.080587,13.718787,0
+              121.079256,13.718833,0
+              121.078503,13.71847,0
+              121.077454,13.718352,0
+              121.077008,13.71874,0
+              121.076558,13.719417,0
+              121.076451,13.719814,0
+              121.076399,13.720676,0
+              121.076163,13.721882,0
+              121.076256,13.722103,0
+              121.076066,13.722488,0
+              121.075872,13.724239,0
+              121.074992,13.724933,0
+              121.073584,13.724926,0
+              121.072496,13.725589,0
+              121.071607,13.725537,0
+              121.070911,13.725886,0
+              121.069455,13.725913,0
+              121.067866,13.7265,0
+              121.0677,13.726475,0
+              121.066953,13.725534,0
+              121.066242,13.725177,0
+              121.0657,13.725095,0
+              121.064321,13.725175,0
+              121.06341,13.724996,0
+              121.063045,13.724609,0
+              121.062802,13.723992,0
+              121.062382,13.72368,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Folder>
+      <name>Control points</name>
+    <Placemark><name>Point 1</name><styleUrl>#pt</styleUrl><Point><coordinates>121.084856,13.708153,0</coordinates></Point></Placemark>
+    <Placemark><name>Point 2</name><styleUrl>#pt</styleUrl><Point><coordinates>121.062444,13.723569,0</coordinates></Point></Placemark>
+    <Placemark><name>Point 3</name><styleUrl>#pt</styleUrl><Point><coordinates>121.067317,13.711525,0</coordinates></Point></Placemark>
+    <Placemark><name>Point 4</name><styleUrl>#pt</styleUrl><Point><coordinates>121.076219,13.721969,0</coordinates></Point></Placemark>
+    </Folder>
+  </Document>
+</kml>

@@ -7,13 +7,12 @@ barangay boundary. Any coordinate added to the synthetic data (households,
 reports, map defaults) must pass a point-in-polygon check against the boundary
 stored here before it is saved.
 
-## Expected file
+## Boundary file
 
-- `tabangao-ambulong.kml` — official barangay boundary (KML; GeoJSON or
-  shapefile also accepted).
-
-Until the boundary file is added here, do **not** generate new synthetic
-coordinates: use only verified house points provided by the barangay/localizer.
+- `tabangao_ambulong_boundary.kml` — barangay boundary traced from a
+  user-provided outline and georeferenced with 4 control points (approximate
+  accuracy: tens of meters; not an official survey boundary). Single closed
+  polygon, no holes.
 
 ## Validation rules
 
@@ -23,3 +22,11 @@ coordinates: use only verified house points provided by the barangay/localizer.
 3. The final audit re-extracts every coordinate from the seed files and runs
    them all through the point-in-polygon check; nothing is committed until all
    points pass.
+
+## Note on the seed coordinates
+
+Households 1–10 use real house locations inside the barangay (provided by the
+barangay/localizer for the demo); the remaining households are small generated
+offsets (15–50 m) around them, each point-in-polygon validated. Names,
+addresses and phone numbers in the seed remain synthetic. Because the
+coordinates are real-world points, do not publish this repository publicly.

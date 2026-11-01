@@ -6,9 +6,9 @@ USE barangay_reporting;
 START TRANSACTION;
 
 INSERT INTO households (household_id, address, zone, latitude, longitude, head_of_family_id, num_members) VALUES
-(43, 'DEMO household A, Purok 1, Barangay Tabangao Ambulong, Batangas City', 'Purok 1', 13.760900, 121.058900, 173, 1),
-(44, 'DEMO household B, Purok 2, Barangay Tabangao Ambulong, Batangas City', 'Purok 2', 13.762100, 121.061200, 174, 1),
-(45, 'DEMO household C, Purok 3, Barangay Tabangao Ambulong, Batangas City', 'Purok 3', 13.763800, 121.063500, 175, 1);
+(43, 'DEMO household A, Barangay Tabangao Ambulong, Batangas City', NULL, 13.718308, 121.073239, 173, 1),
+(44, 'DEMO household B, Barangay Tabangao Ambulong, Batangas City', NULL, 13.718320, 121.072943, 174, 1),
+(45, 'DEMO household C, Barangay Tabangao Ambulong, Batangas City', NULL, 13.717908, 121.074604, 175, 1);
 
 INSERT INTO members (member_id, household_id, first_name, last_name, sex, age, birthdate, contact_number, relationship_to_head, is_senior_citizen, is_pwd) VALUES
 (173, 43, 'Kent Patrick', 'Ilao', 'M', 28, '1998-06-14', '09931578588', 'Head', 0, 0),
