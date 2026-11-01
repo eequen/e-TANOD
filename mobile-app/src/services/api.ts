@@ -1,9 +1,128 @@
-import axios from "axios";
+import axios, { AxiosError, AxiosRequestConfig } from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
+
+const API_PORT = 5123;
+const STORED_BASE_URL_KEY = "etanod.api.baseUrl";
+const PROBE_TIMEOUT_MS = 1500;
+
+function normalizeBaseUrl(url: string): string {
+  return url.trim().replace(/\/+$/, "");
+}
+
+function envBaseUrl(): string | null {
+  const raw = process.env.EXPO_PUBLIC_API_URL;
+  const value = raw ? normalizeBaseUrl(raw) : "";
+  return value.length > 0 ? value : null;
+}
+
+function defaultBaseUrls(): string[] {
+  // The Android emulator reaches the host PC at 10.0.2.2; web and the iOS
+  // simulator run on the PC itself, so localhost is right there.
+  if (Platform.OS === "android") {
+    return [`http://10.0.2.2:${API_PORT}`, `http://localhost:${API_PORT}`];
+  }
+  return [`http://localhost:${API_PORT}`];
+}
+
+async function probeHealth(baseUrl: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${baseUrl}/api/health`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let activeBaseUrl: string | null = null;
+let resolving: Promise<string> | null = null;
+
+// Pick the first URL that actually answers /api/health on this device:
+// last-known-working URL (survives Metro restarts without EXPO_PUBLIC_API_URL),
+// then the env var, then platform defaults. Never throws; if nothing answers,
+// returns the best guess WITHOUT remembering it so the next launch re-probes.
+async function pickHealthyBaseUrl(): Promise<string> {
+  const candidates: string[] = [];
+  try {
+    const stored = await AsyncStorage.getItem(STORED_BASE_URL_KEY);
+    if (stored) candidates.push(normalizeBaseUrl(stored));
+  } catch {
+    // Storage unavailable — fall through to the other candidates.
+  }
+  const fromEnv = envBaseUrl();
+  if (fromEnv) candidates.push(fromEnv);
+  candidates.push(...defaultBaseUrls());
+
+  let first: string | null = null;
+  const tried = new Set<string>();
+  for (const candidate of candidates) {
+    if (!candidate || tried.has(candidate)) continue;
+    tried.add(candidate);
+    if (first === null) first = candidate;
+    if (await probeHealth(candidate)) {
+      activeBaseUrl = candidate;
+      AsyncStorage.setItem(STORED_BASE_URL_KEY, candidate).catch(() => undefined);
+      return candidate;
+    }
+  }
+  const guess = first ?? `http://localhost:${API_PORT}`;
+  activeBaseUrl = guess;
+  return guess;
+}
+
+function resolveBaseUrl(): Promise<string> {
+  if (activeBaseUrl) return Promise.resolve(activeBaseUrl);
+  if (!resolving) resolving = pickHealthyBaseUrl();
+  return resolving;
+}
+
+async function refreshBaseUrl(): Promise<string> {
+  activeBaseUrl = null;
+  resolving = null;
+  return resolveBaseUrl();
+}
 
 export const api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || "http://localhost:5123",
+  baseURL: envBaseUrl() ?? defaultBaseUrls()[0],
   timeout: 20000,
 });
+
+// Resolve the API URL before every request (usually already cached after boot).
+api.interceptors.request.use(async (config) => {
+  config.baseURL = await resolveBaseUrl();
+  return config;
+});
+
+type RetryableConfig = AxiosRequestConfig & { __retried?: boolean };
+
+// One automatic retry when a request never reached a server (backend still
+// starting, or a stale URL survived a Metro restart): re-probe the candidates
+// and try again. Genuine timeouts are not retried — the server was reachable,
+// just slow — but every other no-response failure (wrong URL, connection
+// refused, network drop) gets exactly one second chance.
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const config = error.config as RetryableConfig | undefined;
+    const isTimeout = error.code === "ECONNABORTED" && /timeout of/i.test(error.message);
+    if (config && !config.__retried && !error.response && !isTimeout) {
+      config.__retried = true;
+      config.baseURL = await refreshBaseUrl();
+      return api.request(config);
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Kick off URL resolution at boot so the first screen does not wait on it.
+void resolveBaseUrl();
 
 export interface MemberInfo {
   memberId: number;
@@ -116,6 +235,10 @@ export const uploadsApi = {
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
+      const attempted = error.config?.baseURL;
+      if (attempted) {
+        return `Can't reach the server at ${attempted}. Check that the backend is running and this device is on the same network.`;
+      }
       return "Can't reach the server. Check your connection and that the API URL is correct.";
     }
 

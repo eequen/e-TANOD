@@ -84,7 +84,13 @@ npm start
 ```
 
 For a physical phone, set `EXPO_PUBLIC_API_URL` to the computer's LAN IP, not
-`localhost`. For the Android emulator, use `http://10.0.2.2:5123`.
+`localhost`. For the Android emulator, use `http://10.0.2.2:5123`. The app
+resolves the API URL at runtime instead of trusting the bundle: it probes
+`/api/health` across candidates (last-known-working URL stored on the device →
+`EXPO_PUBLIC_API_URL` → platform defaults), remembers the first URL that
+answers, and re-probes with one automatic retry when a request cannot reach the
+server. Once a device connects successfully, later Metro restarts without the
+env var keep working.
 
 AI situation brief (port `8000`; required for the Official Reports
 **Generate AI brief** button):
