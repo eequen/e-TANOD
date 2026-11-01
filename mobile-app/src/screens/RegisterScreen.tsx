@@ -8,6 +8,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { InputRow } from "../components/InputRow";
+import { ServerFixPanel } from "../components/ServerFixPanel";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
@@ -85,6 +86,7 @@ export default function RegisterScreen({ navigation }: Props) {
           {"Already have an account?  "}
           <Txt size={12} weight="bold" color={colors.maroon} onPress={() => navigation.navigate("Login")}>Log In</Txt>
         </Txt>
+        <ServerFixPanel variant="light" />
       </ScrollView>
     </KeyboardAvoidingView>
   );

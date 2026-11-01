@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 const API_PORT = 5123;
@@ -43,12 +44,37 @@ async function probeHealth(baseUrl: string): Promise<boolean> {
 
 let activeBaseUrl: string | null = null;
 let resolving: Promise<string> | null = null;
+// Bumped when a URL is chosen deliberately (manual save, re-probe) so a slow
+// in-flight probe can never overwrite it.
+let resolveGeneration = 0;
+
+// The host the device used to reach Metro is the computer running the API —
+// deriving the URL from it makes a plain `npm start` (no env var) work on any
+// device without configuration.
+function metroHostCandidate(): string | null {
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (Constants as { expoGoConfig?: { debuggerHost?: string } }).expoGoConfig?.debuggerHost;
+  if (!hostUri) return null;
+  const authority = hostUri.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").split("/")[0];
+  const host = authority.split(":")[0];
+  if (!host || host.startsWith("[")) return null; // empty or IPv6 literal
+  return `http://${host}:${API_PORT}`;
+}
+
+function withScheme(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  return normalizeBaseUrl(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`);
+}
 
 // Pick the first URL that actually answers /api/health on this device:
 // last-known-working URL (survives Metro restarts without EXPO_PUBLIC_API_URL),
-// then the env var, then platform defaults. Never throws; if nothing answers,
-// returns the best guess WITHOUT remembering it so the next launch re-probes.
+// then the env var, then the Metro host, then platform defaults. Never throws;
+// if nothing answers, returns the best guess WITHOUT remembering it so the
+// next launch re-probes.
 async function pickHealthyBaseUrl(): Promise<string> {
+  const generation = resolveGeneration;
   const candidates: string[] = [];
   try {
     const stored = await AsyncStorage.getItem(STORED_BASE_URL_KEY);
@@ -58,6 +84,8 @@ async function pickHealthyBaseUrl(): Promise<string> {
   }
   const fromEnv = envBaseUrl();
   if (fromEnv) candidates.push(fromEnv);
+  const fromMetro = metroHostCandidate();
+  if (fromMetro) candidates.push(fromMetro);
   candidates.push(...defaultBaseUrls());
 
   let first: string | null = null;
@@ -67,13 +95,15 @@ async function pickHealthyBaseUrl(): Promise<string> {
     tried.add(candidate);
     if (first === null) first = candidate;
     if (await probeHealth(candidate)) {
-      activeBaseUrl = candidate;
-      AsyncStorage.setItem(STORED_BASE_URL_KEY, candidate).catch(() => undefined);
+      if (generation === resolveGeneration) {
+        activeBaseUrl = candidate;
+        AsyncStorage.setItem(STORED_BASE_URL_KEY, candidate).catch(() => undefined);
+      }
       return candidate;
     }
   }
   const guess = first ?? `http://localhost:${API_PORT}`;
-  activeBaseUrl = guess;
+  if (generation === resolveGeneration) activeBaseUrl = guess;
   return guess;
 }
 
@@ -84,9 +114,30 @@ function resolveBaseUrl(): Promise<string> {
 }
 
 async function refreshBaseUrl(): Promise<string> {
+  resolveGeneration++;
   activeBaseUrl = null;
   resolving = null;
   return resolveBaseUrl();
+}
+
+export function getActiveBaseUrl(): string | null {
+  return activeBaseUrl;
+}
+
+// Used by the in-app "Set server address" panel: check that the address
+// answers /api/health before it is stored as this device's URL.
+export async function testApiBaseUrl(url: string): Promise<boolean> {
+  const normalized = withScheme(url);
+  return normalized ? probeHealth(normalized) : false;
+}
+
+export async function saveApiBaseUrl(url: string): Promise<void> {
+  const normalized = withScheme(url);
+  if (!normalized) throw new Error("Enter a server address.");
+  resolveGeneration++;
+  activeBaseUrl = normalized;
+  resolving = null;
+  await AsyncStorage.setItem(STORED_BASE_URL_KEY, normalized);
 }
 
 export const api = axios.create({

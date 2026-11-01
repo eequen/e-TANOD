@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { ServerFixPanel } from "../components/ServerFixPanel";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
@@ -100,6 +101,7 @@ export default function LoginScreen({ navigation }: Props) {
             {"Don't have an account?  "}
             <Txt size={12} weight="bold" color={colors.white} onPress={() => navigation.navigate("Register")}>Sign Up</Txt>
           </Txt>
+          <ServerFixPanel variant="dark" />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

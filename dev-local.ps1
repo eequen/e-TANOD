@@ -176,6 +176,32 @@ if ($choice -eq "2") {
 Write-Host "  Mobile app will use: $expoUrl" -ForegroundColor Green
 Write-Host ""
 
+# ---------- Step 4b: firewall (phones must reach the backend) ----------
+Write-Host "[4b/5] Windows Firewall" -ForegroundColor Cyan
+$fwRule = Get-NetFirewallRule -DisplayName 'e-TANOD API (5123)' -ErrorAction SilentlyContinue | Select-Object -First 1
+$fwCategory = (Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Connectivity -ne 'Disconnected' } | Select-Object -First 1).NetworkCategory
+$fwProfileText = if ($fwRule) { $fwRule.Profile.ToString() } else { "" }
+$fwOk = $fwRule -and $fwRule.Enabled -eq 'True' -and $fwRule.Direction -eq 'Inbound' -and $fwRule.Action -eq 'Allow' -and (($fwProfileText -eq 'Any') -or ($fwCategory -and $fwProfileText -like "*$fwCategory*"))
+if ($fwOk) {
+  Write-Host "  OK: port 5123 allowed inbound (profile: $fwProfileText)." -ForegroundColor Green
+} else {
+  Write-Host "  Phones cannot reach the API through the firewall - fixing now." -ForegroundColor Yellow
+  Write-Host "  Approve the Windows permission prompt that appears." -ForegroundColor Yellow
+  $fwPs1 = Join-Path $env:TEMP 'etanod-firewall.ps1'
+  @'
+Remove-NetFirewallRule -DisplayName "e-TANOD API (5123)" -ErrorAction SilentlyContinue
+New-NetFirewallRule -DisplayName "e-TANOD API (5123)" -Direction Inbound -Protocol TCP -LocalPort 5123 -Action Allow -Profile Any | Out-Null
+'@ | Set-Content -Path $fwPs1 -Encoding UTF8
+  try {
+    Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $fwPs1 -ErrorAction Stop
+    Write-Host "  Firewall rule applied for all network profiles." -ForegroundColor Green
+  } catch {
+    Write-Host "  Permission declined - phones stay blocked until this runs as administrator:" -ForegroundColor Red
+    Write-Host '  New-NetFirewallRule -DisplayName "e-TANOD API (5123)" -Direction Inbound -Protocol TCP -LocalPort 5123 -Action Allow -Profile Any' -ForegroundColor Yellow
+  }
+}
+Write-Host ""
+
 # ---------- Step 5: start everything ----------
 Write-Host "[5/5] Starting 3 windows (backend, dashboard, mobile)..." -ForegroundColor Cyan
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -184,7 +210,7 @@ $q = { param($x) $x.Replace("'", "''") }
 $beParts = @("`$host.ui.RawUI.WindowTitle='e-TANOD backend (local)'")
 $beParts += "`$env:ConnectionStrings__Default='$(& $q $localConn)'"
 if (-not [string]::IsNullOrWhiteSpace($env:Admin__TokenSecret)) { $beParts += "`$env:Admin__TokenSecret='$(& $q $env:Admin__TokenSecret)'" }
-$beParts += "dotnet run --project '$root\backend-api\backend-api.csproj' --urls http://0.0.0.0:5123"
+$beParts += "while (`$true) { dotnet run --project '$root\backend-api\backend-api.csproj' --urls http://0.0.0.0:5123; Write-Host ('Backend exited with code ' + `$LASTEXITCODE + ' - restarting in 5s...') -ForegroundColor Red; Start-Sleep -Seconds 5 }"
 $be = $beParts -join "; "
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $be
 
