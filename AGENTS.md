@@ -91,8 +91,7 @@ resolves the API URL at runtime instead of trusting the bundle: it probes
 platform defaults), remembers the first URL that answers, and re-probes with
 one automatic retry when a request cannot reach the server. Once a device
 connects successfully, later Metro restarts without the env var keep working.
-Login/Register also carry a collapsed **Set server address** fallback panel
-that tests and stores a URL manually. `dev-local.ps1` runs the backend in an
+`dev-local.ps1` runs the backend in an
 auto-restart loop and self-repairs the Windows Firewall rule for port 5123
 (one UAC prompt) so phones on any network profile can connect.
 

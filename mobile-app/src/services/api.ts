@@ -62,12 +62,6 @@ function metroHostCandidate(): string | null {
   return `http://${host}:${API_PORT}`;
 }
 
-function withScheme(url: string): string {
-  const trimmed = url.trim();
-  if (!trimmed) return "";
-  return normalizeBaseUrl(/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`);
-}
-
 // Pick the first URL that actually answers /api/health on this device:
 // last-known-working URL (survives Metro restarts without EXPO_PUBLIC_API_URL),
 // then the env var, then the Metro host, then platform defaults. Never throws;
@@ -118,26 +112,6 @@ async function refreshBaseUrl(): Promise<string> {
   activeBaseUrl = null;
   resolving = null;
   return resolveBaseUrl();
-}
-
-export function getActiveBaseUrl(): string | null {
-  return activeBaseUrl;
-}
-
-// Used by the in-app "Set server address" panel: check that the address
-// answers /api/health before it is stored as this device's URL.
-export async function testApiBaseUrl(url: string): Promise<boolean> {
-  const normalized = withScheme(url);
-  return normalized ? probeHealth(normalized) : false;
-}
-
-export async function saveApiBaseUrl(url: string): Promise<void> {
-  const normalized = withScheme(url);
-  if (!normalized) throw new Error("Enter a server address.");
-  resolveGeneration++;
-  activeBaseUrl = normalized;
-  resolving = null;
-  await AsyncStorage.setItem(STORED_BASE_URL_KEY, normalized);
 }
 
 export const api = axios.create({
