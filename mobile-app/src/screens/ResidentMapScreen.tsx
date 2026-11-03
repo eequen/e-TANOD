@@ -15,6 +15,7 @@ import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
 const DEFAULT_CENTER = { latitude: 13.716877, longitude: 121.076546 };
+const GPS_COLOR = "#2563eb";
 
 type MapPoint = {
   latitude: number;
@@ -23,6 +24,8 @@ type MapPoint = {
   radius: number;
   title: string;
   detail: string;
+  /** Permanent label drawn above the marker (used for the resident's own house). */
+  label?: string;
 };
 
 function priorityColor(priorityTag: CasualtyReport["priorityTag"]): string {
@@ -38,12 +41,16 @@ function esc(value: string): string {
 function buildMapHtml(center: { latitude: number; longitude: number }, zoom: number, points: MapPoint[]): string {
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />`
     + `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />`
-    + `<style>html,body,#m{height:100%;margin:0;padding:0;background:#e9ede6}.leaflet-container{font:12px/1.4 system-ui,sans-serif}</style></head><body><div id="m"></div>`
+    + `<style>html,body,#m{height:100%;margin:0;padding:0;background:#e9ede6}.leaflet-container{font:12px/1.4 system-ui,sans-serif}`
+    + `.leaflet-tooltip.own-label{background:${colors.maroon};color:${colors.white};border:none;font-weight:700;padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}`
+    + `.leaflet-tooltip.own-label:before{display:none}</style></head><body><div id="m"></div>`
     + `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>`
     + `var map=L.map('m',{zoomControl:true}).setView([${center.latitude},${center.longitude}],${zoom});`
     + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
     + `var PTS=${JSON.stringify(points)};`
-    + `PTS.forEach(function(p){L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map).bindPopup('<b>'+p.title+'</b><br/>'+p.detail);});`
+    + `PTS.forEach(function(p){var m=L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map);`
+    + `if(p.label){m.bindTooltip(p.label,{permanent:true,direction:'top',offset:[0,-p.radius-3],className:'own-label'});}`
+    + `m.bindPopup('<b>'+p.title+'</b><br/>'+p.detail);});`
     + `</script></body></html>`;
 }
 
@@ -79,17 +86,28 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
   }, []);
 
   const center = home ? { latitude: home.latitude, longitude: home.longitude } : DEFAULT_CENTER;
+  // The app only shows this resident's own cases - other people's reports are
+  // none of their business in the resident app (the dashboard shows all).
+  const myReports = useMemo(
+    () => (session?.accountId == null ? [] : reports.filter((report) => report.accountId === session.accountId)),
+    [reports, session?.accountId]
+  );
 
   const html = useMemo(() => {
-    const points: MapPoint[] = households.map((household) => ({
-      latitude: household.latitude,
-      longitude: household.longitude,
-      color: household.householdId === home?.householdId ? colors.maroon : colors.pinOrange,
-      radius: household.householdId === home?.householdId ? 10 : 7,
-      title: esc(household.householdId === home?.householdId ? "Your household" : `Household ${household.householdId}`),
-      detail: esc(household.address),
-    }));
-    for (const report of reports) {
+    // Draw order matters: other households first, then this resident's reports,
+    // then their house (labelled), and the live GPS dot last so it stays visible
+    // on top of the house marker. Tooltip labels render above every marker.
+    const points: MapPoint[] = households
+      .filter((household) => household.householdId !== home?.householdId)
+      .map((household) => ({
+        latitude: household.latitude,
+        longitude: household.longitude,
+        color: colors.pinOrange,
+        radius: 7,
+        title: esc(`Household ${household.householdId}`),
+        detail: esc(household.address),
+      }));
+    for (const report of myReports) {
       points.push({
         latitude: report.latitude,
         longitude: report.longitude,
@@ -99,12 +117,23 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         detail: esc(report.status),
       });
     }
+    if (home) {
+      points.push({
+        latitude: home.latitude,
+        longitude: home.longitude,
+        color: colors.maroon,
+        radius: 12,
+        title: "My house",
+        detail: esc(home.address),
+        label: "🏠 My house",
+      });
+    }
     if (userLoc) {
-      points.push({ latitude: userLoc.latitude, longitude: userLoc.longitude, color: "#2563eb", radius: 8, title: "You are here", detail: "GPS location" });
+      points.push({ latitude: userLoc.latitude, longitude: userLoc.longitude, color: GPS_COLOR, radius: 8, title: "You are here", detail: "GPS location" });
     }
     return buildMapHtml(center, home ? 16 : 15, points);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [households, reports, userLoc, home?.householdId]);
+  }, [households, myReports, userLoc, home?.householdId, home?.latitude, home?.longitude]);
 
   const openDirections = () => {
     if (!home) return;
@@ -118,11 +147,12 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <ScreenHeader title="Resident map" onBack={() => _navigation.goBack()} />
       <View style={styles.mapWrap}>
         <WebView source={{ html }} style={styles.map} javaScriptEnabled domStorageEnabled originWhitelist={["*"]} />
-        {loading && <View style={styles.loading}><ActivityIndicator size="large" color={colors.maroon} /><Txt size={12} weight="semibold">Loading households and reports…</Txt></View>}
+        {loading && <View style={styles.loading}><ActivityIndicator size="large" color={colors.maroon} /><Txt size={12} weight="semibold">Loading map…</Txt></View>}
         {error && <View style={styles.error}><ErrorBanner message={error} /></View>}
         <View style={styles.legend}>
-          <View style={styles.legendRow}><MapPin size={14} color={colors.maroon} /><Txt size={10}>Your household</Txt></View>
-          <View style={styles.legendRow}><TriangleAlert size={14} color={colors.pinOrange} /><Txt size={10}>Casualty report</Txt></View>
+          <View style={styles.legendRow}><MapPin size={14} color={colors.maroon} /><Txt size={10}>My house (from census data)</Txt></View>
+          <View style={styles.legendRow}><LocateFixed size={14} color={GPS_COLOR} /><Txt size={10}>My GPS location</Txt></View>
+          <View style={styles.legendRow}><TriangleAlert size={14} color={colors.pinOrange} /><Txt size={10}>My reports</Txt></View>
         </View>
         <Pressable style={styles.locate} onPress={openDirections} accessibilityRole="button" accessibilityLabel="Open your location in maps"><LocateFixed size={20} color={colors.maroon} /></Pressable>
       </View>
