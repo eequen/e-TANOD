@@ -105,6 +105,28 @@ if (-not $psql) {
     Write-Host "  OK: database ready with demo data." -ForegroundColor Green
   } else {
     Write-Host "  OK: database already has schema and demo data." -ForegroundColor Green
+    # Data seeded from an older repo version (coordinates outside Tabangao
+    # Ambulong, or leftover DEMO labels) does not match the current seed.
+    # Offer an explicit refresh instead of silently keeping it or wiping it.
+    $queryC = "SELECT count(*) FROM households WHERE latitude < 13.70 OR latitude > 13.73 OR address LIKE 'DEMO household%';"
+    $outdated = (& $psql -h localhost -U postgres -d postgres -t -A -v ON_ERROR_STOP=1 -c $queryC | Out-String).Trim()
+    $outdatedCount = 0
+    $null = [int]::TryParse($outdated, [ref]$outdatedCount)
+    if ($LASTEXITCODE -eq 0 -and $outdatedCount -gt 0) {
+      Write-Host "  Outdated demo data found ($outdatedCount rows with old coordinates or labels)." -ForegroundColor Yellow
+      $reseed = Read-Host "  Reload the current demo data? This REPLACES all rows, including accounts and reports created so far (y/N)"
+      if ($reseed -eq 'y' -or $reseed -eq 'Y') {
+        & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f (Join-Path $PSScriptRoot 'database\supabase\002_seed.sql')
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "  002_seed.sql FAILED - fix the errors above." -ForegroundColor Red
+          Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+          exit 1
+        }
+        Write-Host "  OK: demo data refreshed to the current version." -ForegroundColor Green
+      } else {
+        Write-Host "  Keeping your existing data (map positions may be outdated)." -ForegroundColor DarkGray
+      }
+    }
   }
   Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
 }
