@@ -9,8 +9,8 @@
 #   4. Answer the 4 questions below (DB password, admin account, login key, mobile target)
 #   5. Three new windows open: backend, dashboard, mobile
 #
-# Needs: local PostgreSQL with database/supabase/001_schema.sql + 002_seed.sql
-# applied (any version with psql on PATH or under C:\Program Files\PostgreSQL).
+# Needs: local PostgreSQL (any version; psql on PATH or under C:\Program Files\PostgreSQL).
+# A fresh/empty database is seeded automatically (001_schema.sql + 002_seed.sql).
 # This script forces local DB via ConnectionStrings__Default,
 # which overrides any saved Supabase 'dotnet user-secrets'.
 # ============================================================
@@ -57,6 +57,57 @@ if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) {
 }
 $localConn = "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=$env:DB_PASSWORD"
 Write-Host "  OK." -ForegroundColor Green
+Write-Host ""
+
+# ---------- Step 1b: schema + demo data (automatic on first run) ----------
+Write-Host "[1b/5] Database schema + demo data" -ForegroundColor Cyan
+$psql = (Get-Command psql -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+if (-not $psql) { $psql = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName -First 1 }
+if (-not $psql) {
+  Write-Host "  psql not found - cannot set up the database automatically." -ForegroundColor Yellow
+  Write-Host "  Install PostgreSQL (it adds psql), then run ./dev-local.ps1 again." -ForegroundColor Yellow
+} else {
+  $env:PGPASSWORD = $env:DB_PASSWORD
+  # Query A must never reference a table by name: on a fresh database even a
+  # CASE branch with count(*) fails at parse time before short-circuiting.
+  $queryA = "SELECT CASE WHEN to_regclass('public.households') IS NULL OR to_regclass('public.members') IS NULL OR to_regclass('public.accounts') IS NULL OR to_regclass('public.casualty_reports') IS NULL THEN 'missing' ELSE 'present' END;"
+  $queryB = "SELECT CASE WHEN (SELECT count(*) FROM households) = 0 THEN 'empty' ELSE 'ready' END;"
+  $dbState = (& $psql -h localhost -U postgres -d postgres -t -A -v ON_ERROR_STOP=1 -c $queryA | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "  Cannot reach the database - check DB_PASSWORD above, then run ./dev-local.ps1 again." -ForegroundColor Red
+    Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+    exit 1
+  }
+  if ($dbState -eq 'missing') {
+    Write-Host "  Fresh database - creating schema..." -ForegroundColor Yellow
+    & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f (Join-Path $PSScriptRoot 'database\supabase\001_schema.sql')
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "  001_schema.sql FAILED - fix the errors above." -ForegroundColor Red
+      Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+      exit 1
+    }
+  }
+  # Tables are guaranteed to exist now, so counting is parse-safe.
+  $dbState = (& $psql -h localhost -U postgres -d postgres -t -A -v ON_ERROR_STOP=1 -c $queryB | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "  Cannot read the database state - fix DB_PASSWORD and rerun." -ForegroundColor Red
+    Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+    exit 1
+  }
+  if ($dbState -eq 'empty') {
+    Write-Host "  Loading demo data (45 households, 24 reports)..." -ForegroundColor Yellow
+    & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f (Join-Path $PSScriptRoot 'database\supabase\002_seed.sql')
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "  002_seed.sql FAILED - fix the errors above." -ForegroundColor Red
+      Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+      exit 1
+    }
+    Write-Host "  OK: database ready with demo data." -ForegroundColor Green
+  } else {
+    Write-Host "  OK: database already has schema and demo data." -ForegroundColor Green
+  }
+  Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+}
 Write-Host ""
 
 # ---------- Step 2: local admin account ----------
@@ -226,9 +277,8 @@ Write-Host "  Backend test page : http://localhost:5123/swagger (try GET /api/he
 Write-Host "  Admin dashboard   : http://localhost:3000/login (Official ID from step [2/5])" -ForegroundColor Gray
 Write-Host "  Resident app      : scan the QR in the mobile window (or press W for web)" -ForegroundColor Gray
 Write-Host ""
-Write-Host "Local DB not seeded yet? Run once (password prompt each line):" -ForegroundColor Yellow
-Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\001_schema.sql' -ForegroundColor Yellow
-Write-Host '  & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -f database\supabase\002_seed.sql' -ForegroundColor Yellow
+Write-Host "Fresh PC: schema + demo data were applied automatically above (needs psql)." -ForegroundColor Yellow
+Write-Host "No psql? Install PostgreSQL, then run ./dev-local.ps1 again." -ForegroundColor Yellow
 Write-Host ""
 Write-Host "If the app says it cannot reach the server, you picked the wrong option in [4/5]." -ForegroundColor Yellow
 Write-Host "Close the mobile window and run ./dev-local.ps1 again with the right pick." -ForegroundColor Yellow

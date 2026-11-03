@@ -47,8 +47,9 @@ From the repository root:
 ```
 
 This checks the toolchain, uses local PostgreSQL on `localhost:5432`, prompts
-for the local DB password, optionally sets the admin account, and opens three
-windows: backend, dashboard, and mobile.
+for the local DB password, applies the schema and demo seed automatically on a
+fresh or empty database (when `psql` is available), optionally sets the admin
+account, and opens three windows: backend, dashboard, and mobile.
 
 Use `./dev.ps1` instead when connecting to a shared Supabase database.
 
@@ -108,7 +109,9 @@ answers with a labelled data draft; set a free-tier key for AI-written briefs
 
 ### Database and admin setup
 
-For a fresh database, apply in order:
+`./dev-local.ps1` handles steps 1–2 automatically when the database is fresh
+or empty (it never reseeds a database that already has households). The manual
+sequence, for reference or for a shared server:
 
 1. `database/supabase/001_schema.sql`
 2. `database/supabase/002_seed.sql` (truncates and reloads demo rows)
