@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BackendApi.Controllers;
 
-/// <summary>Public bulletins for the resident app. Resident routes are currently unauthenticated.</summary>
+/// <summary>Public broadcast bulletins; this feed contains only alert content.</summary>
 [ApiController]
 [Route("api/broadcasts")]
 public class BroadcastsController : ControllerBase

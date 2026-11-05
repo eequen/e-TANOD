@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BackendApi.Data;
+using BackendApi.Filters;
 using BackendApi.Models;
 using BackendApi.Services;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,36 +14,45 @@ namespace BackendApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[ResidentAuthorize]
 public class ReportsController : ControllerBase
 {
     private static readonly string[] DisasterTypes = { "Fire", "Typhoon", "Landslide", "Flood" };
 
     private readonly AppDbContext _dbContext;
     private readonly BarangayBoundary _boundary;
+    private readonly IWebHostEnvironment _environment;
 
-    public ReportsController(AppDbContext dbContext, BarangayBoundary boundary)
+    public ReportsController(AppDbContext dbContext, BarangayBoundary boundary, IWebHostEnvironment environment)
     {
         _dbContext = dbContext;
         _boundary = boundary;
+        _environment = environment;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CasualtyReport>>> GetReports()
+    public async Task<ActionResult<IEnumerable<CasualtyReportDto>>> GetReports()
     {
+        var accountId = (int)HttpContext.Items[ResidentAuthorizeAttribute.AccountIdItem]!;
         var reports = await _dbContext.CasualtyReports
             .AsNoTracking()
-            .OrderByDescending(r => r.CreatedAt)
+            .Where(report => report.AccountId == accountId)
+            .OrderByDescending(report => report.CreatedAt)
+            .Select(ToDto())
             .ToListAsync();
 
         return Ok(reports);
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<CasualtyReport>> GetReportById(int id)
+    public async Task<ActionResult<CasualtyReportDto>> GetReportById(int id)
     {
+        var accountId = (int)HttpContext.Items[ResidentAuthorizeAttribute.AccountIdItem]!;
         var report = await _dbContext.CasualtyReports
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.ReportId == id);
+            .Where(item => item.ReportId == id && item.AccountId == accountId)
+            .Select(ToDto())
+            .FirstOrDefaultAsync();
 
         if (report is null)
         {
@@ -52,79 +63,99 @@ public class ReportsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<CasualtyReport>> CreateReport([FromBody] CasualtyReport report)
+    public async Task<ActionResult<CasualtyReportDto>> CreateReport([FromBody] CreateCasualtyReportRequest request)
     {
-        if (report is null)
+        if (request is null)
         {
             return BadRequest("Report payload is required.");
         }
 
-        if (report.AccountId <= 0 || report.HouseholdId <= 0)
+        var accountId = (int)HttpContext.Items[ResidentAuthorizeAttribute.AccountIdItem]!;
+        var account = await _dbContext.Accounts
+            .AsNoTracking()
+            .Include(item => item.Member)
+            .FirstOrDefaultAsync(item => item.AccountId == accountId);
+        if (account?.Member is null)
         {
-            return BadRequest("AccountId and HouseholdId are required.");
+            return Forbid();
         }
 
-        if (string.IsNullOrWhiteSpace(report.Description))
+        if (request.AccountId != accountId || request.HouseholdId != account.Member.HouseholdId)
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Description))
         {
             return BadRequest("Description is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(report.DisasterType) ||
-            !DisasterTypes.Contains(report.DisasterType, StringComparer.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(request.DisasterType) ||
+            !DisasterTypes.Contains(request.DisasterType, StringComparer.OrdinalIgnoreCase))
         {
             return BadRequest("DisasterType must be one of: Fire, Typhoon, Landslide, Flood.");
         }
 
-        report.DisasterType = DisasterTypes.First(type =>
-            type.Equals(report.DisasterType, StringComparison.OrdinalIgnoreCase));
+        var disasterType = DisasterTypes.First(type =>
+            type.Equals(request.DisasterType, StringComparison.OrdinalIgnoreCase));
 
-        if (report.Latitude is < -90m or > 90m || report.Longitude is < -180m or > 180m ||
-            (report.Latitude == 0m && report.Longitude == 0m))
+        if (request.Latitude is < -90m or > 90m || request.Longitude is < -180m or > 180m ||
+            (request.Latitude == 0m && request.Longitude == 0m))
         {
             return BadRequest("Latitude must be between -90 and 90 and longitude between -180 and 180.");
         }
 
-        if (!string.IsNullOrWhiteSpace(report.PriorityTag) &&
-            !new[] { "Red", "Orange", "Green" }.Contains(report.PriorityTag, StringComparer.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(request.PriorityTag) &&
+            !new[] { "Red", "Orange", "Green" }.Contains(request.PriorityTag, StringComparer.OrdinalIgnoreCase))
         {
             return BadRequest("PriorityTag must be Red, Orange, or Green.");
         }
 
-        var account = await _dbContext.Accounts
-            .AsNoTracking()
-            .Include(a => a.Member)
-            .FirstOrDefaultAsync(a => a.AccountId == report.AccountId);
-        var hasHousehold = await _dbContext.Households.AnyAsync(h => h.HouseholdId == report.HouseholdId);
-
-        if (account is null)
+        if (!string.IsNullOrWhiteSpace(request.PhotoUrl))
         {
-            return BadRequest("Account does not exist.");
+            const string uploadPrefix = "/api/uploads/";
+            var fileName = request.PhotoUrl.StartsWith(uploadPrefix, StringComparison.Ordinal)
+                ? request.PhotoUrl[uploadPrefix.Length..]
+                : string.Empty;
+            var extension = System.IO.Path.GetExtension(fileName).ToLowerInvariant();
+            if (!Guid.TryParseExact(System.IO.Path.GetFileNameWithoutExtension(fileName), "N", out _) ||
+                !new[] { ".jpg", ".jpeg", ".png", ".webp", ".heic" }.Contains(extension) ||
+                !string.Equals(System.IO.Path.GetFileName(fileName), fileName, StringComparison.Ordinal) ||
+                !System.IO.File.Exists(System.IO.Path.Combine(_environment.ContentRootPath, "uploads", fileName)))
+            {
+                return BadRequest("The uploaded photo reference is invalid.");
+            }
         }
 
-        if (!hasHousehold)
-        {
-            return BadRequest("Household does not exist.");
-        }
-
-        if (account.Member is not null && account.Member.HouseholdId != report.HouseholdId)
-        {
-            return BadRequest("Residents may only report incidents for their own household.");
-        }
-
-        report.CreatedAt = DateTime.UtcNow;
-        // Reports whose incident coordinates fall outside the barangay boundary
-        // are rejected automatically — no manual check needed. Household-based
-        // reports always sit on census coordinates inside the boundary.
-        report.Status = _boundary.Contains((double)report.Latitude, (double)report.Longitude)
-            ? "Submitted"
-            : "Rejected";
-        report.PriorityTag = string.IsNullOrWhiteSpace(report.PriorityTag)
+        var priority = string.IsNullOrWhiteSpace(request.PriorityTag)
             ? "Green"
-            : char.ToUpperInvariant(report.PriorityTag[0]) + report.PriorityTag.Substring(1).ToLowerInvariant();
+            : char.ToUpperInvariant(request.PriorityTag[0]) + request.PriorityTag.Substring(1).ToLowerInvariant();
+        var report = new CasualtyReport
+        {
+            AccountId = accountId,
+            HouseholdId = account.Member.HouseholdId,
+            DisasterType = disasterType,
+            PriorityTag = priority,
+            Description = request.Description,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
+            PhotoUrl = request.PhotoUrl,
+            CreatedAt = DateTime.UtcNow,
+            Status = _boundary.Contains((double)request.Latitude, (double)request.Longitude) ? "Submitted" : "Rejected",
+        };
 
         _dbContext.CasualtyReports.Add(report);
         await _dbContext.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, report);
+        return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, ToDto(report));
     }
+
+    private static System.Linq.Expressions.Expression<Func<CasualtyReport, CasualtyReportDto>> ToDto() =>
+        report => new CasualtyReportDto(
+            report.ReportId, report.AccountId, report.HouseholdId, report.DisasterType, report.PriorityTag,
+            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt);
+
+    private static CasualtyReportDto ToDto(CasualtyReport report) =>
+        new(report.ReportId, report.AccountId, report.HouseholdId, report.DisasterType, report.PriorityTag,
+            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt);
 }

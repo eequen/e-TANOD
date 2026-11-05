@@ -57,8 +57,12 @@ invent casualties or costs, and must keep the brief under 220 words.
 
 Request body is the situation context built by the backend
 (`SituationContext` in `backend-api/Models/AdminDtos.cs`): barangay, period,
-totals, zone/disaster/priority breakdowns, clusters, recent report
-descriptions, census totals and vulnerable-resident counts.
+totals, zone/disaster/priority breakdowns, clusters, recent report metadata,
+census totals and vulnerable-resident counts. Free-text report descriptions
+and resident identifiers are excluded before the context is sent to this
+service. When an external model is configured, the remaining context is sent
+to that provider; the dashboard discloses this and asks the administrator to
+confirm first.
 
 ## Demo data note
 

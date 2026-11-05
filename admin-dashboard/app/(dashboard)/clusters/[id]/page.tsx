@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
+import ProtectedPhoto from "@/components/ProtectedPhoto";
 import { api, photoSrc } from "@/lib/api";import { clock, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import type { ClusterDetail } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -48,7 +49,7 @@ export default function ClusterDetailPage() {
     {cluster && <div className="detail-layout">
       <div className="detail-main">
         <div className="card"><div className="card-top"><Pill tone={statusTone(cluster.status)}>{cluster.status === "Submitted" ? "Pending review" : statusLabel(cluster.status)}</Pill></div>
-          <div className="photo-row">{photos.length === 0 && <div className="photo empty">No photos attached to reports in this cluster.</div>}{photos.map((report) => <figure key={report.reportId} className="photo"><img src={photoSrc(report.photoUrl)!} alt={`Report ${report.ticket}`} /><figcaption>{report.ticket} · {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}</figcaption></figure>)}</div>
+          <div className="photo-row">{photos.length === 0 && <div className="photo empty">No photos attached to reports in this cluster.</div>}{photos.map((report) => <figure key={report.reportId} className="photo"><ProtectedPhoto src={photoSrc(report.photoUrl)} alt={`Report ${report.ticket}`} /><figcaption>{report.ticket} · {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}</figcaption></figure>)}</div>
         </div>
         <div className="card"><h3>{typeIcon(cluster.disasterType)} {cluster.disasterType ?? "Other"} · {cluster.reportCount} {cluster.reportCount === 1 ? "report" : "reports"} within 50 m</h3><div className="table-scroll"><table>
           <thead><tr><th>Ticket</th><th>Reporter</th><th>Description</th><th>Status</th><th>Time</th></tr></thead><tbody>{cluster.reports.map((report) => <tr key={report.reportId}><td><strong>{report.ticket}</strong></td><td>{report.reporterName}</td><td className="muted">{report.description ?? "—"}</td><td><Pill tone={statusTone(report.status)}>{statusLabel(report.status)}</Pill></td><td className="muted">{timeAgo(report.createdAt)}</td></tr>)}</tbody>

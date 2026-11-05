@@ -3,7 +3,7 @@ import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { api } from "@/lib/api";
+import { api, consumeDashboardSearch } from "@/lib/api";
 import type { Census } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -28,8 +28,7 @@ function CensusBody() {
   const router = useRouter();
   const { data, error, loading } = useApi<Census>("/api/admin/census");
 
-  const [query, setQuery] = useState(params.get("q") ?? "");
-  const writtenQ = useRef(params.get("q") ?? "");
+  const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [zone, setZone] = useState("all");
   const [openId, setOpenId] = useState<number | null>(null);
@@ -38,28 +37,20 @@ function CensusBody() {
   const [residents, setResidents] = useState<MemberState>({});
   const residentsRequested = useRef(false);
 
-  // Adopt search changes arriving from the header search or a hand-typed URL.
   useEffect(() => {
-    const urlQ = params.get("q") ?? "";
-    if (urlQ !== writtenQ.current) {
-      writtenQ.current = urlQ;
-      setQuery(urlQ);
-    }
-  }, [params]);
+    const adoptSearch = () => setQuery(consumeDashboardSearch());
+    adoptSearch();
+    window.addEventListener("etanod:dashboard-search", adoptSearch);
+    return () => window.removeEventListener("etanod:dashboard-search", adoptSearch);
+  }, []);
 
-  // Keep the address bar in step with what is being filtered.
   useEffect(() => {
-    if (query === writtenQ.current) return;
-    const timer = setTimeout(() => {
-      writtenQ.current = query;
-      const next = new URLSearchParams(params.toString());
-      if (query.trim()) next.set("q", query.trim()); else next.delete("q");
-      const qs = next.toString();
-      router.replace(qs ? `/census?${qs}` : "/census", { scroll: false });
-    }, 350);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, params]);
+    if (!params.has("q")) return;
+    const next = new URLSearchParams(params.toString());
+    next.delete("q");
+    const queryString = next.toString();
+    router.replace(queryString ? `/census?${queryString}` : "/census", { scroll: false });
+  }, [params, router]);
 
   // The resident directory is fetched once, the first time the Residents card is tapped.
   useEffect(() => {
@@ -122,7 +113,7 @@ function CensusBody() {
     {error && <p className="error">{error}</p>}
     <div className="stat-row">
       <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
-      <button type="button" className={`stat stat-filter ${scope === "residents" ? "active" : ""}`} title="List every resident one by one — tap again to show households" onClick={() => setScope((current) => (current === "residents" ? "all" : "residents"))}>{data?.residents ?? "…"} Residents</button>
+      <button type="button" className={`stat stat-filter ${scope === "residents" ? "active" : ""}`} title="Open the full resident directory — tap again to show households" aria-label={`${data?.residents ?? "…"} residents. Opens the resident directory`} onClick={() => setScope((current) => (current === "residents" ? "all" : "residents"))}>{data?.residents ?? "…"} Residents · directory</button>
       <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens — tap again to show all" onClick={() => setScope((current) => (current === "seniors" ? "all" : "seniors"))}>{data?.seniors ?? "…"} Seniors</button>
       <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members — tap again to show all" onClick={() => setScope((current) => (current === "pwd" ? "all" : "pwd"))}>{data?.pwd ?? "…"} PWD</button>
     </div>
@@ -136,6 +127,8 @@ function CensusBody() {
       <input className="field toolbar-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, address, purok, or household head" />
     </div>
     {scope === "residents" ? (
+      <>
+      <p className="notice" role="note">Resident directory contains personal and sensitive information. Access and use it only for authorized barangay work; avoid sharing or exporting identifiable details.</p>
       <div className="table-card"><div className="table-scroll"><table><thead><tr>
         <th>Resident</th><th>Age</th><th>Sex</th><th>Relationship</th><th>Household</th><th>Address</th><th>Purok</th>
       </tr></thead><tbody>
@@ -155,6 +148,7 @@ function CensusBody() {
         })}
         {residents.rows && residentRows.length === 0 && <tr><td colSpan={7} className="muted center pad">No residents match.</td></tr>}
       </tbody></table></div></div>
+      </>
     ) : (
       <div className="table-card"><div className="table-scroll"><table><thead><tr><th>ID</th><th>Household head</th><th>Address</th><th>Purok</th><th>Residents</th><th>Seniors</th><th>PWD</th><th /></tr></thead><tbody>
         {items.map((household) => <Fragment key={household.householdId}>

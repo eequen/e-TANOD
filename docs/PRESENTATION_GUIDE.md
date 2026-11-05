@@ -123,7 +123,8 @@ Resident App (Expo/React Native)      Admin Dashboard (Next.js)
 > "There are three applications and one database. The mobile app and dashboard never talk to the
 > database directly; they go through the API. The API owns validation, authentication, clustering,
 > and report generation. PostgreSQL stores households, members, accounts, reports, and broadcasts.
-> The AI service in the repository is only a scaffold and is not connected."
+> Administrators can request an AI situation brief; descriptions and resident identifiers are
+> excluded, and the dashboard asks before sending the remaining context to a configured provider."
 
 **If asked "why three apps?"** Because residents need a phone-first form, officials need a desktop
 table and map, and both need one consistent source of truth.
@@ -332,17 +333,17 @@ This is a known schema inconsistency, documented in the report.
 - Upload size + extension limits
 
 **Not yet implemented**
-- Resident API authorization / OTP
-- Authenticated uploads / malware scanning
+- OTP/admin verification during registration
+- Malware scanning
 - Durable photo storage
 - Audit logs / retention policy
 - Automated tests / CI
 
 **Say**
 
-> "We want to be clear about what is protected and what is not. Admin routes are protected. Resident
-> routes are not yet token-protected, so this is a prototype, not a public service. The report lists
-> these gaps and the work required before real resident data can be used."
+> "Resident data routes now require expiring tokens and are scoped to the signed-in account and
+> household. Registration still has no OTP, and photos are stored locally without malware scanning
+> or a retention workflow, so this is still a prototype—not a public service."
 
 **This slide earns trust.** Do not hide it. Instructors reward honest limitations.
 
@@ -536,17 +537,19 @@ An HMAC-SHA256 token with an 8-hour expiry, stored in `sessionStorage`, validate
 request, plus a database check that the account still has the `admin` role.
 
 **13. What is the biggest security risk?**
-Resident routes are unauthenticated. Anyone who can reach the API can read reports or submit data
-using arbitrary account/household IDs. This is why the prototype must not use real data or be
-deployed publicly.
+Registration matches census name and mobile number but has no OTP, so identity is not independently
+verified. Resident APIs are token-protected and scoped, but this prototype still lacks production
+storage, retention controls, audit logs, and malware scanning. Do not use real data or deploy
+publicly.
 
 **14. Does it work offline?**
 No. The app requires connectivity to the API and map tiles. Offline queuing is future work, which
 matters because disasters often damage networks.
 
 **15. What is the AI service for?**
-It is a scaffold for future DBSCAN clustering and a chatbot. It is not connected to the dashboard or
-API. We deliberately did not enable AI features without a data governance review.
+It generates administrator-requested situation briefs. Free-text descriptions and resident IDs are
+excluded; if an external model is configured, the dashboard discloses the fields that may be sent
+and asks for confirmation. Chatbot and AI triage features are not implemented.
 
 **16. How is this different from a generic incident app?**
 It is anchored to the barangay census and household records, uses barangay-specific zones (purok),
@@ -554,7 +557,7 @@ groups reports into official-reviewable clusters, and produces a Philippine bara
 format.
 
 **17. What would you do with more time?**
-Resident authentication and OTP first, then automated tests, durable photo storage, audit logs, and
+OTP/admin verification first, then automated tests, durable photo storage, audit logs, and
 push/SMS delivery. Feature work comes after trust and data protection.
 
 **18. Why PostgreSQL instead of MySQL/MariaDB?**

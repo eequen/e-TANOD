@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { DeviceEventEmitter, Platform } from "react-native";
 
 const API_PORT = 5123;
 const STORED_BASE_URL_KEY = "etanod.api.baseUrl";
@@ -44,6 +44,7 @@ async function probeHealth(baseUrl: string): Promise<boolean> {
 
 let activeBaseUrl: string | null = null;
 let resolving: Promise<string> | null = null;
+let residentToken: string | null = null;
 // Bumped when a URL is chosen deliberately (manual save, re-probe) so a slow
 // in-flight probe can never overwrite it.
 let resolveGeneration = 0;
@@ -122,8 +123,17 @@ export const api = axios.create({
 // Resolve the API URL before every request (usually already cached after boot).
 api.interceptors.request.use(async (config) => {
   config.baseURL = await resolveBaseUrl();
+  if (residentToken) {
+    config.headers.set("Authorization", `Bearer ${residentToken}`);
+  } else {
+    config.headers.delete("Authorization");
+  }
   return config;
 });
+
+export function setResidentToken(token: string | null) {
+  residentToken = token;
+}
 
 type RetryableConfig = AxiosRequestConfig & { __retried?: boolean };
 
@@ -137,6 +147,11 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetryableConfig | undefined;
     const isTimeout = error.code === "ECONNABORTED" && /timeout of/i.test(error.message);
+    if (error.response?.status === 401 &&
+      ["/api/reports", "/api/members", "/api/households", "/api/uploads"].some((path) => config?.url?.startsWith(path))) {
+      residentToken = null;
+      DeviceEventEmitter.emit("resident-session-expired");
+    }
     if (config && !config.__retried && !error.response && !isTimeout) {
       config.__retried = true;
       config.baseURL = await refreshBaseUrl();
@@ -170,6 +185,8 @@ export interface Session {
   isVerified: boolean;
   member: MemberInfo | null;
   household: HouseholdInfo | null;
+  token: string;
+  expiresAt: string;
 }
 
 export type DisasterType = "Fire" | "Typhoon" | "Landslide" | "Flood";

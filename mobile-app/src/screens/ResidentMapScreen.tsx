@@ -10,7 +10,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
-import { getErrorMessage, householdsApi, HouseholdInfo, reportsApi, CasualtyReport } from "../services/api";
+import { getErrorMessage, reportsApi, CasualtyReport } from "../services/api";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
@@ -56,32 +56,22 @@ function buildMapHtml(center: { latitude: number; longitude: number }, zoom: num
 
 export default function ResidentMapScreen({ navigation: _navigation }: Props) {
   const { session } = useAuth();
-  const [households, setHouseholds] = useState<HouseholdInfo[]>([]);
   const [reports, setReports] = useState<CasualtyReport[]>([]);
   const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const home = session?.household;
 
   useEffect(() => {
     let active = true;
-    Promise.all([householdsApi.list(), reportsApi.list()])
-      .then(([householdRows, reportRows]) => {
+    reportsApi.list()
+      .then((reportRows) => {
         if (!active) return;
-        setHouseholds(householdRows);
         setReports(reportRows);
       })
       .catch((cause) => { if (active) setError(getErrorMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
-    Location.requestForegroundPermissionsAsync()
-      .then((permission) => {
-        if (permission.status !== "granted") return null;
-        return Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      })
-      .then((position) => {
-        if (active && position) setUserLoc({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-      })
-      .catch(() => undefined);
     return () => { active = false; };
   }, []);
 
@@ -94,19 +84,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
   );
 
   const html = useMemo(() => {
-    // Draw order matters: other households first, then this resident's reports,
-    // then their house (labelled), and the live GPS dot last so it stays visible
-    // on top of the house marker. Tooltip labels render above every marker.
-    const points: MapPoint[] = households
-      .filter((household) => household.householdId !== home?.householdId)
-      .map((household) => ({
-        latitude: household.latitude,
-        longitude: household.longitude,
-        color: colors.pinOrange,
-        radius: 7,
-        title: esc(`Household ${household.householdId}`),
-        detail: esc(household.address),
-      }));
+    const points: MapPoint[] = [];
     for (const report of myReports) {
       points.push({
         latitude: report.latitude,
@@ -133,12 +111,32 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
     }
     return buildMapHtml(center, home ? 16 : 15, points);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [households, myReports, userLoc, home?.householdId, home?.latitude, home?.longitude]);
+  }, [myReports, userLoc, home?.householdId, home?.latitude, home?.longitude]);
 
   const openDirections = () => {
     if (!home) return;
     const query = `${home.latitude},${home.longitude}`;
     void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`);
+  };
+
+  const showLiveLocation = async () => {
+    if (userLoc) {
+      setUserLoc(null);
+      setLocationNotice(null);
+      return;
+    }
+    setLocationNotice(null);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") {
+        setLocationNotice("Location permission was not granted. Your location is not shown.");
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setUserLoc({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+    } catch (cause) {
+      setLocationNotice(getErrorMessage(cause));
+    }
   };
 
   return (
@@ -151,14 +149,16 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         {error && <View style={styles.error}><ErrorBanner message={error} /></View>}
         <View style={styles.legend}>
           <View style={styles.legendRow}><MapPin size={14} color={colors.maroon} /><Txt size={10}>My house (from census data)</Txt></View>
-          <View style={styles.legendRow}><LocateFixed size={14} color={GPS_COLOR} /><Txt size={10}>My GPS location</Txt></View>
+          <View style={styles.legendRow}><LocateFixed size={14} color={GPS_COLOR} /><Txt size={10}>{userLoc ? "My live location" : "Live location is off"}</Txt></View>
           <View style={styles.legendRow}><TriangleAlert size={14} color={colors.pinOrange} /><Txt size={10}>My reports</Txt></View>
+          <Txt size={9} color={colors.muted}>Tap the target to show your live location; the app does not save it to your account. Map tiles come from OpenStreetMap.</Txt>
         </View>
-        <Pressable style={styles.locate} onPress={openDirections} accessibilityRole="button" accessibilityLabel="Open your location in maps"><LocateFixed size={20} color={colors.maroon} /></Pressable>
+        <Pressable style={styles.locate} onPress={() => void showLiveLocation()} accessibilityRole="button" accessibilityLabel={userLoc ? "Hide my live location" : "Show my live location"}><LocateFixed size={20} color={colors.maroon} /></Pressable>
+        {locationNotice && <View style={styles.locationNotice}><Txt size={10}>{locationNotice}</Txt></View>}
       </View>
       <View style={styles.footer}>
         <View style={styles.footerText}><Txt size={14} weight="bold">{home?.zone ?? "Barangay Tabangao Ambulong"}</Txt><Txt size={10} color={colors.muted} numberOfLines={1}>{home?.address ?? "Household location is not linked to this account"}</Txt></View>
-        <Pressable onPress={openDirections} style={styles.directions} accessibilityRole="button"><Navigation size={17} color={colors.white} /><Txt size={11} weight="bold" color={colors.white}>Directions</Txt></Pressable>
+        <Pressable onPress={openDirections} style={styles.directions} accessibilityRole="button"><Navigation size={17} color={colors.white} /><Txt size={11} weight="bold" color={colors.white}>Google Maps</Txt></Pressable>
       </View>
     </View>
   );
@@ -170,9 +170,10 @@ const styles = StyleSheet.create({
   map: { flex: 1 },
   loading: { position: "absolute", alignSelf: "center", top: 18, flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.white },
   error: { position: "absolute", top: 10, left: 10, right: 10 },
-  legend: { position: "absolute", left: 12, bottom: 12, gap: 7, padding: 10, borderRadius: 9, backgroundColor: colors.white },
+  legend: { position: "absolute", left: 12, bottom: 12, maxWidth: "75%", gap: 7, padding: 10, borderRadius: 9, backgroundColor: colors.white },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   locate: { position: "absolute", right: 13, bottom: 15, width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.white },
+  locationNotice: { position: "absolute", right: 13, bottom: 64, maxWidth: "65%", padding: 9, borderRadius: 8, backgroundColor: colors.white },
   footer: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, borderTopWidth: 1, borderColor: colors.border },
   footerText: { flex: 1, gap: 4 },
   directions: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.maroon },

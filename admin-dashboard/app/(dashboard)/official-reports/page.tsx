@@ -35,6 +35,10 @@ export default function OfficialReportsPage() {
   }
   async function makeBrief() {
     if (!valid || briefLoading) return;
+    const confirmed = window.confirm(
+      "The brief may send aggregate counts, incident types, statuses, and zone names to the AI provider configured by the administrator. Free-text report descriptions and resident identifiers are excluded. Continue?"
+    );
+    if (!confirmed) return;
     setBriefLoading(true);
     setBriefError(null);
     try {
@@ -57,6 +61,7 @@ export default function OfficialReportsPage() {
       {!valid && <p className="error">Choose a valid date range.</p>}{error && <p className="error">{error}</p>}
       {briefError && <p className="error">{briefError}</p>}
       {brief && !briefError && <p className="doc-note">{brief.mode === "ai" ? `Brief written by ${brief.model ?? "the AI model"}.` : brief.note ?? "Data draft shown."}</p>}
+      <p className="notice">Generating a brief may send aggregate counts, incident types, statuses, and zone names to the configured AI provider. Free-text descriptions and resident identifiers are excluded; you will be asked to confirm before sending.</p>
       <button className="btn btn-maroon" disabled={!valid || briefLoading} onClick={makeBrief}>{briefLoading ? "Generating…" : brief ? "Regenerate AI brief" : "Generate AI brief"}</button>
       <button className="btn btn-yellow" disabled={!data || loading} onClick={generate}>Print / Save as PDF</button>
     </div><div className="card"><h3>Export history</h3><ul className="recent">{history.map((item, index) => <li key={`${item.at}-${index}`}><span>{item.label}<small className="muted"> · {longDate(new Date(item.at))}</small></span></li>)}{history.length === 0 && <li className="muted">No exports in this browser yet.</li>}</ul></div></div>

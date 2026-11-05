@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import { priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { consumeDashboardSearch } from "@/lib/api";
 import type { AdminReport, ReportStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -19,16 +20,14 @@ function ReportsTable() {
   const router = useRouter();
   const { data, error, loading } = useApi<AdminReport[]>("/api/admin/reports", 60000);
 
-  // Tab, page and search live in the address bar so reloading (or sharing a
-  // link) always returns to the exact view currently on screen.
+  // Tabs and page can be bookmarked; search text can contain identifying data and stays in memory.
   const rawStatus = params.get("status");
   const tab: "All" | ReportStatus = TABS.some((item) => item.key === (rawStatus ?? "All"))
     ? ((rawStatus ?? "All") as "All" | ReportStatus)
     : "All";
   const urlPage = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
 
-  const [query, setQuery] = useState(params.get("q") ?? "");
-  const writtenQ = useRef(params.get("q") ?? "");
+  const [query, setQuery] = useState("");
 
   const replaceParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString());
@@ -40,26 +39,18 @@ function ReportsTable() {
     router.replace(qs ? `/reports?${qs}` : "/reports", { scroll: false });
   };
 
-  // Adopt search changes coming from outside (back/forward, header search).
   useEffect(() => {
-    const urlQ = params.get("q") ?? "";
-    if (urlQ !== writtenQ.current) {
-      writtenQ.current = urlQ;
-      setQuery(urlQ);
-    }
-  }, [params]);
-
-  // Typing stays local for responsiveness; flush into the URL once the user
-  // pauses, resetting pagination the way the previous behaviour did.
-  useEffect(() => {
-    if (query === writtenQ.current) return;
-    const timer = setTimeout(() => {
-      writtenQ.current = query;
-      replaceParams({ q: query.trim() || null, page: null });
-    }, 350);
-    return () => clearTimeout(timer);
+    setQuery(consumeDashboardSearch());
+    if (params.has("q")) replaceParams({ q: null, page: null });
+    const adoptSearch = () => {
+      setQuery(consumeDashboardSearch());
+      replaceParams({ page: null });
+    };
+    window.addEventListener("etanod:dashboard-search", adoptSearch);
+    return () => window.removeEventListener("etanod:dashboard-search", adoptSearch);
+    // Consume a one-time in-tab handoff; do not keep search terms in browser history.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, params]);
+  }, []);
 
   const reports = data ?? [];
   const counts = useMemo(() => {

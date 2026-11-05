@@ -237,6 +237,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         <Pressable style={styles.photoBox} onPress={pickPhoto} accessibilityRole="button">
           {photo ? <><Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" /><Txt size={11} weight="medium" color={colors.muted}>Tap to change photo</Txt></> : <><Camera size={26} color={colors.maroon} /><Txt size={11} weight="medium" color={colors.muted} style={styles.photoHint}>Tap to Take Photo or Upload from Gallery</Txt></>}
         </Pressable>
+        <Txt size={10} color={colors.muted}>Only attach a photo needed for this report; avoid including bystanders or unnecessary personal details.</Txt>
         <StepHeading step={4} title="Description" />
         <TextInput
           style={styles.description}

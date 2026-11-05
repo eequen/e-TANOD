@@ -65,6 +65,6 @@ public record SituationTotals(
 
 public record SituationCount(string Key, int Reports, int Persons, int Pending);
 public record SituationCluster(string ClusterId, string? DisasterType, string? Zone, int ReportCount, string Priority, string Status);
-public record SituationReportItem(string Ticket, string? Zone, string? DisasterType, string Priority, string Status, string? Description, DateTime CreatedAt);
+public record SituationReportItem(string Ticket, string? Zone, string? DisasterType, string Priority, string Status, DateTime CreatedAt);
 public record SituationCensus(int Households, int Residents, int Seniors, int Pwd);
 public record SituationVulnerable(int Seniors, int Pwd);

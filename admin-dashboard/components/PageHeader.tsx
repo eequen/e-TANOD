@@ -1,14 +1,15 @@
 "use client";
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/components/AuthGate";
-import { api, clearSession } from "@/lib/api";
+import { api, clearSession, notifyDashboardSearch, storeDashboardSearch } from "@/lib/api";
 import type { AdminReport, Census, Cluster } from "@/lib/types";
 
 type SearchIndex = { reports: AdminReport[]; clusters: Cluster[]; households: Census["items"] };
 
 export default function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const session = useSession();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -54,10 +55,18 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
     router.push(path);
   }
 
+  function searchReports(value: string) {
+    const term = value.trim();
+    storeDashboardSearch(term);
+    if (pathname === "/reports") notifyDashboardSearch();
+    setOpen(false);
+    router.push("/reports");
+  }
+
   return (
     <header className="page-header">
       <div className="page-title"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
-      <form className="search" onSubmit={(event) => { event.preventDefault(); const q = query.trim(); setOpen(false); router.push(q ? `/reports?q=${encodeURIComponent(q)}` : "/reports"); }}>
+      <form className="search" onSubmit={(event) => { event.preventDefault(); searchReports(query); }}>
         <input
           value={query}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
@@ -86,7 +95,7 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
             ))}
             {hits.households.length > 0 && <div className="search-group">Residents & households</div>}
             {hits.households.map((household) => (
-              <button type="button" key={`household-${household.householdId}`} className="search-hit" onClick={() => go(`/census?q=${encodeURIComponent(household.headName ?? household.address)}`)}>
+              <button type="button" key={`household-${household.householdId}`} className="search-hit" onClick={() => { storeDashboardSearch(household.headName ?? household.address); if (pathname === "/census") notifyDashboardSearch(); go("/census"); }}>
                 <strong>{household.headName ?? "Household"}</strong>
                 <small>{household.address} · {household.residents} resident(s)</small>
               </button>

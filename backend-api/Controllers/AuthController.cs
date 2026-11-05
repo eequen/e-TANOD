@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using BackendApi.Data;
+using BackendApi.Filters;
 using BackendApi.Models;
 using BackendApi.Services;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +25,8 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<SessionResponse>> Register([FromBody] RegisterRequest request)
+    public async Task<ActionResult<SessionResponse>> Register(
+        [FromBody] RegisterRequest request, [FromServices] AdminTokenService tokens)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.FullName))
         {
@@ -85,11 +87,12 @@ public class AuthController : ControllerBase
         _dbContext.Accounts.Add(account);
         await _dbContext.SaveChangesAsync();
 
-        return StatusCode(StatusCodes.Status201Created, ToSession(account));
+        return StatusCode(StatusCodes.Status201Created, ToSession(account, tokens));
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<SessionResponse>> Login([FromBody] LoginRequest request)
+    public async Task<ActionResult<SessionResponse>> Login(
+        [FromBody] LoginRequest request, [FromServices] AdminTokenService tokens)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.CensusId) || string.IsNullOrEmpty(request.Password))
         {
@@ -119,10 +122,11 @@ public class AuthController : ControllerBase
             return Unauthorized("Incorrect Census ID or password.");
         }
 
-        return Ok(ToSession(account));
+        return Ok(ToSession(account, tokens));
     }
 
     [HttpPost("change-password")]
+    [ResidentAuthorize]
     public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         if (request is null || string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword))
@@ -135,7 +139,13 @@ public class AuthController : ControllerBase
             return BadRequest($"Password must be at least {MinPasswordLength} characters.");
         }
 
-        var account = await _dbContext.Accounts.FirstOrDefaultAsync(item => item.AccountId == request.AccountId);
+        if (!HttpContext.Items.TryGetValue(ResidentAuthorizeAttribute.AccountIdItem, out var accountId) ||
+            accountId is not int authenticatedAccountId || authenticatedAccountId != request.AccountId)
+        {
+            return Unauthorized("Sign in required.");
+        }
+
+        var account = await _dbContext.Accounts.FirstOrDefaultAsync(item => item.AccountId == authenticatedAccountId);
         if (account is null || account.Role != "resident")
         {
             return NotFound("Account not found.");
@@ -179,16 +189,19 @@ public class AuthController : ControllerBase
             account.PositionTitle));
     }
 
-    private static SessionResponse ToSession(Account account)
+    private static SessionResponse ToSession(Account account, AdminTokenService tokens)
     {
         var member = account.Member;
         var household = member?.Household;
+        var expiresAt = DateTimeOffset.UtcNow.AddHours(8);
         return new SessionResponse(
             account.AccountId,
             account.Role,
             account.IsVerified,
             member is null ? null : new MemberInfo(member.MemberId, member.FirstName, member.LastName, member.ContactNumber),
-            household is null ? null : new HouseholdInfo(household.HouseholdId, household.Address, household.Zone, household.Latitude, household.Longitude));
+            household is null ? null : new HouseholdInfo(household.HouseholdId, household.Address, household.Zone, household.Latitude, household.Longitude),
+            tokens.Issue(account.AccountId, expiresAt),
+            expiresAt.UtcDateTime);
     }
 
     private static string? NormalizeMobile(string? input)

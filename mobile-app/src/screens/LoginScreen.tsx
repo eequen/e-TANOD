@@ -21,14 +21,14 @@ export default function LoginScreen({ navigation }: Props) {
   const passwordRef = useRef<TextInput>(null);
   const [censusId, setCensusId] = useState("");
   const [password, setPassword] = useState("");
-  const [keepSignedIn, setKeepSignedIn] = useState(true);
+  const [keepSignedIn, setKeepSignedIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async () => {
     if (!censusId.trim() || !password) {
-      setError("Please enter your Census ID and password.");
+      setError("Please enter your username, Census ID, or mobile number and password.");
       return;
     }
     setError(null);
@@ -88,10 +88,17 @@ export default function LoginScreen({ navigation }: Props) {
             </Pressable>
           </View>
           <View style={styles.formLinks}>
-            <Pressable style={styles.remember} onPress={() => setKeepSignedIn((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: keepSignedIn }}>
-              <View style={[styles.checkbox, keepSignedIn && styles.checkboxOn]}>{keepSignedIn ? <Check size={11} color={colors.maroonDark} strokeWidth={3} /> : null}</View>
-              <Txt size={10} color={colors.white}>Keep me signed in</Txt>
-            </Pressable>
+            {Platform.OS === "web" ? (
+              <Txt size={9} color={colors.white}>Browser session ends when this tab closes.</Txt>
+            ) : (
+              <Pressable style={styles.remember} onPress={() => setKeepSignedIn((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: keepSignedIn }}>
+                <View style={[styles.checkbox, keepSignedIn && styles.checkboxOn]}>{keepSignedIn ? <Check size={11} color={colors.maroonDark} strokeWidth={3} /> : null}</View>
+                <View style={styles.rememberText}>
+                  <Txt size={10} color={colors.white}>Keep me signed in</Txt>
+                  <Txt size={9} color={colors.white}>Optional; saved securely on this device</Txt>
+                </View>
+              </Pressable>
+            )}
             <Txt size={10} weight="semibold" color={colors.gold} onPress={() => navigation.navigate("ForgotPassword")}>Forgot Password?</Txt>
           </View>
           <ErrorBanner message={error} />
@@ -117,6 +124,7 @@ const styles = StyleSheet.create({
   passwordInput: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   formLinks: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   remember: { flexDirection: "row", alignItems: "center", gap: 6 },
+  rememberText: { gap: 1 },
   checkbox: { width: 15, height: 15, borderRadius: 3, borderWidth: 1, borderColor: colors.white, alignItems: "center", justifyContent: "center" },
   checkboxOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   inputText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, padding: 0, color: colors.text },

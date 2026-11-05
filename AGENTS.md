@@ -172,8 +172,9 @@ impossible in the current environment, say so.
   `Services/`; the EF context is `Data/AppDbContext.cs`.
 - Use file-scoped namespaces and nullable reference types (`Nullable` is
   enabled).
-- Admin-only endpoints use `[AdminAuthorize]` from `Filters/`. Resident routes
-  are currently unauthenticated; do not imply otherwise.
+- Admin-only endpoints use `[AdminAuthorize]` from `Filters/`. Resident data
+  endpoints require the expiring bearer token issued at registration/login and
+  scope reads and writes to the authenticated resident and household.
 - Admin tokens are custom HMAC tokens from `AdminTokenService`, valid for 8
   hours. A stable `Admin__TokenSecret` is required or sessions reset on API
   restart.
@@ -192,8 +193,9 @@ impossible in the current environment, say so.
   resident's live GPS position (reporting from the scene).
 - `ClusterService` groups reports within **50 meters** and only when disaster
   types match. It uses union-find; cluster IDs are `C-{smallestReportId:D3}`.
-- Photos are written under `backend-api/uploads/` and served from `/uploads`.
-  The directory is gitignored.
+- Photos are written under `backend-api/uploads/` and served through the
+  authenticated `/api/uploads/{fileName}` endpoint only when linked to a report
+  the signed-in resident owns or an admin can access. The directory is gitignored.
 
 ### Admin dashboard (`admin-dashboard/`)
 
@@ -219,8 +221,9 @@ impossible in the current environment, say so.
   values.
 - Use `useSafeAreaInsets` for screens with custom headers/footers.
 - API client and TypeScript response types are in `src/services/api.ts`.
-- Session data is stored locally with AsyncStorage. The API does not yet issue
-  or validate resident tokens.
+- Resident sessions use expiring API bearer tokens. On iOS/Android, opting into
+  persistent sign-in stores the session with Expo SecureStore; otherwise it
+  remains in memory. Browser sessions are memory-only and never use web storage.
 - Run `npm run typecheck` after TypeScript changes. There is no mobile test
   suite.
 
@@ -263,8 +266,10 @@ logo to `docs/` unless the user asks.
 
 - This project is **not production-ready**. Do not deploy it publicly or use
   real resident data.
-- Resident registration matches census name + mobile number, but there is no
-  OTP or server-side authorization. Photo uploads are unauthenticated.
+- Resident registration still matches census name + mobile number without OTP,
+  so the prototype does not independently verify identity. Resident data APIs
+  require account-scoped bearer authorization; photo uploads and reads require
+  authorization and photos are not served as public static files.
 - Broadcasts are recorded as `Queued`; there is no SMS/push delivery worker. Residents
   read them in-app through the public `GET /api/broadcasts` feed, and alert
   preferences are stored per device in the mobile app.
@@ -273,6 +278,8 @@ logo to `docs/` unless the user asks.
   generated admin `UPDATE` statements.
 - Do not weaken CORS or add wildcard origins for convenience.
 - Treat `backend-api/uploads/` and other generated output as disposable.
+- Situation-report generation excludes resident identifiers and free-text
+  report descriptions before sending context to the configured AI provider.
 
 ## Change checklist
 

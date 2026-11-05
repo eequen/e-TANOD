@@ -3,6 +3,29 @@ import type { SituationBrief } from "./types";
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5123";
 
 const SESSION_KEY = "etanod.admin.session";
+const SEARCH_KEY = "etanod.dashboard.search";
+
+export function storeDashboardSearch(value: string) {
+	try {
+		window.sessionStorage.setItem(SEARCH_KEY, value);
+	} catch {
+		// If storage is disabled, navigate without putting sensitive search text in the URL.
+	}
+}
+
+export function notifyDashboardSearch() {
+	window.dispatchEvent(new Event("etanod:dashboard-search"));
+}
+
+export function consumeDashboardSearch(): string {
+	try {
+		const value = window.sessionStorage.getItem(SEARCH_KEY) ?? "";
+		window.sessionStorage.removeItem(SEARCH_KEY);
+		return value;
+	} catch {
+		return "";
+	}
+}
 
 export type AdminSession = {
 	token: string;
@@ -32,6 +55,7 @@ export function saveSession(session: AdminSession) {
 
 export function clearSession() {
 	window.sessionStorage.removeItem(SESSION_KEY);
+	window.sessionStorage.removeItem(SEARCH_KEY);
 }
 
 export class ApiError extends Error {
@@ -79,7 +103,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export function photoSrc(photoUrl: string | null): string | null {
 	if (!photoUrl) return null;
-	return /^https?:\/\//.test(photoUrl) ? photoUrl : `${API_URL}${photoUrl}`;
+	if (/^https?:\/\//.test(photoUrl)) return null;
+	const fileName = photoUrl.split("/").pop();
+	return fileName ? `${API_URL}/api/uploads/${encodeURIComponent(fileName)}` : null;
 }
 
 export function generateSituationReport(body: { disaster: string; from: string; to: string }) {

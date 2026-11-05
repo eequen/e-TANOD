@@ -17,12 +17,12 @@ Or use `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` instead of `SUP
 In Development, Swagger UI is available at `http://localhost:5123/swagger`.
 
 - `GET /api/health`
-- `GET /api/households`
-- `GET /api/members`
-- `GET /api/members/{id}`
-- `GET /api/reports`
-- `GET /api/reports/{id}`
-- `POST /api/reports`
+- `GET /api/households` (resident's own household or admin directory)
+- `GET /api/members` (resident's household or admin directory)
+- `GET /api/members/{id}` (same scope as above)
+- `GET /api/reports` (signed-in resident's reports)
+- `GET /api/reports/{id}` (owned report only)
+- `POST /api/reports` (signed-in resident only)
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/admin-login`
@@ -39,6 +39,7 @@ In Development, Swagger UI is available at `http://localhost:5123/swagger`.
 - `POST /api/admin/broadcasts`
 - `POST /api/admin/broadcasts/preview`
 - `POST /api/uploads/photo`
+- `GET /api/uploads/{fileName}` (authorized report owner or admin)
 
 The dashboard origin defaults to `http://localhost:3000`. Configure `Cors:AllowedOrigins` in local or deployment settings for any other browser origin; do not use a wildcard for credentialed production traffic.
 
@@ -50,7 +51,7 @@ For a new Supabase database, run `database/supabase/001_schema.sql` then `databa
 
 `POST /api/admin/situation-report` (admin token required) gathers the same
 figures as the official report — report totals, zone/disaster/priority
-breakdowns, active clusters, recent report descriptions, census totals and
+breakdowns, active clusters, recent report metadata, census totals and
 vulnerable-resident counts — posts that context to the FastAPI ai-service, and
 returns its brief:
 
@@ -65,10 +66,12 @@ returns its brief:
 Configuration: `AiService:BaseUrl` (default `http://localhost:8000`, env
 `AiService__BaseUrl`) points at the ai-service; start it with `./dev-ai.ps1`.
 `Barangay:Name/City/Province` set the barangay shown in the prompt. If the
-ai-service is not running the route answers `503` with instructions. Only
-synthetic demo data is sent to third-party model endpoints — set `LLM_API_KEY`
-in the ai-service, never in this repository.
+ai-service is not running the route answers `503` with instructions. When an
+external model is configured, aggregate counts and incident metadata including
+zone names may be sent to that provider. Free-text descriptions and resident
+identifiers are excluded; administrators must confirm before generation.
+Set `LLM_API_KEY` in the ai-service, never in this repository.
 
 Admin API routes require a bearer token from `/api/auth/admin-login`. Set `Admin__TokenSecret` to a long random value so issued tokens remain valid across API restarts. For a fresh demo database, the admin seed account has a placeholder password hash; run `python database/tools/make_admin_update.py` and execute its generated SQL locally to assign an official ID and password.
 
-Resident auth remains prototype-level: the API does not issue tokens or authorize resident data routes. Photo uploads are unauthenticated and stored on the API host's local disk. Broadcasts are stored as `Queued`; no SMS/push delivery worker exists. Do not use real resident data or deploy publicly until authorization, upload validation, and durable storage are added.
+Resident data routes require an expiring bearer token and scope household/report access to the signed-in resident. Registration still matches census name and mobile number without OTP, so identity is not independently verified. Photo uploads require resident authorization; photos are stored on the API host's local disk and served only through an authenticated report-linked endpoint. Broadcasts are stored as `Queued`; no SMS/push delivery worker exists. This remains a development prototype: do not use real resident data or deploy publicly without a privacy impact assessment, identity verification, and production-grade storage/operations.

@@ -70,15 +70,17 @@ incident within 50 metres, update case status, inspect the household census, rec
 broadcasts, and print an official report.
 
 The system is composed of an Expo/React Native mobile app, a Next.js admin dashboard, an ASP.NET
-Core .NET 8 API, a PostgreSQL (Supabase) database, and a FastAPI service scaffold. All demonstration
+Core .NET 8 API, a PostgreSQL (Supabase) database, and a FastAPI situation-brief service. All demonstration
 data is synthetic. The project builds successfully: the API compiles with zero warnings and errors,
 the mobile app passes TypeScript checking, and the dashboard completes a production build with 11
 routes.
 
-The current release is a functional prototype, not a deployable public service. Resident API routes
-are not yet token-protected, photo uploads are unauthenticated and stored on local disk, broadcasts
-are recorded as `Queued` and are not delivered to phones, and the AI service is not connected. These
-limits are documented openly in Section 7.
+The current release is a functional prototype, not a deployable public service. Resident APIs now
+require expiring bearer tokens and scope household/report access; uploaded photos are authenticated
+and report-linked but remain on local disk. Registration still has no OTP, broadcasts are recorded
+as `Queued` and are not delivered to phones, and optional AI briefs may send limited incident
+metadata to a configured provider after administrator confirmation. These limits are documented in
+Section 7.
 
 **Keywords:** barangay, disaster response, casualty reporting, geospatial clustering, incident
 management, React Native, Next.js, ASP.NET Core
@@ -191,7 +193,6 @@ repeating discovery.
 - Responder assignment and dispatch.
 - Injury, evacuation, missing-person, or house-damage fields.
 - OTP or government ID verification.
-- Resident-side authorization tokens.
 - Offline report queuing.
 - Automatic priority triage.
 - Production deployment, load testing, and penetration testing.
@@ -245,8 +246,10 @@ contains a DBSCAN placeholder for future experimentation.
 
 Passwords are stored using **PBKDF2-HMAC-SHA256** with a random 16-byte salt and 100,000 iterations,
 following the recommendation to use a slow, salted password hash rather than a fast general-purpose
-hash. Admin sessions use a compact **HMAC-SHA256-signed token** containing the account ID and expiry,
-with an 8-hour lifetime. Comparisons use fixed-time equality to reduce timing side channels.
+hash. Admin and resident sessions use a compact **HMAC-SHA256-signed token** containing the account ID
+and expiry, with an 8-hour lifetime. API role and account checks scope requests to administrators
+or the authenticated resident and household. Comparisons use fixed-time equality to reduce timing
+side channels.
 
 ### 3.4 Legal and Ethical Context
 
@@ -255,9 +258,9 @@ with an 8-hour lifetime. Comparisons use fixed-time equality to reduce timing si
 - **Republic Act No. 10173 (Data Privacy Act of 2012)** requires lawful processing, consent,
   purpose limitation, security, and retention rules for personal data. A real deployment would need
   a privacy impact assessment, a privacy notice, a data retention schedule, and role-based access.
-- **Responsible AI.** The AI service is deliberately not connected to live data. A chatbot or
-  automated triage feature should not be enabled until its accuracy, bias, privacy, and
-  human-oversight requirements are evaluated.
+- **Responsible AI.** Administrators can request a situation brief. Free-text report descriptions
+  and resident identifiers are excluded; aggregate and incident metadata may be sent to a configured
+  external model only after confirmation. A chatbot or automated triage feature is not implemented.
 
 This prototype uses synthetic data only and is not deployed publicly. Section 7.4 lists the work
 required before real resident data may be processed.
@@ -348,9 +351,9 @@ flowchart LR
 
     subgraph API["Application Layer"]
         A["ASP.NET Core .NET 8 Web API<br/>Controllers · Services · DTOs"]
-        U["Photo Upload<br/>local disk"]
+        U["Authenticated Photo Upload<br/>local disk"]
         C["Clustering & GeoMath<br/>union-find · haversine"]
-        T["Admin Token Service<br/>HMAC-SHA256"]
+        T["Account Token Service<br/>HMAC-SHA256"]
     end
 
     subgraph Data["Data Layer"]
@@ -358,7 +361,7 @@ flowchart LR
         F[("backend-api/uploads")]
     end
 
-    AI["FastAPI AI Service<br/>scaffold only · not connected"]
+    AI["FastAPI AI Service<br/>administrator-requested briefs"]
 
     M -->|"HTTPS / JSON"| A
     D -->|"HTTPS / JSON + Bearer token"| A
@@ -616,7 +619,7 @@ Barangay-Based-Casualty-Reporting-System/
 │   ├── supabase/               Active PostgreSQL schema and synthetic seed
 │   ├── schema/                 Legacy MariaDB scripts
 │   └── tools/                  Admin password-hash generator
-├── ai-service/                 FastAPI scaffold (not connected)
+├── ai-service/                 FastAPI situation-brief service
 ├── dev.ps1                     Supabase quick-start script
 ├── dev-local.ps1               Local PostgreSQL quick-start script
 └── README.md
@@ -789,9 +792,9 @@ Swagger UI is available at `http://localhost:5123/swagger` in development.
 | Input validation | Implemented | Server-side validation for reports, zones, and broadcast text. |
 | Parameterized queries | Implemented | EF Core parameterization; no string-concatenated SQL in the API. |
 | Upload size/type limits | Implemented | 10 MB; extension allowlist. |
-| Resident API authorization | **Missing** | Resident routes are public; any caller can read/forge data. |
-| OTP / identity verification | **Missing** | Registration trusts name + mobile number. |
-| Upload authentication | **Missing** | Anyone can upload a file. |
+| Resident API authorization | Implemented | Expiring bearer token; household and report reads are account-scoped. |
+| OTP / identity verification | **Missing** | Registration matches census name + mobile without proving control of the number. |
+| Upload authentication | Implemented | Upload requires a resident token; photo reads require an owning report or admin token. |
 | Malware/content scanning | **Missing** | Only extension and size are checked. |
 | Durable file storage | **Missing** | Photos live on the API host's local disk. |
 | Audit logging | **Missing** | No immutable trail for admin actions. |
@@ -917,16 +920,19 @@ does not collect them. This is more honest and more useful than showing zero.
   house damage.
 - The official report therefore leaves those rows blank.
 - The emergency phonebook lists offices but has no verified hotline numbers.
-- The AI service is a scaffold and is not connected.
+- The AI service generates administrator-requested situation briefs; free text and resident IDs are
+  excluded, but aggregate/incident metadata may go to a configured external model after confirmation.
 - Forgot-password is informational only; there is no reset flow.
 - The resident map depends on external OpenStreetMap tiles and an internet connection.
 
 **Security and privacy**
 
-- Resident endpoints are not authenticated or authorized. A caller can read reports and submit data
-  using any account/household ID.
-- Registration matches name and mobile number but performs no OTP or ID verification.
-- Photo upload is unauthenticated and checks only extension and size.
+- Resident data endpoints require expiring bearer tokens and scope report/household access to the
+  authenticated account; unauthenticated reads and writes are rejected.
+- Registration matches name and mobile number but performs no OTP or ID verification, so account
+  identity is not independently verified.
+- Photo upload and report-linked photo reads require authorization; validation checks size and file
+  extension but does not scan file content.
 - Uploaded photos are stored on the API host's local disk; they are lost if the host is rebuilt and
   do not scale across instances.
 - There is no audit log for admin status changes or broadcast creation.
@@ -959,8 +965,8 @@ does not collect them. This is more honest and more useful than showing zero.
   need.
 - **Accuracy and human oversight.** Automated clustering and any future AI triage must support, not
   replace, official judgment. Clusters should remain reviewable and reversible.
-- **Security before deployment.** Resident authentication, upload authorization, malware scanning,
-  HTTPS, audit logging, and durable storage are prerequisites, not enhancements.
+- **Security before deployment.** OTP or equivalent identity verification, malware scanning, HTTPS,
+  audit logging, and durable storage remain prerequisites, not enhancements.
 - **Synthetic data.** The prototype must not be loaded with real census data until these controls
   exist.
 
@@ -968,31 +974,30 @@ does not collect them. This is more honest and more useful than showing zero.
 
 **Short term**
 
-1. Add resident authentication tokens and authorize every resident route by account and household.
-2. Add OTP verification during registration.
-3. Add automated tests for `ClusterService`, `GeoMath`, validation, and status transitions.
-4. Add audit logging for admin actions.
-5. Move photo storage to object storage (for example Supabase Storage or S3-compatible storage).
-6. Add image content validation and malware scanning.
+1. Add OTP or administrator approval during registration and account recovery.
+2. Add automated tests for resident authorization, `ClusterService`, `GeoMath`, validation, and status transitions.
+3. Add audit logging for admin actions.
+4. Move photo storage to object storage (for example Supabase Storage or S3-compatible storage).
+5. Add image content validation and malware scanning.
 
 **Medium term**
 
-7. Add responder records, assignment, and dispatch status.
-8. Add push/SMS delivery for broadcasts with delivery receipts.
-9. Add injury, evacuation, missing-person, and house-damage fields to the report form and official
+6. Add responder records, assignment, and dispatch status.
+7. Add push/SMS delivery for broadcasts with delivery receipts.
+8. Add injury, evacuation, missing-person, and house-damage fields to the report form and official
    report.
-10. Add automatic priority triage with an explicit, explainable rule set.
-11. Add offline report queuing and background sync for poor connectivity.
-12. Add real-time updates using WebSockets or server-sent events.
-13. Add accessibility and localization (Filipino/English) review.
+9. Add automatic priority triage with an explicit, explainable rule set.
+10. Add offline report queuing and background sync for poor connectivity.
+11. Add real-time updates using WebSockets or server-sent events.
+12. Add accessibility and localization (Filipino/English) review.
 
 **Long term**
 
-14. Replace in-memory O(n²) clustering with a spatial index or PostGIS.
-15. Add a GIS layer for hazard maps, evacuation centres, and flood-prone areas.
-16. Integrate with city/NDRRMC reporting formats.
-17. Conduct a privacy impact assessment, security audit, and field usability study.
-18. Evaluate the AI chatbot/triage only after a data governance review.
+13. Replace in-memory O(n²) clustering with a spatial index or PostGIS.
+14. Add a GIS layer for hazard maps, evacuation centres, and flood-prone areas.
+15. Integrate with city/NDRRMC reporting formats.
+16. Conduct a privacy impact assessment, security audit, and field usability study.
+17. Evaluate chatbot/triage only after a data governance review.
 
 ---
 

@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SecureStore from "expo-secure-store";
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { authApi, Session } from "../services/api";
+import { DeviceEventEmitter, Platform } from "react-native";
+import { authApi, Session, setResidentToken } from "../services/api";
 
 const SESSION_KEY = "etanod.session";
 
@@ -19,20 +21,63 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    AsyncStorage.getItem(SESSION_KEY)
-      .then((saved) => {
-        if (saved) setSession(JSON.parse(saved) as Session);
-      })
-      .catch(() => AsyncStorage.removeItem(SESSION_KEY))
-      .finally(() => setLoading(false));
+    let active = true;
+    const restore = async () => {
+      try {
+        await AsyncStorage.removeItem(SESSION_KEY);
+      } catch (cause) {
+        console.error("[auth] could not remove the legacy session", cause);
+      }
+
+      try {
+        if (Platform.OS === "web") return;
+        const saved = await SecureStore.getItemAsync(SESSION_KEY);
+        if (!saved || !active) return;
+        const restored = JSON.parse(saved) as Session;
+        const expiry = Date.parse(restored.expiresAt);
+        if (!restored.token || !Number.isFinite(expiry) || expiry <= Date.now()) {
+          await SecureStore.deleteItemAsync(SESSION_KEY);
+          return;
+        }
+        setResidentToken(restored.token);
+        setSession(restored);
+      } catch (cause) {
+        console.error("[auth] could not restore secure session", cause);
+        try {
+          await SecureStore.deleteItemAsync(SESSION_KEY);
+        } catch (cleanupCause) {
+          console.error("[auth] could not clear the invalid secure session", cleanupCause);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void restore();
+
+    const subscription = DeviceEventEmitter.addListener("resident-session-expired", () => {
+      setResidentToken(null);
+      setSession(null);
+      if (Platform.OS !== "web") {
+        SecureStore.deleteItemAsync(SESSION_KEY).catch((cause) => {
+          console.error("[auth] could not clear the expired secure session", cause);
+        });
+      }
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, []);
 
   const saveSession = async (next: Session, remember = true) => {
-    if (remember) {
-      await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(next));
-    } else {
-      await AsyncStorage.removeItem(SESSION_KEY);
+    if (Platform.OS !== "web") {
+      if (remember) {
+        await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(next));
+      } else {
+        await SecureStore.deleteItemAsync(SESSION_KEY);
+      }
     }
+    setResidentToken(next.token);
     setSession(next);
   };
 
@@ -41,11 +86,12 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   };
 
   const register = async (fullName: string, mobileNumber: string, username: string, password: string) => {
-    await saveSession(await authApi.register(fullName, mobileNumber, username, password));
+    await saveSession(await authApi.register(fullName, mobileNumber, username, password), false);
   };
 
   const logout = async () => {
-    await AsyncStorage.removeItem(SESSION_KEY);
+    if (Platform.OS !== "web") await SecureStore.deleteItemAsync(SESSION_KEY);
+    setResidentToken(null);
     setSession(null);
   };
 

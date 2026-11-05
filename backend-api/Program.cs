@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading.RateLimiting;
 using BackendApi.Data;
 using BackendApi.Services;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,7 +38,7 @@ builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
         .AllowAnyHeader()
         .AllowAnyMethod();
 }));
-    builder.Services.AddSingleton(new AdminTokenService(builder.Configuration["Admin:TokenSecret"]));
+builder.Services.AddSingleton(new AdminTokenService(builder.Configuration["Admin:TokenSecret"]));
 builder.Services.AddHttpClient("ai-brief", client => client.Timeout = TimeSpan.FromSeconds(45));
 builder.Services.AddSingleton<AiBriefService>();
 builder.Services.AddSingleton<BarangayBoundary>();
@@ -95,14 +93,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-var uploadsPath = Path.Combine(builder.Environment.ContentRootPath, "uploads");
-Directory.CreateDirectory(uploadsPath);
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(uploadsPath),
-    RequestPath = "/uploads",
-});
 
 app.MapControllers().RequireRateLimiting("api");
 app.Run();

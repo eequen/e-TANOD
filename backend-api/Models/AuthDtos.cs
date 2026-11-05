@@ -1,3 +1,5 @@
+using System;
+
 namespace BackendApi.Models;
 
 public record RegisterRequest(string? FullName, string? MobileNumber, string? Username, string? Password);
@@ -15,4 +17,21 @@ public record SessionResponse(
     string Role,
     bool IsVerified,
     MemberInfo? Member,
-    HouseholdInfo? Household);
+    HouseholdInfo? Household,
+    string Token,
+    DateTime ExpiresAt);
+
+public record HouseholdMemberDto(
+    int MemberId, int HouseholdId, string FirstName, string LastName, string? Sex, int? Age,
+    string? RelationshipToHead, bool IsSeniorCitizen, bool IsPwd);
+
+public record HouseholdDto(
+    int HouseholdId, string Address, string? Zone, decimal Latitude, decimal Longitude);
+
+public record CasualtyReportDto(
+    int ReportId, int AccountId, int HouseholdId, string? DisasterType, string PriorityTag,
+    string? Description, decimal Latitude, decimal Longitude, string? PhotoUrl, string Status, DateTime CreatedAt);
+
+public record CreateCasualtyReportRequest(
+    int AccountId, int HouseholdId, string? DisasterType, string? PriorityTag, string? Description,
+    decimal Latitude, decimal Longitude, string? PhotoUrl);

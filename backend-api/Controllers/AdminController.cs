@@ -245,8 +245,7 @@ public class AdminController : ControllerBase
             counted.OrderByDescending(report => report.CreatedAt)
                 .Take(8)
                 .Select(report => new SituationReportItem($"T-{report.ReportId}", report.Household?.Zone,
-                    report.DisasterType, report.PriorityTag ?? "Green", report.Status,
-                    TruncateText(report.Description, 240), report.CreatedAt))
+                    report.DisasterType, report.PriorityTag ?? "Green", report.Status, report.CreatedAt))
                 .ToList(),
             census,
             new SituationVulnerable(
@@ -362,13 +361,6 @@ public class AdminController : ControllerBase
             .OrderByDescending(item => item.Reports)
             .ThenBy(item => item.Key, StringComparer.Ordinal)
             .ToList();
-
-    private static string? TruncateText(string? value, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return value;
-        value = value.Trim();
-        return value.Length <= maxLength ? value : value[..(maxLength - 1)] + "...";
-    }
 
     private static ClusterPoint ToPoint(CasualtyReport report) =>
         new(report.ReportId, report.DisasterType, (double)report.Latitude, (double)report.Longitude);

@@ -37,7 +37,7 @@ def _model_name() -> str:
 def build_system_prompt(context: SituationContext) -> str:
     return f"""You are the situation-brief writer for e-TANOD, a barangay-based casualty reporting system for Barangay {context.barangay or "Tabangao Ambulong"}, {context.city or "Batangas City"}, {context.province or "Batangas"}, Philippines.
 
-You receive JSON containing incident statistics, affected zones, incident clusters and recent report descriptions for a date range chosen by a barangay official.
+You receive aggregate incident statistics, affected zones, incident clusters and recent report metadata for a date range chosen by a barangay official. Free-text report descriptions and resident identifiers are excluded.
 
 Write a concise official situation brief as plain text with exactly these three sections:
 

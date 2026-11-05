@@ -54,7 +54,6 @@ class ReportItem(CamelModel):
     disaster_type: Optional[str] = None
     priority: str = "Green"
     status: str = "Submitted"
-    description: Optional[str] = None
     created_at: str = ""
 
 

@@ -70,7 +70,7 @@ These come from the synthetic seed in `database/supabase/002_seed.sql`:
 | `admin-dashboard/` | Next.js 14 admin dashboard |
 | `mobile-app/` | Expo / React Native resident app |
 | `database/supabase/` | Active PostgreSQL schema and seed scripts |
-| `ai-service/` | FastAPI scaffold, not connected to the running system |
+| `ai-service/` | FastAPI situation-brief service used by Official Reports |
 
 Startup scripts are documented in the report appendix (`dev.ps1` and `dev-local.ps1`).
 See the root [`README.md`](../README.md) for the project overview. Note that the root
