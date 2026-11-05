@@ -20,12 +20,6 @@ type MemberRow = {
 
 type MemberState = { rows?: MemberRow[]; error?: string };
 
-const SCOPES: { key: "all" | "seniors" | "pwd"; label: string }[] = [
-  { key: "all", label: "All households" },
-  { key: "seniors", label: "With seniors" },
-  { key: "pwd", label: "With PWD" },
-];
-
 function CensusBody() {
   const params = useSearchParams();
   const router = useRouter();
@@ -97,12 +91,11 @@ function CensusBody() {
     <div className="stat-row">
       <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
       <button type="button" className="stat stat-filter" title="Clear every filter and show the full census" onClick={() => { setScope("all"); setZone("all"); setQuery(""); }}>{data?.residents ?? "…"} Residents</button>
-      <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens" onClick={() => setScope("seniors")}>{data?.seniors ?? "…"} Seniors</button>
-      <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members" onClick={() => setScope("pwd")}>{data?.pwd ?? "…"} PWD</button>
+      <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens — tap again to show all" onClick={() => setScope((current) => (current === "seniors" ? "all" : "seniors"))}>{data?.seniors ?? "…"} Seniors</button>
+      <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members — tap again to show all" onClick={() => setScope((current) => (current === "pwd" ? "all" : "pwd"))}>{data?.pwd ?? "…"} PWD</button>
     </div>
     <div className="toolbar toolbar-split">
       <div className="toolbar-chips">
-        {SCOPES.map((item) => <button key={item.key} className={`tab ${scope === item.key ? "active" : ""}`} onClick={() => setScope(item.key)}>{item.label}</button>)}
         <select className="field toolbar-select" value={zone} onChange={(event) => setZone(event.target.value)} aria-label="Filter by purok">
           <option value="all">All puroks</option>
           {zones.map((value) => <option key={value} value={value}>{value}</option>)}
