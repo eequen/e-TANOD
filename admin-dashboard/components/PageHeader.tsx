@@ -56,7 +56,6 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
 
   return (
     <header className="page-header">
-      <button className="link-btn header-signout" onClick={() => { clearSession(); router.replace("/login"); }}>Sign out</button>
       <div className="page-title"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
       <form className="search" onSubmit={(event) => { event.preventDefault(); const q = query.trim(); setOpen(false); router.push(q ? `/reports?q=${encodeURIComponent(q)}` : "/reports"); }}>
         <input
@@ -96,9 +95,12 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
           </div>
         )}
       </form>
-      <div className="user-chip">
-        <span className="avatar">{initials || "?"}</span>
-        <div className="user-meta"><strong>{session.displayName}</strong><small>{session.position ?? "Barangay Official"}</small></div>
+      <div className="header-actions">
+        <button type="button" className="link-btn header-signout" onClick={() => { clearSession(); router.replace("/login"); }}>Sign out</button>
+        <div className="user-chip">
+          <span className="avatar">{initials || "?"}</span>
+          <div className="user-meta"><strong>{session.displayName}</strong><small>{session.position ?? "Barangay Official"}</small></div>
+        </div>
       </div>
     </header>
   );
