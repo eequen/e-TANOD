@@ -84,6 +84,9 @@ def call_llm(context: SituationContext) -> str:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            # Groq sits behind Cloudflare, which rejects urllib's default
+            # "Python-urllib/3.x" user agent with error 1010 before auth.
+            "User-Agent": "e-tanod-ai-service/1.0",
         },
         method="POST",
     )
