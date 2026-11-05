@@ -182,6 +182,10 @@ impossible in the current environment, say so.
 - Priority tags: `Red`, `Orange`, `Green`. Priority is currently supplied by the
   client and defaults to `Green`; do not describe it as automatic triage.
 - Disaster types: `Fire`, `Typhoon`, `Landslide`, `Flood`.
+- Each report stores the reporter's `householdId` plus incident `latitude`/
+  `longitude`. The mobile app asks per report whether the incident is at the
+  resident's household (household coordinates, usable from anywhere) or at the
+  resident's live GPS position (reporting from the scene).
 - `ClusterService` groups reports within **50 meters** and only when disaster
   types match. It uses union-find; cluster IDs are `C-{smallestReportId:D3}`.
 - Photos are written under `backend-api/uploads/` and served from `/uploads`.
