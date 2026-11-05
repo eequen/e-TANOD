@@ -94,7 +94,12 @@ function CensusBody() {
 
   return <section className="shell">
     {error && <p className="error">{error}</p>}
-    <div className="stat-row"><div className="stat">{data?.households ?? "…"} Households</div><div className="stat">{data?.residents ?? "…"} Residents</div><div className="stat">{data?.seniors ?? "…"} Seniors</div><div className="stat">{data?.pwd ?? "…"} PWD</div></div>
+    <div className="stat-row">
+      <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
+      <button type="button" className="stat stat-filter" title="Clear every filter and show the full census" onClick={() => { setScope("all"); setZone("all"); setQuery(""); }}>{data?.residents ?? "…"} Residents</button>
+      <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens" onClick={() => setScope("seniors")}>{data?.seniors ?? "…"} Seniors</button>
+      <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members" onClick={() => setScope("pwd")}>{data?.pwd ?? "…"} PWD</button>
+    </div>
     <div className="toolbar toolbar-split">
       <div className="toolbar-chips">
         {SCOPES.map((item) => <button key={item.key} className={`tab ${scope === item.key ? "active" : ""}`} onClick={() => setScope(item.key)}>{item.label}</button>)}
