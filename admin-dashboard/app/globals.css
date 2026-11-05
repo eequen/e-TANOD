@@ -81,8 +81,8 @@ textarea.field { resize: vertical; }
 .pill-yellow { background: var(--yellow); color: var(--red-dark); }
 
 .logo-img { display: block; }
-.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
-.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; background: var(--red); color: #fff; }
+.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
+.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; background: var(--red); color: #fff; transition: padding .22s ease; }
 .sidebar-logo p { max-width: 220px; margin-top: 10px; color: rgba(255,255,255,.85); font-size: 11px; }
 .sidebar nav { display: flex; flex-direction: column; gap: 9px; }
 .nav-item { display: flex; align-items: center; gap: 12px; border-radius: 10px; padding: 13px 15px; background: #fff; color: var(--ink); font-weight: 600; }
@@ -91,15 +91,15 @@ textarea.field { resize: vertical; }
 .sidebar-card { display: flex; min-height: 120px; flex-direction: column; justify-content: space-between; margin-top: auto; border-radius: 12px; padding: 18px; background: rgba(255,255,255,.1); }
 .sidebar-card strong { max-width: 140px; font-size: 14px; }
 .sidebar-version { color: rgba(255,255,255,.8); }
-.sidebar-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sidebar-toggle { display: inline-flex; border: 0; border-radius: 7px; padding: 5px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+.sidebar-brand { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; overflow: hidden; }
+.sidebar-toggle { display: inline-flex; flex: none; border: 0; border-radius: 7px; padding: 5px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
 .sidebar-toggle:hover { background: rgba(255,255,255,.26); }
-/* Collapsed sidebar: icons only, applied only on layouts where the sidebar is
-   a vertical column (the stacked/print layouts ignore it). */
+/* Collapsed sidebar: icon-only logo + centred icons, applied only on layouts
+   where the sidebar is a vertical column (stacked/print layouts ignore it). */
 @media (min-width: 901px) {
-  html.sidebar-collapsed .app { grid-template-columns: 84px minmax(0, 1fr); }
+  html.sidebar-collapsed .app { grid-template-columns: 100px minmax(0, 1fr); }
   html.sidebar-collapsed .sidebar { padding: 26px 12px; gap: 16px; }
-  html.sidebar-collapsed .sidebar-brand { justify-content: center; gap: 4px; }
+  html.sidebar-collapsed .sidebar-brand { justify-content: center; gap: 6px; }
   html.sidebar-collapsed .nav-item { justify-content: center; padding: 13px 0; }
 }
 .main { min-width: 0; padding: 26px 30px 34px; }

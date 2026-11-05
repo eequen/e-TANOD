@@ -3,9 +3,12 @@ import Image from "next/image";
 export default function Logo({
   size = 34,
   variant = "light",
+  iconOnly = false,
 }: {
   size?: number;
   variant?: "light" | "dark";
+  /** Crop the wordmark down to its leading "e-" mark (collapsed sidebar). */
+  iconOnly?: boolean;
 }) {
   return (
     <Image
@@ -15,7 +18,11 @@ export default function Logo({
       height={184}
       priority
       className="logo-img"
-      style={{ height: size, width: "auto" }}
+      style={
+        iconOnly
+          ? { height: size, width: size, objectFit: "cover", objectPosition: "left center" }
+          : { height: size, width: "auto" }
+      }
     />
   );
 }

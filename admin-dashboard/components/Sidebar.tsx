@@ -46,7 +46,7 @@ export default function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-logo">
         <div className="sidebar-brand">
-          <Logo size={collapsed ? 34 : 38} />
+          <Logo size={38} iconOnly={collapsed} />
           <button className="sidebar-toggle" onClick={toggle} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"}>
             {collapsed ? <ChevronsRight size={16} aria-hidden /> : <ChevronsLeft size={16} aria-hidden />}
           </button>
