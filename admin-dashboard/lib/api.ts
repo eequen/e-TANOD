@@ -63,8 +63,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	let response: Response;
 	try {
 		response = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
-	} catch {
-		throw new ApiError(`Cannot reach the API at ${API_URL}. Is backend-api running?`, 0);
+	} catch (cause) {
+		// Keep the failing URL in the developer console only — never on screen.
+		console.error(`[api] request failed: ${API_URL}${path}`, cause);
+		throw new ApiError("Cannot reach the reporting server. Check the connection and try again.", 0);
 	}
 
 	if (response.status === 401 && !path.includes("/auth/")) {

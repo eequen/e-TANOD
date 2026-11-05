@@ -57,14 +57,16 @@ public sealed class AiBriefService
         }
         catch (HttpRequestException exception)
         {
+            // Keep internal addresses (localhost/ports) out of the message the
+            // dashboard shows; the configured URL lives in AiService:BaseUrl.
             throw new AiBriefException(
-                $"AI service is not reachable at {BaseUrl}. Start it first (./dev-ai.ps1), then try again.",
+                "The AI service is not reachable. Start it first (./dev-ai.ps1), then try again.",
                 serviceUnavailable: true, exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             throw new AiBriefException(
-                $"AI service at {BaseUrl} did not respond in time. Try again in a moment.",
+                "The AI service did not respond in time. Try again in a moment.",
                 serviceUnavailable: true, exception);
         }
 
