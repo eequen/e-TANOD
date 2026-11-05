@@ -278,11 +278,10 @@ export const uploadsApi = {
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      const attempted = error.config?.baseURL;
-      if (attempted) {
-        return `Can't reach the server at ${attempted}. Check that the backend is running and this device is on the same network.`;
-      }
-      return "Can't reach the server. Check your connection and that the API URL is correct.";
+      // Keep the attempted host out of on-screen copy — it would expose
+      // localhost/LAN addresses. The console keeps the detail for debugging.
+      console.warn("[api] server unreachable", error.config?.baseURL, error.message);
+      return "Can't reach the server. Check that the backend is running and this device is on the same network.";
     }
 
     const data: unknown = error.response.data;
