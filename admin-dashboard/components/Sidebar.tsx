@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Activity, FileText, Map, Megaphone, Network, UsersRound } from "lucide-react";
+import { Activity, ChevronsLeft, ChevronsRight, FileText, Map, Megaphone, Network, UsersRound } from "lucide-react";
 import Logo from "./Logo";
 import { BARANGAY } from "@/lib/config";
 
@@ -14,20 +15,53 @@ const NAV = [
   { href: "/census", label: "Census", icon: UsersRound },
 ];
 
+const COLLAPSED_KEY = "etanod.sidebar.collapsed";
+
 export default function Sidebar() {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Restore the saved preference after mount (localStorage is unavailable
+  // during server rendering, so the first paint is always the expanded look).
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
+    } catch { /* storage disabled */ }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
+    return () => { document.documentElement.classList.remove("sidebar-collapsed"); };
+  }, [collapsed]);
+
+  function toggle() {
+    setCollapsed((current) => {
+      const next = !current;
+      try { localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0"); } catch { /* storage disabled */ }
+      return next;
+    });
+  }
+
   return (
     <aside className="sidebar">
-      <div className="sidebar-logo"><Logo size={38} /><p>Every-home Tracking and Alert Network for Disaster Casualty Reporting</p></div>
+      <div className="sidebar-logo">
+        <div className="sidebar-brand">
+          <Logo size={collapsed ? 34 : 38} />
+          <button className="sidebar-toggle" onClick={toggle} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} title={collapsed ? "Expand navigation" : "Collapse navigation"}>
+            {collapsed ? <ChevronsRight size={16} aria-hidden /> : <ChevronsLeft size={16} aria-hidden />}
+          </button>
+        </div>
+        {!collapsed && <p>Every-home Tracking and Alert Network for Disaster Casualty Reporting</p>}
+      </div>
       <nav aria-label="Dashboard navigation">
         {NAV.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className={`nav-item ${pathname.startsWith(href) ? "active" : ""}`}>
-            <Icon size={18} aria-hidden /><span>{label}</span>
+          <Link key={href} href={href} className={`nav-item ${pathname.startsWith(href) ? "active" : ""}`} title={collapsed ? label : undefined}>
+            <Icon size={18} aria-hidden />{!collapsed && <span>{label}</span>}
           </Link>
         ))}
       </nav>
-      <div className="sidebar-card"><Map size={26} aria-hidden /><strong>Prepared. Alert. Together.</strong></div>
-      <small className="sidebar-version">Brgy. {BARANGAY} · v1.0</small>
+      {!collapsed && <div className="sidebar-card"><Map size={26} aria-hidden /><strong>Prepared. Alert. Together.</strong></div>}
+      {!collapsed && <small className="sidebar-version">Brgy. {BARANGAY} · v1.0</small>}
     </aside>
   );
 }
