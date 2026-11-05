@@ -9,6 +9,7 @@ import { useApi } from "@/lib/useApi";
 
 type MemberRow = {
   memberId: number;
+  householdId: number;
   firstName: string;
   lastName: string;
   sex: string | null;
@@ -20,6 +21,8 @@ type MemberRow = {
 
 type MemberState = { rows?: MemberRow[]; error?: string };
 
+type Scope = "all" | "residents" | "seniors" | "pwd";
+
 function CensusBody() {
   const params = useSearchParams();
   const router = useRouter();
@@ -27,11 +30,13 @@ function CensusBody() {
 
   const [query, setQuery] = useState(params.get("q") ?? "");
   const writtenQ = useRef(params.get("q") ?? "");
-  const [scope, setScope] = useState<"all" | "seniors" | "pwd">("all");
+  const [scope, setScope] = useState<Scope>("all");
   const [zone, setZone] = useState("all");
   const [openId, setOpenId] = useState<number | null>(null);
   const [memberStates, setMemberStates] = useState<Record<number, MemberState>>({});
   const loadingMembers = useRef<Set<number>>(new Set());
+  const [residents, setResidents] = useState<MemberState>({});
+  const residentsRequested = useRef(false);
 
   // Adopt search changes arriving from the header search or a hand-typed URL.
   useEffect(() => {
@@ -56,11 +61,26 @@ function CensusBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, params]);
 
+  // The resident directory is fetched once, the first time the Residents card is tapped.
+  useEffect(() => {
+    if (scope !== "residents" || residentsRequested.current) return;
+    residentsRequested.current = true;
+    api<MemberRow[]>("/api/members")
+      .then((rows) => setResidents({ rows }))
+      .catch((cause) => setResidents({ error: cause instanceof Error ? cause.message : "Could not load residents." }));
+  }, [scope]);
+
   const needle = query.trim().toLowerCase();
   const zones = useMemo(() => {
     const values = new Set<string>();
     (data?.items ?? []).forEach((household) => values.add(household.zone ?? "No purok"));
     return [...values].sort();
+  }, [data]);
+
+  const householdById = useMemo(() => {
+    const map = new Map<number, Census["items"][number]>();
+    (data?.items ?? []).forEach((household) => map.set(household.householdId, household));
+    return map;
   }, [data]);
 
   const items = (data?.items ?? []).filter((household) => {
@@ -70,6 +90,18 @@ function CensusBody() {
     if (zone !== "all" && (household.zone ?? "No purok") !== zone) return false;
     return true;
   });
+
+  const residentRows = useMemo(() => {
+    if (!residents.rows) return [];
+    return residents.rows
+      .filter((member) => {
+        const household = householdById.get(member.householdId);
+        if (zone !== "all" && (household?.zone ?? "No purok") !== zone) return false;
+        if (needle && ![member.firstName, member.lastName, member.relationshipToHead, household?.address, household?.zone, household?.headName].some((value) => value?.toLowerCase().includes(needle))) return false;
+        return true;
+      })
+      .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
+  }, [residents.rows, householdById, zone, needle]);
 
   async function toggleMembers(householdId: number) {
     if (openId === householdId) { setOpenId(null); return; }
@@ -90,7 +122,7 @@ function CensusBody() {
     {error && <p className="error">{error}</p>}
     <div className="stat-row">
       <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
-      <button type="button" className="stat stat-filter" title="Clear every filter and show the full census" onClick={() => { setScope("all"); setZone("all"); setQuery(""); }}>{data?.residents ?? "…"} Residents</button>
+      <button type="button" className={`stat stat-filter ${scope === "residents" ? "active" : ""}`} title="List every resident one by one — tap again to show households" onClick={() => setScope((current) => (current === "residents" ? "all" : "residents"))}>{data?.residents ?? "…"} Residents</button>
       <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens — tap again to show all" onClick={() => setScope((current) => (current === "seniors" ? "all" : "seniors"))}>{data?.seniors ?? "…"} Seniors</button>
       <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members — tap again to show all" onClick={() => setScope((current) => (current === "pwd" ? "all" : "pwd"))}>{data?.pwd ?? "…"} PWD</button>
     </div>
@@ -101,29 +133,51 @@ function CensusBody() {
           {zones.map((value) => <option key={value} value={value}>{value}</option>)}
         </select>
       </div>
-      <input className="field toolbar-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Address, purok, or household head" />
+      <input className="field toolbar-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, address, purok, or household head" />
     </div>
-    <div className="table-card"><div className="table-scroll"><table><thead><tr><th>ID</th><th>Household head</th><th>Address</th><th>Purok</th><th>Residents</th><th>Seniors</th><th>PWD</th><th /></tr></thead><tbody>
-      {items.map((household) => <Fragment key={household.householdId}>
-        <tr className="row-link" onClick={() => void toggleMembers(household.householdId)} title="Show household members">
-          <td><strong>{household.householdId}</strong></td><td>{household.headName ?? "—"}</td><td className="muted">{household.address}</td><td>{household.zone ?? "—"}</td><td>{household.residents}</td><td>{household.seniors}</td><td>{household.pwd}</td>
-          <td className="muted row-caret">{openId === household.householdId ? "▾" : "▸"}</td>
-        </tr>
-        {openId === household.householdId && <tr className="row-detail"><td colSpan={8}>
-          {!memberStates[household.householdId] && <span className="muted">Loading members…</span>}
-          {memberStates[household.householdId]?.error && <span className="error">{memberStates[household.householdId].error}</span>}
-          {memberStates[household.householdId]?.rows && (memberStates[household.householdId].rows!.length === 0
-            ? <span className="muted">No member records for this household.</span>
-            : <ul className="member-list">{memberStates[household.householdId].rows!.map((member) => <li key={member.memberId}>
-                <strong>{member.firstName} {member.lastName}</strong>
-                <small className="muted">{member.relationshipToHead ?? "Member"}{member.age != null ? ` · ${member.age} yrs` : ""}{member.sex ? ` · ${member.sex}` : ""}</small>
-                {member.isSeniorCitizen && <Pill tone="yellow">Senior</Pill>}
-                {member.isPwd && <Pill tone="blue">PWD</Pill>}
-              </li>)}</ul>)}
-        </td></tr>}
-      </Fragment>)}
-      {!loading && data && items.length === 0 && <tr><td colSpan={8} className="muted center pad">No households match.</td></tr>}
-    </tbody></table></div></div>
+    {scope === "residents" ? (
+      <div className="table-card"><div className="table-scroll"><table><thead><tr>
+        <th>Resident</th><th>Age</th><th>Sex</th><th>Relationship</th><th>Household</th><th>Address</th><th>Purok</th>
+      </tr></thead><tbody>
+        {!residents.rows && !residents.error && <tr><td colSpan={7} className="muted center pad">Loading residents…</td></tr>}
+        {residents.error && <tr><td colSpan={7}><p className="error">{residents.error}</p></td></tr>}
+        {residentRows.map((member) => {
+          const household = householdById.get(member.householdId);
+          return <tr key={member.memberId}>
+            <td><span className="resident-name"><strong>{member.firstName} {member.lastName}</strong>{member.isSeniorCitizen && <Pill tone="yellow">Senior</Pill>}{member.isPwd && <Pill tone="blue">PWD</Pill>}</span></td>
+            <td>{member.age ?? "—"}</td>
+            <td>{member.sex ?? "—"}</td>
+            <td>{member.relationshipToHead ?? "Member"}</td>
+            <td><strong>{member.householdId}</strong> {household?.headName ?? "—"}</td>
+            <td className="muted">{household?.address ?? "—"}</td>
+            <td>{household?.zone ?? "—"}</td>
+          </tr>;
+        })}
+        {residents.rows && residentRows.length === 0 && <tr><td colSpan={7} className="muted center pad">No residents match.</td></tr>}
+      </tbody></table></div></div>
+    ) : (
+      <div className="table-card"><div className="table-scroll"><table><thead><tr><th>ID</th><th>Household head</th><th>Address</th><th>Purok</th><th>Residents</th><th>Seniors</th><th>PWD</th><th /></tr></thead><tbody>
+        {items.map((household) => <Fragment key={household.householdId}>
+          <tr className="row-link" onClick={() => void toggleMembers(household.householdId)} title="Show household members">
+            <td><strong>{household.householdId}</strong></td><td>{household.headName ?? "—"}</td><td className="muted">{household.address}</td><td>{household.zone ?? "—"}</td><td>{household.residents}</td><td>{household.seniors}</td><td>{household.pwd}</td>
+            <td className="muted row-caret">{openId === household.householdId ? "▾" : "▸"}</td>
+          </tr>
+          {openId === household.householdId && <tr className="row-detail"><td colSpan={8}>
+            {!memberStates[household.householdId] && <span className="muted">Loading members…</span>}
+            {memberStates[household.householdId]?.error && <span className="error">{memberStates[household.householdId].error}</span>}
+            {memberStates[household.householdId]?.rows && (memberStates[household.householdId].rows!.length === 0
+              ? <span className="muted">No member records for this household.</span>
+              : <ul className="member-list">{memberStates[household.householdId].rows!.map((member) => <li key={member.memberId}>
+                  <strong>{member.firstName} {member.lastName}</strong>
+                  <small className="muted">{member.relationshipToHead ?? "Member"}{member.age != null ? ` · ${member.age} yrs` : ""}{member.sex ? ` · ${member.sex}` : ""}</small>
+                  {member.isSeniorCitizen && <Pill tone="yellow">Senior</Pill>}
+                  {member.isPwd && <Pill tone="blue">PWD</Pill>}
+                </li>)}</ul>)}
+          </td></tr>}
+        </Fragment>)}
+        {!loading && data && items.length === 0 && <tr><td colSpan={8} className="muted center pad">No households match.</td></tr>}
+      </tbody></table></div></div>
+    )}
   </section>;
 }
 
