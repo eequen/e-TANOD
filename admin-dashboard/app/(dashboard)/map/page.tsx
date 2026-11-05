@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
@@ -24,9 +25,9 @@ export default function LiveMapPage() {
     <PageHeader title="Live incident map" subtitle={dateLine} />
     <section className="shell">
       <div className="stat-row">
-        <div className="stat">{dateLine}</div>
-        <div className="stat">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</div>
-        <div className="stat">{totals ? `${totals.activeClusters} Active clusters` : "Loading clusters…"}</div>
+        <Link className="stat stat-link" href="/broadcast" title="Open broadcast advisories">{dateLine}</Link>
+        <Link className="stat stat-link" href="/reports" title="Open reports and tickets">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</Link>
+        <Link className="stat stat-link" href="/clusters" title="Open incident clusters">{totals ? `${totals.activeClusters} Active clusters` : "Loading clusters…"}</Link>
       </div>
       {(clusters.error || summary.error) && <p className="error">{clusters.error || summary.error}</p>}
       <div className="map-layout">

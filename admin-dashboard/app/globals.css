@@ -141,6 +141,8 @@ textarea.field { resize: vertical; }
 .login-form .field { padding: 15px 17px; }
 .stat-row { display: flex; flex-wrap: wrap; gap: 13px; margin-bottom: 16px; }
 .stat { border-radius: 10px; padding: 13px 18px; background: #fff; font-weight: 600; }
+.stat-link { display: inline-flex; align-items: center; color: inherit; text-decoration: none; cursor: pointer; transition: box-shadow .15s ease, transform .15s ease; }
+.stat-link:hover { box-shadow: 0 5px 14px rgba(0,0,0,.10); transform: translateY(-1px); }
 .map-layout { display: grid; grid-template-columns: minmax(0,1fr) 330px; align-items: stretch; gap: 18px; }
 .map-card { position: relative; min-height: 480px; overflow: hidden; background: #e9ede6; }
 .map-card.tall { min-height: 600px; }
