@@ -81,7 +81,7 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
           </>
         )}
       </ScrollView>
-      <ResidentBottomBar active="EmergencyPhonebook" />
+      <ResidentBottomBar active="Home" />
     </View>
   );
 }
