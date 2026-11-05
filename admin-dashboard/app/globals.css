@@ -38,6 +38,22 @@ label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
 select.field { border-color: #cfcfcf; background: #fff; }
 textarea.field { resize: vertical; }
 .btn { display: block; width: 100%; margin-top: 18px; border: 0; border-radius: 10px; padding: 14px 18px; font-weight: 700; }
+
+/* --- Route states: styled 404 and auth-check loading --------------- */
+.route-loading { display: flex; min-height: 100vh; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); font-weight: 600; }
+.not-found { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px; text-align: center; }
+.not-found strong { font-size: 64px; line-height: 1; color: var(--red); }
+.not-found h1 { margin: 0; font-size: 22px; }
+.not-found p { max-width: 440px; margin: 0; color: var(--muted); }
+.not-found-actions { display: flex; gap: 10px; margin-top: 14px; }
+.not-found .btn { display: inline-block; width: auto; margin-top: 0; padding: 12px 20px; text-decoration: none; }
+.route-card { max-width: 540px; margin: 48px auto; padding: 30px; border-radius: 14px; background: var(--card); text-align: center; }
+.route-card h3 { margin-top: 0; }
+.route-card .link-btn { margin-top: 6px; }
+
+/* Whole rows are clickable targets in data tables */
+.row-link { cursor: pointer; }
+.row-link:hover td { background: #fbf7f2; }
 .btn-yellow { background: var(--yellow); color: var(--red-dark); }
 .btn-maroon { background: var(--red); color: #fff; }
 .btn-white { background: #fff; color: var(--ink); }

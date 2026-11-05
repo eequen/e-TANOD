@@ -29,12 +29,22 @@ export default function ClusterDetailPage() {
   }
 
   const cluster = data?.cluster;
+  const notFound = Boolean(error && error.includes("404"));
   const top = data?.topReporter;
   const photos = (cluster?.reports ?? []).filter((report) => report.photoUrl).slice(0, 4);
   const oldest = cluster ? [...cluster.reports].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] : null;
 
   return <><PageHeader title={`Incident cluster ${id}`} subtitle={cluster ? `Incident clusters · ${cluster.zone ?? cluster.address ?? "Unknown area"}` : "Incident clusters"} /><section className="shell">
-    {loading && <p className="muted">Loading cluster…</p>}{error && <p className="error">{error} <Link href="/clusters">Back to clusters</Link></p>}
+    {loading && <p className="muted">Loading cluster…</p>}
+    {error && !loading && (notFound ? (
+      <div className="route-card">
+        <h3>Cluster {id} not found</h3>
+        <p className="muted">No active cluster matches this address. It may have been resolved already, or the link was typed by hand.</p>
+        <Link className="link-btn" href="/clusters">← Back to incident clusters</Link>
+      </div>
+    ) : (
+      <p className="error">{error} <Link href="/clusters">Back to clusters</Link></p>
+    ))}
     {cluster && <div className="detail-layout">
       <div className="detail-main">
         <div className="card"><div className="card-top"><Pill tone={statusTone(cluster.status)}>{cluster.status === "Submitted" ? "Pending review" : statusLabel(cluster.status)}</Pill></div>

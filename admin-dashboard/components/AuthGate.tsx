@@ -23,6 +23,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     setChecked(true);
   }, [router]);
 
-  if (!checked || !session) return null;
+  if (!checked) return <div className="route-loading" role="status">Opening your dashboard…</div>;
+  if (!session) return null;
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
