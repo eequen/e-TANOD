@@ -178,7 +178,11 @@ impossible in the current environment, say so.
   hours. A stable `Admin__TokenSecret` is required or sessions reset on API
   restart.
 - API-wide rate limit: 120 requests/minute per client IP.
-- Report statuses: `Submitted`, `Verified`, `Resolved`, `Rejected`.
+- Report statuses: `Submitted`, `Verified`, `Resolved`, `Rejected`. Reports
+  whose incident coordinates fall outside the barangay boundary
+  (`Barangay:Boundary` in `appsettings.json`, sourced from
+  `database/geodata/tabangao_ambulong_boundary.kml`) are set to `Rejected`
+  automatically at creation — admins do not review them.
 - Priority tags: `Red`, `Orange`, `Green`. Priority is currently supplied by the
   client and defaults to `Green`; do not describe it as automatic triage.
 - Disaster types: `Fire`, `Typhoon`, `Landslide`, `Flood`.

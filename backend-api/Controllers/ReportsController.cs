@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using BackendApi.Data;
 using BackendApi.Models;
+using BackendApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,10 +17,12 @@ public class ReportsController : ControllerBase
     private static readonly string[] DisasterTypes = { "Fire", "Typhoon", "Landslide", "Flood" };
 
     private readonly AppDbContext _dbContext;
+    private readonly BarangayBoundary _boundary;
 
-    public ReportsController(AppDbContext dbContext)
+    public ReportsController(AppDbContext dbContext, BarangayBoundary boundary)
     {
         _dbContext = dbContext;
+        _boundary = boundary;
     }
 
     [HttpGet]
@@ -109,7 +112,12 @@ public class ReportsController : ControllerBase
         }
 
         report.CreatedAt = DateTime.UtcNow;
-        report.Status = "Submitted";
+        // Reports whose incident coordinates fall outside the barangay boundary
+        // are rejected automatically — no manual check needed. Household-based
+        // reports always sit on census coordinates inside the boundary.
+        report.Status = _boundary.Contains((double)report.Latitude, (double)report.Longitude)
+            ? "Submitted"
+            : "Rejected";
         report.PriorityTag = string.IsNullOrWhiteSpace(report.PriorityTag)
             ? "Green"
             : char.ToUpperInvariant(report.PriorityTag[0]) + report.PriorityTag.Substring(1).ToLowerInvariant();
