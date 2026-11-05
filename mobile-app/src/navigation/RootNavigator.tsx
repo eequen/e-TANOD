@@ -7,7 +7,11 @@ import EmergencyPhonebookScreen from "../screens/EmergencyPhonebookScreen";
 import FamilyHeadcountScreen from "../screens/FamilyHeadcountScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import HomeScreen from "../screens/HomeScreen";
+import HouseholdInfoScreen from "../screens/HouseholdInfoScreen";
+import HelpSupportScreen from "../screens/HelpSupportScreen";
 import LoginScreen from "../screens/LoginScreen";
+import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
+import PersonalInfoScreen from "../screens/PersonalInfoScreen";
 import PlaceholderScreen from "../screens/PlaceholderScreen";
 import ProfileSettingsScreen from "../screens/ProfileSettingsScreen";
 import PreDisasterToolkitScreen from "../screens/PreDisasterToolkitScreen";
@@ -16,7 +20,7 @@ import ReportStatusScreen from "../screens/ReportStatusScreen";
 import ReportSubmittedScreen from "../screens/ReportSubmittedScreen";
 import RegisterScreen from "../screens/RegisterScreen";
 import ReportCasualtyScreen from "../screens/ReportCasualtyScreen";
-import SettingsDetailScreen from "../screens/SettingsDetailScreen";
+import SecuritySettingsScreen from "../screens/SecuritySettingsScreen";
 import WelcomeScreen from "../screens/WelcomeScreen";
 import { colors } from "../theme";
 import { RootStackParamList } from "./types";
@@ -47,7 +51,11 @@ export default function RootNavigator() {
           <Stack.Screen name="ReportStatus" component={ReportStatusScreen} />
           <Stack.Screen name="FamilyHeadcount" component={FamilyHeadcountScreen} />
           <Stack.Screen name="ResidentMap" component={ResidentMapScreen} />
-          <Stack.Screen name="SettingsDetail" component={SettingsDetailScreen} />
+          <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
+          <Stack.Screen name="HouseholdInfo" component={HouseholdInfoScreen} />
+          <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+          <Stack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
+          <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
           <Stack.Screen name="PreDisasterToolkit" component={PreDisasterToolkitScreen} />
           <Stack.Screen name="Placeholder" component={PlaceholderScreen} />
         </>

@@ -257,7 +257,9 @@ logo to `docs/` unless the user asks.
   real resident data.
 - Resident registration matches census name + mobile number, but there is no
   OTP or server-side authorization. Photo uploads are unauthenticated.
-- Broadcasts are recorded as `Queued`; there is no SMS/push delivery worker.
+- Broadcasts are recorded as `Queued`; there is no SMS/push delivery worker. Residents
+  read them in-app through the public `GET /api/broadcasts` feed, and alert
+  preferences are stored per device in the mobile app.
 - Chatbot/SOS dispatch are not implemented.
 - Never commit `.env` files, connection strings, passwords, admin hashes, or
   generated admin `UPDATE` statements.

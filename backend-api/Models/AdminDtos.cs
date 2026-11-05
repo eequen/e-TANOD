@@ -39,6 +39,9 @@ public record BroadcastDto(
     int BroadcastId, string Kind, string Title, string Message, string ZoneType, int Households, int Residents,
     double AreaKm2, string Status, DateTime CreatedAt);
 
+/// <summary>Public bulletin shape for the resident app (no targeting or delivery internals).</summary>
+public record BroadcastFeedDto(int BroadcastId, string Kind, string Title, string Message, DateTime CreatedAt);
+
 // --- AI situation report -------------------------------------------------
 
 public record SituationReportRequest(string? Disaster, string? From, string? To);

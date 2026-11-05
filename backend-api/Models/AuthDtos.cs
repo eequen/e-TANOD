@@ -4,6 +4,8 @@ public record RegisterRequest(string? FullName, string? MobileNumber, string? Us
 
 public record LoginRequest(string? CensusId, string? Password);
 
+public record ChangePasswordRequest(int AccountId, string? CurrentPassword, string? NewPassword);
+
 public record MemberInfo(int MemberId, string FirstName, string LastName, string? ContactNumber);
 
 public record HouseholdInfo(int HouseholdId, string Address, string? Zone, decimal Latitude, decimal Longitude);

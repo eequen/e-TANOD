@@ -122,6 +122,35 @@ public class AuthController : ControllerBase
         return Ok(ToSession(account));
     }
 
+    [HttpPost("change-password")]
+    public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        if (request is null || string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword))
+        {
+            return BadRequest("Current and new password are required.");
+        }
+
+        if (request.NewPassword.Length < MinPasswordLength)
+        {
+            return BadRequest($"Password must be at least {MinPasswordLength} characters.");
+        }
+
+        var account = await _dbContext.Accounts.FirstOrDefaultAsync(item => item.AccountId == request.AccountId);
+        if (account is null || account.Role != "resident")
+        {
+            return NotFound("Account not found.");
+        }
+
+        if (!PasswordHasher.Verify(request.CurrentPassword, account.PasswordHash))
+        {
+            return Unauthorized("Current password is incorrect.");
+        }
+
+        account.PasswordHash = PasswordHasher.Hash(request.NewPassword);
+        await _dbContext.SaveChangesAsync();
+        return Ok(new { message = "Password updated." });
+    }
+
     [HttpPost("admin-login")]
     public async Task<ActionResult<AdminSessionResponse>> AdminLogin(
         [FromBody] AdminLoginRequest request, [FromServices] AdminTokenService tokens)

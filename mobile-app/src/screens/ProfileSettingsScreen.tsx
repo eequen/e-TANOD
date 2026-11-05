@@ -15,11 +15,11 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
   const { session, logout } = useAuth();
   const name = session?.member ? `${session.member.firstName} ${session.member.lastName}` : "Resident";
   const settings = [
-    { title: "Personal information", subtitle: "View your profile details", icon: UserRound },
-    { title: "Household information", subtitle: "View household and members", icon: UsersRound },
-    { title: "Notifications", subtitle: "Manage alert preferences", icon: Bell },
-    { title: "Security", subtitle: "Password and sign-in settings", icon: LockKeyhole },
-    { title: "Help & support", subtitle: "Get help from your barangay", icon: CircleHelp },
+    { title: "Personal information", subtitle: "View your profile details", icon: UserRound, route: "PersonalInfo" as const },
+    { title: "Household information", subtitle: "View household and members", icon: UsersRound, route: "HouseholdInfo" as const },
+    { title: "Notifications", subtitle: "Manage alert preferences", icon: Bell, route: "NotificationSettings" as const },
+    { title: "Security", subtitle: "Password and sign-in settings", icon: LockKeyhole, route: "SecuritySettings" as const },
+    { title: "Help & support", subtitle: "Get help from your barangay", icon: CircleHelp, route: "HelpSupport" as const },
   ];
 
   return (
@@ -34,8 +34,8 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
           </View>
         </View>
         <View style={styles.list}>
-          {settings.map(({ title, subtitle, icon: Icon }) => (
-            <Pressable key={title} style={styles.row} onPress={() => navigation.navigate("SettingsDetail", { title })} accessibilityRole="button">
+          {settings.map(({ title, subtitle, icon: Icon, route }) => (
+            <Pressable key={title} style={styles.row} onPress={() => navigation.navigate(route)} accessibilityRole="button">
               <View style={styles.rowIcon}><Icon size={19} color={colors.maroon} /></View>
               <View style={styles.rowText}><Txt size={13} weight="bold">{title}</Txt><Txt size={10} color={colors.muted}>{subtitle}</Txt></View>
               <ChevronRight size={17} color={colors.muted} />

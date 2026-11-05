@@ -202,6 +202,14 @@ export interface HouseholdMember {
   isPwd: boolean;
 }
 
+export interface BroadcastFeedItem {
+  broadcastId: number;
+  kind: string;
+  title: string;
+  message: string;
+  createdAt: string;
+}
+
 export const authApi = {
   async register(fullName: string, mobileNumber: string, username: string, password: string): Promise<Session> {
     const { data } = await api.post<Session>("/api/auth/register", { fullName, mobileNumber, username, password });
@@ -210,6 +218,9 @@ export const authApi = {
   async login(censusId: string, password: string): Promise<Session> {
     const { data } = await api.post<Session>("/api/auth/login", { censusId, password });
     return data;
+  },
+  async changePassword(accountId: number, currentPassword: string, newPassword: string): Promise<void> {
+    await api.post("/api/auth/change-password", { accountId, currentPassword, newPassword });
   },
 };
 
@@ -238,6 +249,13 @@ export const householdsApi = {
 export const membersApi = {
   async forHousehold(householdId: number): Promise<HouseholdMember[]> {
     const { data } = await api.get<HouseholdMember[]>("/api/members", { params: { householdId } });
+    return data;
+  },
+};
+
+export const broadcastsApi = {
+  async list(limit = 20): Promise<BroadcastFeedItem[]> {
+    const { data } = await api.get<BroadcastFeedItem[]>("/api/broadcasts", { params: { limit } });
     return data;
   },
 };

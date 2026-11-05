@@ -10,7 +10,11 @@ export type RootStackParamList = {
   ReportSubmitted: { reportId: number };
   FamilyHeadcount: undefined;
   ResidentMap: undefined;
-  SettingsDetail: { title: string };
+  PersonalInfo: undefined;
+  HouseholdInfo: undefined;
+  NotificationSettings: undefined;
+  SecuritySettings: undefined;
+  HelpSupport: undefined;
   ReportCasualty: undefined;
   PreDisasterToolkit: undefined;
   Placeholder: { title: string };
