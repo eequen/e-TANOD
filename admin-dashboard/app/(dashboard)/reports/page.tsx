@@ -61,7 +61,7 @@ function ReportsTable() {
   const filtered = reports.filter((report) => {
     if (tab !== "All" && report.status !== tab) return false;
     const needle = query.trim().toLowerCase();
-    return !needle || [report.ticket, report.reporterName, report.zone, report.address, report.clusterId, report.description].some((value) => value?.toLowerCase().includes(needle));
+    return !needle || [report.ticket, report.disasterType, report.reporterName, report.zone, report.address, report.clusterId, report.description].some((value) => value?.toLowerCase().includes(needle));
   });
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = urlPage;
@@ -77,7 +77,7 @@ function ReportsTable() {
 
   return <section className="shell">
     <div className="toolbar">
-      <input className="field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ticket ID, resident, purok, or description" />
+      <input className="field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ticket ID, type, resident, purok, or description" />
       {TABS.map((item) => <button key={item.key} className={`tab ${tab === item.key ? "active" : ""}`} onClick={() => replaceParams({ status: item.key === "All" ? null : item.key, page: null })}>{item.label}{item.key !== "All" ? ` ${counts[item.key] ?? 0}` : ""}</button>)}
     </div>
     {error && <p className="error">{error}</p>}

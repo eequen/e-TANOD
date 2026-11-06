@@ -38,7 +38,7 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
   const ready = needle.length >= 2 && index !== null;
   const hits = {
     reports: ready ? index!.reports.filter((report) =>
-      [report.ticket, report.reporterName, report.clusterId, report.description].some((value) => value?.toLowerCase().includes(needle))
+      [report.ticket, report.disasterType, report.reporterName, report.zone, report.address, report.clusterId, report.description].some((value) => value?.toLowerCase().includes(needle))
     ).slice(0, 5) : [],
     clusters: ready ? index!.clusters.filter((cluster) =>
       [cluster.clusterId, cluster.zone, cluster.address, cluster.disasterType].some((value) => value?.toLowerCase().includes(needle))
