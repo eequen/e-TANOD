@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { priorityTone, severityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import { consumeDashboardSearch } from "@/lib/api";
 import type { AdminReport, ReportStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -61,7 +61,7 @@ function ReportsTable() {
   const filtered = reports.filter((report) => {
     if (tab !== "All" && report.status !== tab) return false;
     const needle = query.trim().toLowerCase();
-    return !needle || [report.ticket, report.disasterType, report.reporterName, report.zone, report.address, report.clusterId, report.description].some((value) => value?.toLowerCase().includes(needle));
+    return !needle || [report.ticket, report.disasterType, report.reporterName, report.zone, report.address, report.clusterId, report.description, report.severity, report.responderName].some((value) => value?.toLowerCase().includes(needle));
   });
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = urlPage;
@@ -82,7 +82,7 @@ function ReportsTable() {
     </div>
     {error && <p className="error">{error}</p>}
     <div className="table-card"><div className="table-scroll"><table>
-      <thead><tr><th>Ticket</th><th>Cluster</th><th>Type</th><th>Priority</th><th>Reporter</th><th>Location</th><th>Time</th><th>Status</th><th /></tr></thead>
+      <thead><tr><th>Ticket</th><th>Cluster</th><th>Type</th><th>Priority</th><th title="Manual damage assessment by the barangay">Severity</th><th>Reporter</th><th>Location</th><th>Time</th><th>Status</th><th /></tr></thead>
       <tbody>
         {rows.map((report) => <tr
           key={report.reportId}
@@ -91,11 +91,13 @@ function ReportsTable() {
           title="Open this report's cluster"
         >
           <td><strong>{report.ticket}</strong></td><td className="muted">{report.clusterId}</td><td>{typeIcon(report.disasterType)} {report.disasterType ?? "Other"}</td>
-          <td><Pill tone={priorityTone(report.priority)}>{report.priority}</Pill></td><td>{report.reporterName}</td><td className="muted">{report.zone ?? report.address ?? "—"}</td>
+          <td><Pill tone={priorityTone(report.priority)}>{report.priority}</Pill></td>
+          <td>{report.severity ? <Pill tone={severityTone(report.severity)}>{report.severity}</Pill> : <span className="muted">—</span>}</td>
+          <td>{report.reporterName}</td><td className="muted">{report.zone ?? report.address ?? "—"}</td>
           <td className="muted">{timeAgo(report.createdAt)}</td><td><Pill tone={statusTone(report.status)}>{statusLabel(report.status)}</Pill></td>
           <td><Link className="review" href={`/clusters/${report.clusterId}`} onClick={(event) => event.stopPropagation()}>Review</Link></td>
         </tr>)}
-        {!loading && rows.length === 0 && <tr><td colSpan={9} className="muted center pad">No reports match.</td></tr>}
+        {!loading && rows.length === 0 && <tr><td colSpan={10} className="muted center pad">No reports match.</td></tr>}
       </tbody>
     </table></div><div className="table-foot">
       <span className="muted">{filtered.length === 0 ? "Showing 0 reports" : rows.length === 0 ? `Page ${page} has no reports` : `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + rows.length} of ${filtered.length} reports`}</span>

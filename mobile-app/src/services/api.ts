@@ -206,6 +206,14 @@ export interface CasualtyReport extends CreateReportPayload {
   priorityTag: "Red" | "Orange" | "Green";
   status: "Submitted" | "Verified" | "Resolved" | "Rejected";
   createdAt: string;
+  /** Manual damage-severity flag set by the barangay: Minor, Moderate, or Severe. */
+  severity?: "Minor" | "Moderate" | "Severe" | null;
+  /** Name of the responder the admin assigned to this report. */
+  responderName?: string | null;
+  assignedAt?: string | null;
+  resolvedAt?: string | null;
+  /** Who marked the report resolved: "resident" or "admin". */
+  resolvedBy?: "resident" | "admin" | null;
 }
 
 export interface HouseholdMember {
@@ -255,6 +263,11 @@ export const reportsApi = {
   },
   async create(payload: CreateReportPayload): Promise<CasualtyReport> {
     const { data } = await api.post<CasualtyReport>("/api/reports", payload);
+    return data;
+  },
+  /** Resident-side confirmation that the issue has been handled. */
+  async resolve(reportId: number): Promise<CasualtyReport> {
+    const { data } = await api.post<CasualtyReport>(`/api/reports/${reportId}/resolve`);
     return data;
   },
 };

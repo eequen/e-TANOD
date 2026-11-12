@@ -1,5 +1,5 @@
 import type { Tone } from "@/components/Pill";
-import type { Priority, ReportStatus } from "./types";
+import type { Priority, ReportStatus, Severity } from "./types";
 
 export function parseUtc(value: string): Date {
   return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`);
@@ -31,6 +31,8 @@ export function isoDay(date: Date = new Date()): string {
 export const statusLabel = (status: ReportStatus) => status === "Submitted" ? "Pending" : status;
 export const statusTone = (status: ReportStatus): Tone => ({ Submitted: "blue", Verified: "orange", Resolved: "green", Rejected: "gray" } as const)[status];
 export const priorityTone = (priority: Priority): Tone => ({ Red: "red", Orange: "orange", Green: "green" } as const)[priority];
+export const severityTone = (severity: Severity | null | undefined): Tone =>
+  severity === "Severe" ? "red" : severity === "Moderate" ? "yellow" : severity === "Minor" ? "green" : "gray";
 
 export function typeIcon(type: string | null): string {
   switch (type) {

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Check, Circle, ClipboardList, MessageSquareText } from "lucide-react-native";
+import { Check, Circle, CircleCheck, ClipboardList, MessageSquareText, UserCheck } from "lucide-react-native";
+import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -48,6 +49,32 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
 
   const currentStep = report?.status === "Resolved" ? 2 : report?.status === "Verified" ? 1 : 0;
   const reference = report ? `RPT-${String(report.reportId).padStart(5, "0")}` : null;
+  const severity = report?.severity;
+  const severityColors = severity === "Severe" ? { bg: colors.red, fg: colors.white }
+    : severity === "Moderate" ? { bg: colors.gold, fg: colors.maroonDark }
+    : { bg: "#DDEFE3", fg: colors.green };
+  const isActive = report?.status === "Submitted" || report?.status === "Verified";
+
+  function confirmResolve() {
+    if (!report) return;
+    Alert.alert(
+      "Mark as resolved?",
+      "Confirm that the issue has been addressed. The barangay will see your confirmation on this report.",
+      [
+        { text: "Not yet", style: "cancel" },
+        {
+          text: "Yes, it's resolved",
+          onPress: async () => {
+            try {
+              const updated = await reportsApi.resolve(report.reportId);
+              setReport(updated);
+              setError(null);
+            } catch (cause) { setError(getErrorMessage(cause)); }
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -63,6 +90,26 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
               <View style={styles.reportInfo}><Txt size={14} weight="bold">{reference}</Txt><Txt size={11} color={colors.muted}>{report.disasterType} · Household {report.householdId}</Txt><Txt size={10} color={colors.muted}>{formatDate(report.createdAt)}</Txt></View>
               <View style={[styles.badge, currentStep === 2 && styles.badgeDone]}><Txt size={9} weight="bold" color={colors.maroonDark}>{report.status}</Txt></View>
             </View>
+            {severity && <View style={[styles.severityChip, { backgroundColor: severityColors.bg }]}><Txt size={10} weight="bold" color={severityColors.fg}>DAMAGE SEVERITY · {severity.toUpperCase()}</Txt></View>}
+            {report.responderName && isActive && (
+              <View style={styles.responderCard}>
+                <View style={styles.responderIcon}><UserCheck size={20} color={colors.white} /></View>
+                <View style={styles.responderInfo}>
+                  <Txt size={9} weight="bold" color={colors.white}>RESPONDER INCOMING</Txt>
+                  <Txt size={15} weight="bold" color={colors.white}>{report.responderName}</Txt>
+                  {report.assignedAt && <Txt size={10} color="#F0CFCF">Assigned {formatDate(report.assignedAt)}</Txt>}
+                </View>
+              </View>
+            )}
+            {report.status === "Resolved" && (
+              <View style={styles.resolvedBox}>
+                <CircleCheck size={18} color={colors.green} />
+                <Txt size={11} weight="semibold" style={styles.resolvedText}>
+                  {report.resolvedBy === "resident" ? "You marked this report as resolved" : report.resolvedBy === "admin" ? "The barangay marked this report as resolved" : "This report was marked as resolved"}
+                  {report.resolvedAt ? ` · ${formatDate(report.resolvedAt)}` : ""}
+                </Txt>
+              </View>
+            )}
             <Txt size={19} weight="bold">Status timeline</Txt>
             <Txt size={11} color={colors.muted}>Track the latest progress from the barangay response team.</Txt>
             <View style={styles.timeline}>
@@ -77,6 +124,7 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
                 );
               })}
             </View>
+            {isActive && <Button label="Mark as resolved" onPress={confirmResolve} icon={<Check size={17} color={colors.maroonDark} />} />}
             <View style={styles.updateBox}><MessageSquareText size={16} color={colors.white} /><Txt size={11} weight="medium" color={colors.white} style={styles.updateText}>Updates will appear here when the report status changes.</Txt></View>
           </>
         )}
@@ -94,6 +142,12 @@ const styles = StyleSheet.create({
   reportInfo: { flex: 1, gap: 3 },
   badge: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: colors.gold },
   badgeDone: { backgroundColor: "#DDEFE3" },
+  severityChip: { alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  responderCard: { flexDirection: "row", alignItems: "center", gap: 11, padding: 13, borderRadius: 11, backgroundColor: colors.maroon },
+  responderIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: colors.maroonDark },
+  responderInfo: { flex: 1, gap: 3 },
+  resolvedBox: { flexDirection: "row", alignItems: "center", gap: 9, padding: 12, borderRadius: 10, backgroundColor: "#DDEFE3" },
+  resolvedText: { flex: 1, color: colors.maroonDark },
   timeline: { gap: 0, marginTop: 3 },
   stepRow: { flexDirection: "row", gap: 10, minHeight: 91 },
   track: { width: 29, alignItems: "center" },

@@ -10,7 +10,13 @@ public record AdminSessionResponse(string Token, DateTime ExpiresAt, int Account
 public record AdminReportDto(
     int ReportId, string Ticket, string ClusterId, string? DisasterType, string Priority, string Status,
     string? Description, decimal Latitude, decimal Longitude, string? PhotoUrl, DateTime CreatedAt,
-    int AccountId, string ReporterName, string? Zone, string? Address);
+    int AccountId, string ReporterName, string? Zone, string? Address,
+    string? Severity, string? ResponderName, DateTime? AssignedAt, DateTime? ResolvedAt, string? ResolvedBy);
+
+public record UpdateSeverityRequest(string? Severity);
+public record AssignResponderRequest(int? ResponderId);
+public record ResponderDto(int ResponderId, string Name, string? Contact, DateTime CreatedAt);
+public record CreateResponderRequest(string? Name, string? Contact);
 
 public record ClusterDto(
     string ClusterId, string? DisasterType, string Priority, string Status, int ReportCount, int PendingCount,

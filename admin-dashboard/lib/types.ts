@@ -1,5 +1,6 @@
 export type Priority = "Red" | "Orange" | "Green";
 export type ReportStatus = "Submitted" | "Verified" | "Resolved" | "Rejected";
+export type Severity = "Minor" | "Moderate" | "Severe";
 
 export type AdminReport = {
   reportId: number;
@@ -17,6 +18,18 @@ export type AdminReport = {
   reporterName: string;
   zone: string | null;
   address: string | null;
+  severity: Severity | null;
+  responderName: string | null;
+  assignedAt: string | null;
+  resolvedAt: string | null;
+  resolvedBy: "resident" | "admin" | null;
+};
+
+export type Responder = {
+  responderId: number;
+  name: string;
+  contact: string | null;
+  createdAt: string;
 };
 
 export type Cluster = {

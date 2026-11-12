@@ -7,6 +7,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import MapView, { Marker, Region } from "react-native-maps";
 import { Bell, BriefcaseMedical, CircleCheck, House, LucideIcon, MapPin, Search, Users } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ResponderIncomingModal } from "../components/ResponderIncomingModal";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -63,6 +64,7 @@ export default function HomeScreen() {
           <View style={styles.mapLabel}><MapPin size={15} color={colors.white} /><Txt size={12} weight="bold" color={colors.white}>View Resident Map</Txt></View>
         </Pressable>
       </ScrollView>
+      <ResponderIncomingModal />
       <ResidentBottomBar active="Home" />
     </View>
   );

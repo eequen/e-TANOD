@@ -150,12 +150,35 @@ public class ReportsController : ControllerBase
         return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, ToDto(report));
     }
 
+    /// <summary>Resident-side confirmation that the issue has been handled.</summary>
+    [HttpPost("{id:int}/resolve")]
+    public async Task<ActionResult<CasualtyReportDto>> MarkResolved(int id)
+    {
+        var accountId = (int)HttpContext.Items[ResidentAuthorizeAttribute.AccountIdItem]!;
+        var report = await _dbContext.CasualtyReports
+            .FirstOrDefaultAsync(item => item.ReportId == id && item.AccountId == accountId);
+        if (report is null) return NotFound();
+        if (report.Status == "Rejected") return BadRequest("A rejected report cannot be marked resolved.");
+
+        if (report.Status != "Resolved")
+        {
+            report.Status = "Resolved";
+            report.ResolvedAt = DateTime.UtcNow;
+            report.ResolvedBy = "resident";
+            await _dbContext.SaveChangesAsync();
+        }
+
+        return Ok(ToDto(report));
+    }
+
     private static System.Linq.Expressions.Expression<Func<CasualtyReport, CasualtyReportDto>> ToDto() =>
         report => new CasualtyReportDto(
             report.ReportId, report.AccountId, report.HouseholdId, report.DisasterType, report.PriorityTag,
-            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt);
+            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt,
+            report.Severity, report.ResponderName, report.AssignedAt, report.ResolvedAt, report.ResolvedBy);
 
     private static CasualtyReportDto ToDto(CasualtyReport report) =>
         new(report.ReportId, report.AccountId, report.HouseholdId, report.DisasterType, report.PriorityTag,
-            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt);
+            report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.Status, report.CreatedAt,
+            report.Severity, report.ResponderName, report.AssignedAt, report.ResolvedAt, report.ResolvedBy);
 }

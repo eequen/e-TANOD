@@ -22,6 +22,7 @@ namespace BackendApi.Controllers;
 public class AdminController : ControllerBase
 {
     private static readonly string[] Statuses = { "Submitted", "Verified", "Resolved", "Rejected" };
+    private static readonly string[] Severities = { "Minor", "Moderate", "Severe" };
     private static readonly string[] BroadcastKinds = { "Evacuate", "Advisory", "All clear" };
     private static readonly string[] BroadcastStatuses = { "Queued", "Sent", "Revoked" };
     private static readonly string[] Disasters = { "Fire", "Typhoon", "Landslide", "Flood" };
@@ -54,6 +55,88 @@ public class AdminController : ControllerBase
         if (report is null) return NotFound();
 
         report.Status = status;
+        ApplyResolvedStamp(report, "admin");
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Manual severity flag set by an official; null clears the flag.</summary>
+    [HttpPatch("reports/{id:int}/severity")]
+    public async Task<ActionResult> UpdateReportSeverity(int id, [FromBody] UpdateSeverityRequest request)
+    {
+        if (request?.Severity is not null && !string.IsNullOrWhiteSpace(request.Severity) &&
+            NormalizeSeverity(request.Severity) is null)
+        {
+            return BadRequest("Severity must be Minor, Moderate, or Severe.");
+        }
+
+        var report = await _db.CasualtyReports.FirstOrDefaultAsync(item => item.ReportId == id);
+        if (report is null) return NotFound();
+
+        report.Severity = NormalizeSeverity(request?.Severity);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Assign (or clear, with a null responder) a responder to a cluster's open reports.</summary>
+    [HttpPatch("clusters/{clusterId}/responder")]
+    public async Task<ActionResult> AssignClusterResponder(string clusterId, [FromBody] AssignResponderRequest request)
+    {
+        var reports = await _db.CasualtyReports.ToListAsync();
+        var groups = ClusterService.Group(reports.Select(ToPoint).ToList());
+        var group = groups.FirstOrDefault(ids => ClusterService.ClusterId(ids[0]).Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        if (group is null) return NotFound();
+
+        string? responderName = null;
+        if (request?.ResponderId is > 0)
+        {
+            var responder = await _db.Responders.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.ResponderId == request.ResponderId.Value);
+            if (responder is null) return NotFound("Responder not found.");
+            responderName = responder.Name;
+        }
+
+        var assignedAt = responderName is null ? (DateTime?)null : DateTime.UtcNow;
+        foreach (var report in reports.Where(report => group.Contains(report.ReportId) && report.Status is "Submitted" or "Verified"))
+        {
+            report.ResponderName = responderName;
+            report.AssignedAt = assignedAt;
+        }
+
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpGet("responders")]
+    public async Task<ActionResult<List<ResponderDto>>> GetResponders()
+    {
+        var responders = await _db.Responders.AsNoTracking().OrderBy(item => item.Name).ToListAsync();
+        return Ok(responders.Select(ToResponderDto).ToList());
+    }
+
+    [HttpPost("responders")]
+    public async Task<ActionResult<ResponderDto>> CreateResponder([FromBody] CreateResponderRequest request)
+    {
+        var name = request?.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name)) return BadRequest("Responder name is required.");
+        if (name.Length > 100) return BadRequest("Responder name must be 100 characters or fewer.");
+        var contact = request?.Contact?.Trim();
+        if (contact is { Length: > 40 }) return BadRequest("Contact must be 40 characters or fewer.");
+
+        var responder = new Responder { Name = name, Contact = string.IsNullOrWhiteSpace(contact) ? null : contact };
+        _db.Responders.Add(responder);
+        await _db.SaveChangesAsync();
+        return CreatedAtAction(nameof(GetResponders), new { }, ToResponderDto(responder));
+    }
+
+    [HttpDelete("responders/{id:int}")]
+    public async Task<ActionResult> DeleteResponder(int id)
+    {
+        var responder = await _db.Responders.FirstOrDefaultAsync(item => item.ResponderId == id);
+        if (responder is null) return NotFound();
+
+        // Reports keep the responder name as a snapshot, so deleting is always safe.
+        _db.Responders.Remove(responder);
         await _db.SaveChangesAsync();
         return NoContent();
     }
@@ -104,6 +187,7 @@ public class AdminController : ControllerBase
         foreach (var report in reports.Where(report => group.Contains(report.ReportId) && changeableStatuses.Contains(report.Status)))
         {
             report.Status = status;
+            ApplyResolvedStamp(report, "admin");
         }
 
         await _db.SaveChangesAsync();
@@ -478,13 +562,35 @@ public class AdminController : ControllerBase
         var name = member is not null ? $"{member.FirstName} {member.LastName}" : report.Account?.Username ?? "Unknown";
         return new AdminReportDto(report.ReportId, $"T-{report.ReportId}", clusterId, report.DisasterType, report.PriorityTag,
             report.Status, report.Description, report.Latitude, report.Longitude, report.PhotoUrl, report.CreatedAt,
-            report.AccountId, name, report.Household?.Zone, report.Household?.Address);
+            report.AccountId, name, report.Household?.Zone, report.Household?.Address,
+            report.Severity, report.ResponderName, report.AssignedAt, report.ResolvedAt, report.ResolvedBy);
     }
 
     private static int PriorityRank(string? priority) => priority switch { "Red" => 3, "Orange" => 2, _ => 1 };
 
     private static string? NormalizeStatus(string? status) =>
         Statuses.FirstOrDefault(value => value.Equals(status?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static string? NormalizeSeverity(string? severity) =>
+        Severities.FirstOrDefault(value => value.Equals(severity?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Records who resolved the report and when, or clears the stamps when it leaves Resolved.</summary>
+    private static void ApplyResolvedStamp(CasualtyReport report, string resolvedBy)
+    {
+        if (report.Status == "Resolved")
+        {
+            report.ResolvedAt ??= DateTime.UtcNow;
+            report.ResolvedBy ??= resolvedBy;
+        }
+        else
+        {
+            report.ResolvedAt = null;
+            report.ResolvedBy = null;
+        }
+    }
+
+    private static ResponderDto ToResponderDto(Responder responder) =>
+        new(responder.ResponderId, responder.Name, responder.Contact, responder.CreatedAt);
 
     private static bool TryParseDate(string? value, out DateTime date) =>
         DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);

@@ -30,7 +30,8 @@ public record HouseholdDto(
 
 public record CasualtyReportDto(
     int ReportId, int AccountId, int HouseholdId, string? DisasterType, string PriorityTag,
-    string? Description, decimal Latitude, decimal Longitude, string? PhotoUrl, string Status, DateTime CreatedAt);
+    string? Description, decimal Latitude, decimal Longitude, string? PhotoUrl, string Status, DateTime CreatedAt,
+    string? Severity, string? ResponderName, DateTime? AssignedAt, DateTime? ResolvedAt, string? ResolvedBy);
 
 public record CreateCasualtyReportRequest(
     int AccountId, int HouseholdId, string? DisasterType, string? PriorityTag, string? Description,
