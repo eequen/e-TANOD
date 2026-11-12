@@ -128,6 +128,13 @@ if (-not $psql) {
       }
     }
   }
+  # Broadcast lifecycle columns/index (idempotent; one-time backfill on first run).
+  & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f (Join-Path $PSScriptRoot 'database\supabase\003_broadcast_lifecycle.sql')
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "  003_broadcast_lifecycle.sql FAILED - fix the errors above." -ForegroundColor Red
+    Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
+    exit 1
+  }
   Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
 }
 Write-Host ""

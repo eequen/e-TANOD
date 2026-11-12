@@ -37,6 +37,14 @@ public class Broadcast
     [Column("status")]
     public string Status { get; set; } = "Queued";
 
+    /// <summary>When a queued broadcast should auto-publish; null for drafts and send-now records.</summary>
+    [Column("scheduled_at")]
+    public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>When the broadcast entered the resident feed; set on publish.</summary>
+    [Column("sent_at")]
+    public DateTime? SentAt { get; set; }
+
     [Column("created_by_account_id")]
     public int? CreatedByAccountId { get; set; }
 

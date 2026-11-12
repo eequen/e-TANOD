@@ -72,6 +72,7 @@ public class AppDbContext : DbContext
             entity.ToTable("broadcasts");
             entity.HasKey(b => b.BroadcastId);
             entity.HasIndex(b => b.CreatedAt).HasDatabaseName("idx_broadcasts_created");
+            entity.HasIndex(b => new { b.Status, b.ScheduledAt }).HasDatabaseName("idx_broadcasts_status_scheduled");
         });
 
         base.OnModelCreating(modelBuilder);

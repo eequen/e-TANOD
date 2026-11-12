@@ -32,15 +32,16 @@ public record CensusHouseholdDto(
     decimal Latitude, decimal Longitude);
 public record CensusDto(int Households, int Residents, int Seniors, int Pwd, List<CensusHouseholdDto> Items);
 
-public record ZoneRequest(string? Type, double? CenterLat, double? CenterLng, double? RadiusM, List<GeoPoint>? Points);
+public record ZoneRequest(string? Type, double? CenterLat, double? CenterLng, double? RadiusM, List<GeoPoint>? Points, string? Name);
 public record ZonePreviewDto(int Households, int Residents, double AreaKm2);
-public record CreateBroadcastRequest(string? Kind, string? Title, string? Message, ZoneRequest? Zone);
+public record CreateBroadcastRequest(string? Kind, string? Title, string? Message, ZoneRequest? Zone, DateTime? ScheduledAt, bool? SendNow);
 public record BroadcastDto(
     int BroadcastId, string Kind, string Title, string Message, string ZoneType, int Households, int Residents,
-    double AreaKm2, string Status, DateTime CreatedAt);
+    double AreaKm2, string Status, DateTime CreatedAt, DateTime? ScheduledAt, DateTime? SentAt);
 
 /// <summary>Public bulletin shape for the resident app (no targeting or delivery internals).</summary>
-public record BroadcastFeedDto(int BroadcastId, string Kind, string Title, string Message, DateTime CreatedAt);
+public record BroadcastFeedDto(
+    int BroadcastId, string Kind, string Title, string Message, string? ZoneName, DateTime CreatedAt, DateTime? SentAt);
 
 // --- AI situation report -------------------------------------------------
 

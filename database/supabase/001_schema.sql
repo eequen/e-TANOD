@@ -73,7 +73,10 @@ create table if not exists broadcasts (
     residents integer not null default 0,
     area_km2 double precision not null default 0,
     status text not null default 'Queued',
+    scheduled_at timestamptz,
+    sent_at timestamptz,
     created_by_account_id integer references accounts (account_id) on delete set null,
     created_at timestamptz not null default now()
 );
 create index if not exists idx_broadcasts_created on broadcasts (created_at);
+create index if not exists idx_broadcasts_status_scheduled on broadcasts (status, scheduled_at);

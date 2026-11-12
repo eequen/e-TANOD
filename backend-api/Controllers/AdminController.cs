@@ -23,6 +23,7 @@ public class AdminController : ControllerBase
 {
     private static readonly string[] Statuses = { "Submitted", "Verified", "Resolved", "Rejected" };
     private static readonly string[] BroadcastKinds = { "Evacuate", "Advisory", "All clear" };
+    private static readonly string[] BroadcastStatuses = { "Queued", "Sent", "Revoked" };
     private static readonly string[] Disasters = { "Fire", "Typhoon", "Landslide", "Flood" };
     private static readonly TimeSpan PhilippineOffset = TimeSpan.FromHours(8);
 
@@ -294,10 +295,33 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("broadcasts")]
-    public async Task<ActionResult<List<BroadcastDto>>> GetBroadcasts([FromQuery] int limit = 10)
+    public async Task<ActionResult<List<BroadcastDto>>> GetBroadcasts(
+        [FromQuery] int limit = 50, [FromQuery] string? status = null, [FromQuery] string? kind = null, [FromQuery] string? q = null)
     {
-        var rows = await _db.Broadcasts.AsNoTracking().OrderByDescending(item => item.CreatedAt)
-            .Take(Math.Clamp(limit, 1, 50)).ToListAsync();
+        var query = _db.Broadcasts.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var statusValue = NormalizeBroadcastStatus(status);
+            if (statusValue is null) return BadRequest("Status must be Queued, Sent, or Revoked.");
+            query = query.Where(broadcast => broadcast.Status == statusValue);
+        }
+
+        if (!string.IsNullOrWhiteSpace(kind))
+        {
+            var kindValue = BroadcastKinds.FirstOrDefault(item => item.Equals(kind.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (kindValue is null) return BadRequest("Kind must be Evacuate, Advisory, or All clear.");
+            query = query.Where(broadcast => broadcast.Kind == kindValue);
+        }
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var needle = q.Trim().ToLower();
+            query = query.Where(broadcast => broadcast.Title.ToLower().Contains(needle) || broadcast.Message.ToLower().Contains(needle));
+        }
+
+        var rows = await query.OrderByDescending(broadcast => broadcast.CreatedAt)
+            .Take(Math.Clamp(limit, 1, 200)).ToListAsync();
         return Ok(rows.Select(ToBroadcastDto).ToList());
     }
 
@@ -311,6 +335,13 @@ public class AdminController : ControllerBase
         var message = request.Message?.Trim();
         if (string.IsNullOrEmpty(title) || title.Length > 150) return BadRequest("Title is required (max 150 characters).");
         if (string.IsNullOrEmpty(message) || message.Length > 1000) return BadRequest("Message is required (max 1000 characters).");
+
+        var scheduledAt = request.ScheduledAt;
+        if (scheduledAt.HasValue && scheduledAt.Value.Kind == DateTimeKind.Unspecified)
+            scheduledAt = DateTime.SpecifyKind(scheduledAt.Value, DateTimeKind.Utc);
+        var sendNow = request.SendNow == true;
+        if (sendNow && scheduledAt.HasValue) return BadRequest("Choose send now or a schedule, not both.");
+        if (scheduledAt.HasValue && scheduledAt.Value <= DateTime.UtcNow) return BadRequest("Schedule time must be in the future.");
 
         var error = ValidateZone(request.Zone);
         if (error is not null) return BadRequest(error);
@@ -329,13 +360,50 @@ public class AdminController : ControllerBase
             Households = measured.Households,
             Residents = measured.Residents,
             AreaKm2 = measured.AreaKm2,
-            Status = "Queued",
+            Status = sendNow ? "Sent" : "Queued",
+            ScheduledAt = sendNow ? null : scheduledAt,
+            SentAt = sendNow ? DateTime.UtcNow : null,
             CreatedByAccountId = (int)HttpContext.Items[AdminAuthorizeAttribute.AccountIdItem]!,
             CreatedAt = DateTime.UtcNow,
         };
         _db.Broadcasts.Add(broadcast);
         await _db.SaveChangesAsync();
         return StatusCode(StatusCodes.Status201Created, ToBroadcastDto(broadcast));
+    }
+
+    /// <summary>Release a queued or revoked broadcast into the resident feed immediately.</summary>
+    [HttpPost("broadcasts/{id:int}/publish")]
+    public async Task<ActionResult<BroadcastDto>> PublishBroadcast(int id)
+    {
+        var broadcast = await _db.Broadcasts.FirstOrDefaultAsync(item => item.BroadcastId == id);
+        if (broadcast is null) return NotFound();
+        if (broadcast.Status == "Sent") return BadRequest("This broadcast is already in the resident feed.");
+        broadcast.Status = "Sent";
+        broadcast.SentAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(ToBroadcastDto(broadcast));
+    }
+
+    /// <summary>Pull a sent broadcast back out of the resident feed.</summary>
+    [HttpPost("broadcasts/{id:int}/revoke")]
+    public async Task<ActionResult<BroadcastDto>> RevokeBroadcast(int id)
+    {
+        var broadcast = await _db.Broadcasts.FirstOrDefaultAsync(item => item.BroadcastId == id);
+        if (broadcast is null) return NotFound();
+        if (broadcast.Status != "Sent") return BadRequest("Only sent broadcasts can be revoked. Delete the draft instead.");
+        broadcast.Status = "Revoked";
+        await _db.SaveChangesAsync();
+        return Ok(ToBroadcastDto(broadcast));
+    }
+
+    [HttpDelete("broadcasts/{id:int}")]
+    public async Task<IActionResult> DeleteBroadcast(int id)
+    {
+        var broadcast = await _db.Broadcasts.FirstOrDefaultAsync(item => item.BroadcastId == id);
+        if (broadcast is null) return NotFound();
+        _db.Broadcasts.Remove(broadcast);
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 
     private IQueryable<CasualtyReport> ReportsWithReporter() =>
@@ -423,7 +491,11 @@ public class AdminController : ControllerBase
 
     private static BroadcastDto ToBroadcastDto(Broadcast broadcast) =>
         new(broadcast.BroadcastId, broadcast.Kind, broadcast.Title, broadcast.Message, broadcast.ZoneType,
-            broadcast.Households, broadcast.Residents, broadcast.AreaKm2, broadcast.Status, broadcast.CreatedAt);
+            broadcast.Households, broadcast.Residents, broadcast.AreaKm2, broadcast.Status, broadcast.CreatedAt,
+            broadcast.ScheduledAt, broadcast.SentAt);
+
+    private static string? NormalizeBroadcastStatus(string? status) =>
+        BroadcastStatuses.FirstOrDefault(value => value.Equals(status?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static string? ValidateZone(ZoneRequest? zone)
     {
@@ -440,25 +512,41 @@ public class AdminController : ControllerBase
                 if (zone.Points is null || zone.Points.Count < 3 || zone.Points.Count > 100)
                     return "Polygon zone needs 3 to 100 points.";
                 return zone.Points.All(point => ValidLatLng(point.Lat, point.Lng)) ? null : "Polygon contains an invalid coordinate.";
+            case "purok":
+                if (string.IsNullOrWhiteSpace(zone.Name) || zone.Name.Trim().Length > 60)
+                    return "Purok target needs a name (max 60 characters).";
+                return null;
             default:
-                return "Zone type must be circle or polygon.";
+                return "Zone type must be circle, polygon, or purok.";
         }
     }
 
     private async Task<ZonePreviewDto> MeasureZone(ZoneRequest zone)
     {
-        var isCircle = zone.Type!.Equals("circle", StringComparison.OrdinalIgnoreCase);
-        var polygon = isCircle ? null : zone.Points!;
         var households = await _db.Households.AsNoTracking().ToListAsync();
-        var inside = households.Where(household => isCircle
-            ? GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)household.Latitude, (double)household.Longitude) <= zone.RadiusM!.Value
-            : GeoMath.PolygonContains(polygon!, (double)household.Latitude, (double)household.Longitude)).ToList();
+        List<Household> inside;
+        double area;
+
+        if (zone.Type!.Equals("purok", StringComparison.OrdinalIgnoreCase))
+        {
+            var name = zone.Name!.Trim();
+            inside = households.Where(household => string.Equals(household.Zone?.Trim(), name, StringComparison.OrdinalIgnoreCase)).ToList();
+            area = 0;
+        }
+        else if (zone.Type.Equals("circle", StringComparison.OrdinalIgnoreCase))
+        {
+            inside = households.Where(household => GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)household.Latitude, (double)household.Longitude) <= zone.RadiusM!.Value).ToList();
+            area = Math.PI * zone.RadiusM!.Value * zone.RadiusM.Value / 1_000_000;
+        }
+        else
+        {
+            var polygon = zone.Points!;
+            inside = households.Where(household => GeoMath.PolygonContains(polygon, (double)household.Latitude, (double)household.Longitude)).ToList();
+            area = GeoMath.PolygonAreaKm2(polygon);
+        }
 
         var memberCounts = await MemberCountsByHousehold();
         var residents = inside.Sum(household => memberCounts.TryGetValue(household.HouseholdId, out var count) ? count : 0);
-        var area = isCircle
-            ? Math.PI * zone.RadiusM!.Value * zone.RadiusM.Value / 1_000_000
-            : GeoMath.PolygonAreaKm2(polygon!);
         return new ZonePreviewDto(inside.Count, residents, Math.Round(area, 3));
     }
 }
