@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 
 namespace BackendApi.Models;
 
@@ -50,4 +51,22 @@ public class Broadcast
 
     [Column("created_at")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Purok name when this bulletin targets a single purok; null for zone-wide or barangay-wide records.</summary>
+    public string? PurokName()
+    {
+        if (!ZoneType.Equals("purok", StringComparison.OrdinalIgnoreCase)) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(ZoneJson);
+            foreach (var property in document.RootElement.EnumerateObject())
+                if (property.Name.Equals("name", StringComparison.OrdinalIgnoreCase))
+                    return property.Value.GetString();
+        }
+        catch (JsonException)
+        {
+            // Malformed zone payload: treat the bulletin as barangay-wide rather than dropping it.
+        }
+        return null;
+    }
 }

@@ -92,9 +92,12 @@ export type Broadcast = {
   title: string;
   message: string;
   zoneType: string;
+  zoneName: string | null;
   households: number;
   residents: number;
   areaKm2: number;
   status: string;
   createdAt: string;
+  scheduledAt: string | null;
+  sentAt: string | null;
 };

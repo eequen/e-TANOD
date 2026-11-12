@@ -491,8 +491,8 @@ public class AdminController : ControllerBase
 
     private static BroadcastDto ToBroadcastDto(Broadcast broadcast) =>
         new(broadcast.BroadcastId, broadcast.Kind, broadcast.Title, broadcast.Message, broadcast.ZoneType,
-            broadcast.Households, broadcast.Residents, broadcast.AreaKm2, broadcast.Status, broadcast.CreatedAt,
-            broadcast.ScheduledAt, broadcast.SentAt);
+            broadcast.PurokName(), broadcast.Households, broadcast.Residents, broadcast.AreaKm2, broadcast.Status,
+            broadcast.CreatedAt, broadcast.ScheduledAt, broadcast.SentAt);
 
     private static string? NormalizeBroadcastStatus(string? status) =>
         BroadcastStatuses.FirstOrDefault(value => value.Equals(status?.Trim(), StringComparison.OrdinalIgnoreCase));

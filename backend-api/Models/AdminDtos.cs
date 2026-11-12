@@ -36,8 +36,8 @@ public record ZoneRequest(string? Type, double? CenterLat, double? CenterLng, do
 public record ZonePreviewDto(int Households, int Residents, double AreaKm2);
 public record CreateBroadcastRequest(string? Kind, string? Title, string? Message, ZoneRequest? Zone, DateTime? ScheduledAt, bool? SendNow);
 public record BroadcastDto(
-    int BroadcastId, string Kind, string Title, string Message, string ZoneType, int Households, int Residents,
-    double AreaKm2, string Status, DateTime CreatedAt, DateTime? ScheduledAt, DateTime? SentAt);
+    int BroadcastId, string Kind, string Title, string Message, string ZoneType, string? ZoneName,
+    int Households, int Residents, double AreaKm2, string Status, DateTime CreatedAt, DateTime? ScheduledAt, DateTime? SentAt);
 
 /// <summary>Public bulletin shape for the resident app (no targeting or delivery internals).</summary>
 public record BroadcastFeedDto(

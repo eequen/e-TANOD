@@ -4,10 +4,15 @@ import { makeProjector, PRIORITY_COLOR, type LatLng } from "@/lib/geo";
 
 const WIDTH = 1000;
 const HEIGHT = 700;
-export type Zone = { mode: "polygon"; points: LatLng[] } | { mode: "circle"; center: LatLng | null; radiusM: number };
+export type Zone =
+  | { mode: "polygon"; points: LatLng[] }
+  | { mode: "circle"; center: LatLng | null; radiusM: number }
+  | { mode: "purok"; name: string };
+
+type HouseholdPoint = LatLng & { zone?: string | null };
 
 type Props = {
-  households: LatLng[];
+  households: HouseholdPoint[];
   reports: { lat: number; lng: number; priority: "Red" | "Orange" | "Green" }[];
   zone: Zone;
   onChange: (zone: Zone) => void;
@@ -18,6 +23,7 @@ export default function ZoneMap({ households, reports, zone, onChange }: Props) 
   const projector = useMemo(() => makeProjector([...households, ...reports.map((report) => ({ lat: report.lat, lng: report.lng }))], WIDTH, HEIGHT), [households, reports]);
 
   function handleClick(event: React.MouseEvent<SVGSVGElement>) {
+    if (zone.mode === "purok") return;
     const svg = svgRef.current;
     const matrix = svg?.getScreenCTM();
     if (!svg || !matrix) return;
@@ -32,13 +38,15 @@ export default function ZoneMap({ households, reports, zone, onChange }: Props) 
 
   const polygon = zone.mode === "polygon" ? zone.points.map((point) => projector.toXY(point)) : [];
   const center = zone.mode === "circle" && zone.center ? projector.toXY(zone.center) : null;
+  const purok = zone.mode === "purok" && zone.name.trim() ? zone.name.trim().toLowerCase() : null;
 
   return (
     <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="map-svg zone-map" onClick={handleClick} role="img" aria-label="Broadcast zone map">
       <rect width={WIDTH} height={HEIGHT} fill="transparent" />
       {households.map((household, index) => {
         const point = projector.toXY(household);
-        return <circle key={`house-${index}`} cx={point.x} cy={point.y} r={3} fill="#8a8a8a" opacity={0.5} />;
+        const inPurok = purok !== null && household.zone?.trim().toLowerCase() === purok;
+        return <circle key={`house-${index}`} cx={point.x} cy={point.y} r={inPurok ? 5 : 3} fill={inPurok ? "#A71C1F" : "#8a8a8a"} opacity={inPurok ? 1 : 0.5} />;
       })}
       {reports.map((report, index) => {
         const point = projector.toXY(report);
