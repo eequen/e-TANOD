@@ -211,7 +211,7 @@ td { border-top: 1px solid var(--line); padding: 13px 15px; font-size: 13px; ver
 .map-tools .field { width: auto; max-width: 230px; padding: 9px 12px; background: #fff; }
 .map-hint { padding: 7px 15px 0; }
 .radius { display: inline-flex; align-items: center; gap: 9px; margin: 0; border-radius: 999px; padding: 8px 13px; background: #fff; font-size: 12px; }
-.zone-map { cursor: crosshair; }
+.zone-map { cursor: crosshair; height: 560px; }
 .seg { display: flex; flex-wrap: wrap; gap: 7px; }
 .seg .tab { padding: 9px 15px; background: #f1f0ee; }
 .seg .tab.active { background: var(--red); }

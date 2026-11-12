@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import PageHeader from "@/components/PageHeader";
 import Pill, { type Tone } from "@/components/Pill";
-import ZoneMap, { type Zone } from "@/components/ZoneMap";
+import type { Zone } from "@/components/ZoneMap";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { AdminReport, Broadcast, Census, ZonePreview } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
+
+const ZoneMap = dynamic(() => import("@/components/ZoneMap"), { ssr: false });
 
 const KINDS = ["Evacuate", "Advisory", "All clear"] as const;
 const STATUS_FILTERS = ["", "Queued", "Sent", "Revoked"] as const;
