@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { TextInput } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
+import { useUnreadBulletins } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme";
 
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const { session } = useAuth();
   const [search, setSearch] = React.useState("");
   const firstName = session?.member?.firstName ?? "Resident";
+  const unreadBulletins = useUnreadBulletins();
   const visibleServices = SERVICES.filter((service) => service.label.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
@@ -38,7 +40,10 @@ export default function HomeScreen() {
       <StatusBar style="light" />
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
         <View><Txt size={13} color={colors.white}>Welcome,</Txt><Txt size={26} weight="bold" color={colors.white}>{firstName}</Txt></View>
-        <Pressable style={styles.bell} onPress={() => Alert.alert("Notifications", "No new notifications.")} accessibilityRole="button" accessibilityLabel="Notifications"><Bell size={18} color={colors.white} /></Pressable>
+        <Pressable style={styles.bell} onPress={() => navigation.navigate("BroadcastInbox")} accessibilityRole="button" accessibilityLabel={unreadBulletins > 0 ? `Notifications, ${unreadBulletins} unread bulletin${unreadBulletins === 1 ? "" : "s"}` : "Notifications"}>
+          <Bell size={18} color={colors.white} />
+          {unreadBulletins > 0 && <View style={styles.badge}><Txt size={9} weight="bold" color={colors.white}>{unreadBulletins > 9 ? "9+" : unreadBulletins}</Txt></View>}
+        </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.searchBar}><Search size={17} color={colors.muted} /><TextInput value={search} onChangeText={setSearch} placeholder="How can we help you?" placeholderTextColor={colors.muted} style={styles.searchInput} returnKeyType="search" /></View>
@@ -68,6 +73,7 @@ const styles = StyleSheet.create({
   header: { backgroundColor: colors.maroon, paddingBottom: 18, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   bell: { width: 38, height: 38, borderRadius: 20, backgroundColor: colors.maroonDark, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: colors.red, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: 17, paddingTop: 15, paddingBottom: 20, gap: 13 },
   searchBar: { minHeight: 45, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, color: colors.text, fontFamily: "Inter_400Regular", fontSize: 12, paddingVertical: 8 },

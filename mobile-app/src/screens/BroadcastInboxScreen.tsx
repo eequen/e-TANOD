@@ -8,13 +8,12 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
+import { BROADCAST_READ_KEY, bulletinVisibleToPurok } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
 import { broadcastsApi, BroadcastFeedItem, getErrorMessage } from "../services/api";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "BroadcastInbox">;
-
-const READ_KEY = "etanod.readBroadcasts";
 
 function kindTone(kind: string): { bg: string; fg: string } {
   if (kind === "Evacuate") return { bg: colors.red, fg: colors.white };
@@ -39,7 +38,7 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(READ_KEY)
+    AsyncStorage.getItem(BROADCAST_READ_KEY)
       .then((saved) => { if (active && saved) setReadIds(JSON.parse(saved) as number[]); })
       .catch(() => { /* treat everything as unread */ });
     broadcastsApi.list(50)
@@ -50,19 +49,14 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
   }, []);
 
   // Purok-targeted bulletins only appear inside the recipient's own purok.
-  // When this device cannot determine its purok, targeted bulletins stay hidden.
-  const visible = useMemo(() => items.filter((item) => {
-    if (!item.zoneName) return true;
-    if (!myPurok) return false;
-    return item.zoneName.trim().toLowerCase() === myPurok.toLowerCase();
-  }), [items, myPurok]);
+  const visible = useMemo(() => items.filter((item) => bulletinVisibleToPurok(item, myPurok)), [items, myPurok]);
 
   function toggle(id: number) {
     setExpandedId((current) => (current === id ? null : id));
     if (readIds.includes(id)) return;
     const next = [...readIds, id];
     setReadIds(next);
-    AsyncStorage.setItem(READ_KEY, JSON.stringify(next)).catch(() => { /* device-only preference */ });
+    AsyncStorage.setItem(BROADCAST_READ_KEY, JSON.stringify(next)).catch(() => { /* device-only preference */ });
   }
 
   const unread = visible.filter((item) => !readIds.includes(item.broadcastId)).length;
