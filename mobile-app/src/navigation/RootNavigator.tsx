@@ -7,6 +7,7 @@ import EmergencyPhonebookScreen from "../screens/EmergencyPhonebookScreen";
 import FamilyHeadcountScreen from "../screens/FamilyHeadcountScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
 import HomeScreen from "../screens/HomeScreen";
+import BroadcastInboxScreen from "../screens/BroadcastInboxScreen";
 import HouseholdInfoScreen from "../screens/HouseholdInfoScreen";
 import HelpSupportScreen from "../screens/HelpSupportScreen";
 import LoginScreen from "../screens/LoginScreen";
@@ -54,6 +55,7 @@ export default function RootNavigator() {
           <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
           <Stack.Screen name="HouseholdInfo" component={HouseholdInfoScreen} />
           <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+          <Stack.Screen name="BroadcastInbox" component={BroadcastInboxScreen} />
           <Stack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
           <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
           <Stack.Screen name="PreDisasterToolkit" component={PreDisasterToolkitScreen} />

@@ -224,7 +224,10 @@ export interface BroadcastFeedItem {
   kind: string;
   title: string;
   message: string;
+  /** Purok name when the bulletin targets a single purok; null means barangay-wide. */
+  zoneName?: string | null;
   createdAt: string;
+  sentAt?: string | null;
 }
 
 export const authApi = {

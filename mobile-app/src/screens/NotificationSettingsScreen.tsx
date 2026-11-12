@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -92,7 +92,9 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
           ))}
         </View>
 
-        <View style={styles.sectionTitle}><Megaphone size={18} color={colors.maroon} /><Txt size={15} weight="bold">Barangay bulletins</Txt></View>
+        <View style={styles.sectionTitle}><Megaphone size={18} color={colors.maroon} /><Txt size={15} weight="bold">Barangay bulletins</Txt>
+          <Pressable onPress={() => navigation.navigate("BroadcastInbox")} hitSlop={8} style={styles.viewAll}><Txt size={12} weight="bold" color={colors.maroon}>View all</Txt></Pressable>
+        </View>
         {error && <ErrorBanner message={error} />}
         {loading && <ActivityIndicator color={colors.maroon} />}
         {!loading && visible.map((item) => {
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: "row", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
   noteText: { flex: 1, lineHeight: 16 },
   sectionTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  viewAll: { marginLeft: "auto" },
   card: { borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   prefRow: { flexDirection: "row", alignItems: "center", gap: 11, padding: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },

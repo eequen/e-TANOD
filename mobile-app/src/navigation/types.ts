@@ -13,6 +13,7 @@ export type RootStackParamList = {
   PersonalInfo: undefined;
   HouseholdInfo: undefined;
   NotificationSettings: undefined;
+  BroadcastInbox: undefined;
   SecuritySettings: undefined;
   HelpSupport: undefined;
   ReportCasualty: undefined;
