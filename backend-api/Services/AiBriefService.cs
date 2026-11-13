@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using BackendApi.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace BackendApi.Services;
 
@@ -30,11 +31,16 @@ public sealed class AiBriefService
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AiBriefService> _logger;
 
-    public AiBriefService(IHttpClientFactory httpClientFactory, IConfiguration configuration)
+    public AiBriefService(
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration,
+        ILogger<AiBriefService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _configuration = configuration;
+        _logger = logger;
     }
 
     public string BaseUrl
@@ -57,16 +63,16 @@ public sealed class AiBriefService
         }
         catch (HttpRequestException exception)
         {
-            // Keep internal addresses (localhost/ports) out of the message the
-            // dashboard shows; the configured URL lives in AiService:BaseUrl.
+            _logger.LogError(exception, "The AI service request failed.");
             throw new AiBriefException(
-                "The AI service is not reachable. Start it first (./dev-ai.ps1), then try again.",
+                "The AI brief could not be generated. Please try again later.",
                 serviceUnavailable: true, exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
+            _logger.LogError(exception, "The AI service request timed out.");
             throw new AiBriefException(
-                "The AI service did not respond in time. Try again in a moment.",
+                "The AI brief could not be generated. Please try again later.",
                 serviceUnavailable: true, exception);
         }
 
@@ -74,9 +80,9 @@ public sealed class AiBriefService
         {
             if (!response.IsSuccessStatusCode)
             {
-                var detail = await response.Content.ReadAsStringAsync(cancellationToken);
+                _logger.LogWarning("The AI service returned status code {StatusCode}.", (int)response.StatusCode);
                 throw new AiBriefException(
-                    $"AI service returned HTTP {(int)response.StatusCode}. {Truncate(detail)}",
+                    "The AI brief could not be generated. Please try again later.",
                     serviceUnavailable: false);
             }
 
@@ -87,19 +93,17 @@ public sealed class AiBriefService
             }
             catch (System.Text.Json.JsonException exception)
             {
-                throw new AiBriefException("AI service returned an unreadable response.", serviceUnavailable: false, exception);
+                _logger.LogError(exception, "The AI service returned an unreadable response.");
+                throw new AiBriefException("The AI brief could not be generated. Please try again later.", serviceUnavailable: false, exception);
             }
 
             if (brief is null || string.IsNullOrWhiteSpace(brief.Brief))
-                throw new AiBriefException("AI service returned an empty brief.", serviceUnavailable: false);
+            {
+                _logger.LogWarning("The AI service returned an empty brief.");
+                throw new AiBriefException("The AI brief could not be generated. Please try again later.", serviceUnavailable: false);
+            }
 
             return brief;
         }
-    }
-
-    private static string Truncate(string value)
-    {
-        value = value.Trim();
-        return value.Length <= 160 ? value : value[..157] + "...";
     }
 }

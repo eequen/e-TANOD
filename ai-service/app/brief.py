@@ -13,6 +13,7 @@ Configuration (environment variables, never committed):
 """
 
 import json
+import logging
 import os
 import urllib.error
 import urllib.request
@@ -24,6 +25,7 @@ DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
 TIMEOUT_SECONDS = 60  # gpt-oss reasons before writing; allow for slow first words.
 MAX_NOTE_LENGTH = 300
+logger = logging.getLogger(__name__)
 
 
 class LlmUnavailable(Exception):
@@ -207,12 +209,9 @@ def generate_brief(context: SituationContext) -> BriefResponse:
             generated_at=generated_at,
             note=None,
         )
-    except LlmUnavailable as error:
-        note = (
-            "AI model not configured (LLM_API_KEY not set) - showing a data draft built from the same figures."
-            if "LLM_API_KEY" in str(error)
-            else f"AI model unavailable: {error} - showing a data draft built from the same figures."
-        )
+    except LlmUnavailable:
+        logger.exception("AI brief generation failed; returning a data draft.")
+        note = "The AI brief could not be generated; a data draft based on the same figures is shown."
         return BriefResponse(
             mode="fallback",
             model=None,
