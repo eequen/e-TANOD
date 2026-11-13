@@ -51,7 +51,7 @@ export default function LeafletClusterMap({ clusters, selectedId, onSelect, show
   const center: [number, number] = selected ? [selected.centerLatitude, selected.centerLongitude] : FALLBACK_CENTER;
 
   return (
-    <MapContainer center={center} zoom={15} scrollWheelZoom style={{ height: "100%", minHeight: 480, width: "100%" }}>
+    <MapContainer center={center} zoom={15} scrollWheelZoom style={{ height: "100%", width: "100%" }}>
       <TileLayer
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

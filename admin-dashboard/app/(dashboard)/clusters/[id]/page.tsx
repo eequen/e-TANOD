@@ -3,10 +3,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import ProtectedPhoto from "@/components/ProtectedPhoto";
-import { api, photoSrc } from "@/lib/api";import { clock, severityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { api, photoSrc } from "@/lib/api";
+import { clock, priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import type { ClusterDetail, Responder } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -23,6 +25,7 @@ export default function ClusterDetailPage() {
   const [newName, setNewName] = useState("");
   const [newContact, setNewContact] = useState("");
   const [showNewResponder, setShowNewResponder] = useState(false);
+  const [timelineOpen, setTimelineOpen] = useState(false);
 
   async function setStatus(status: "Verified" | "Resolved" | "Rejected") {
     if (status === "Rejected" && !window.confirm(`Reject all open reports in ${id}?`)) return;
@@ -76,11 +79,27 @@ export default function ClusterDetailPage() {
   const cluster = data?.cluster;
   const notFound = Boolean(error && error.includes("404"));
   const top = data?.topReporter;
-  const photos = (cluster?.reports ?? []).filter((report) => report.photoUrl).slice(0, 4);
   const oldest = cluster ? [...cluster.reports].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] : null;
   const assigned = (cluster?.reports ?? []).find((report) => report.responderName) ?? null;
+  const timeline: { title: string; sub?: string }[] = cluster ? [
+    { title: `Submitted · ${oldest ? clock(oldest.createdAt) : "—"}`, sub: `${cluster.reportCount} reports grouped` },
+    ...(assigned?.responderName ? [{ title: `Responder assigned · ${assigned.assignedAt ? clock(assigned.assignedAt) : "—"}`, sub: assigned.responderName }] : []),
+    { title: `${cluster.status === "Submitted" ? "Awaiting verification" : statusLabel(cluster.status)} · latest`, sub: cluster.pendingCount > 0 && cluster.status !== "Submitted" ? `${cluster.pendingCount} report(s) still pending` : undefined },
+  ] : [];
+  const shownTimeline = timelineOpen ? timeline : timeline.slice(0, 4);
 
-  return <><PageHeader title={`Incident cluster ${id}`} subtitle={cluster ? `Incident clusters · ${cluster.zone ?? cluster.address ?? "Unknown area"}` : "Incident clusters"} /><section className="shell">
+  return <><PageHeader
+    title={id}
+    subtitle={cluster ? `Incident clusters · ${cluster.zone ?? cluster.address ?? "Unknown area"}` : "Incident clusters"}
+    badge={cluster ? <Pill tone={statusTone(cluster.status)}>{cluster.status === "Submitted" ? "Pending review" : statusLabel(cluster.status)}</Pill> : null}
+    actions={cluster && (
+      <>
+        {cluster.status === "Submitted" && <button className="btn btn-yellow" disabled={busy} onClick={() => void setStatus("Verified")}>Verify</button>}
+        {cluster.status === "Verified" && <button className="btn btn-yellow" disabled={busy} onClick={() => void setStatus("Resolved")}>Mark resolved</button>}
+        {(cluster.status === "Submitted" || cluster.status === "Verified") && <button className="btn btn-outline-red" disabled={busy} onClick={() => void setStatus("Rejected")}>Reject</button>}
+      </>
+    )}
+  /><section className="shell">
     {loading && <p className="muted">Loading cluster…</p>}
     {error && !loading && (notFound ? (
       <div className="route-card">
@@ -91,41 +110,57 @@ export default function ClusterDetailPage() {
     ) : (
       <p className="error">{error} <Link href="/clusters">Back to clusters</Link></p>
     ))}
+    {actionError && <p className="error">{actionError}</p>}
     {cluster && <div className="detail-layout">
       <div className="detail-main">
-        <div className="card"><div className="card-top"><Pill tone={statusTone(cluster.status)}>{cluster.status === "Submitted" ? "Pending review" : statusLabel(cluster.status)}</Pill></div>
-          <div className="photo-row">{photos.length === 0 && <div className="photo empty">No photos attached to reports in this cluster.</div>}{photos.map((report) => <figure key={report.reportId} className="photo"><ProtectedPhoto src={photoSrc(report.photoUrl)} alt={`Report ${report.ticket}`} /><figcaption>{report.ticket} · {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}</figcaption></figure>)}</div>
+        <div className="col-head">
+          <span>{typeIcon(cluster.disasterType)} Reports ({cluster.reportCount})</span>
+          <small>{cluster.disasterType ?? "Other"} · within 50 m</small>
         </div>
-        <div className="card"><h3>{typeIcon(cluster.disasterType)} {cluster.disasterType ?? "Other"} · {cluster.reportCount} {cluster.reportCount === 1 ? "report" : "reports"} within 50 m</h3><div className="table-scroll"><table>
-          <thead><tr><th>Ticket</th><th>Reporter</th><th>Description</th><th>Status</th><th title="Manual damage assessment by the barangay">Severity</th><th>Time</th></tr></thead><tbody>{cluster.reports.map((report) => <tr key={report.reportId}><td><strong>{report.ticket}</strong></td><td>{report.reporterName}</td><td className="muted">{report.description ?? "—"}</td><td><Pill tone={statusTone(report.status)}>{statusLabel(report.status)}</Pill></td>
-            <td onClick={(event) => event.stopPropagation()}>
-              <select className="field severity-select" aria-label={`Severity for ${report.ticket}`} value={report.severity ?? ""} disabled={busy} onChange={(event) => void setSeverity(report.reportId, event.target.value || null)}>
-                <option value="">—</option><option value="Minor">Minor</option><option value="Moderate">Moderate</option><option value="Severe">Severe</option>
-              </select>
-            </td>
-            <td className="muted">{timeAgo(report.createdAt)}</td></tr>)}</tbody>
-        </table></div></div>
-      </div>
-      <div className="detail-side">
-        <div className="card map-mini"><small className="muted">Zone preview</small><LeafletClusterMap clusters={[cluster]} showReportDots /></div>
-        {top && <div className="card"><h3>Reporter · {top.name} <small className="muted">(top report {top.ticketId})</small></h3><div className="kpis"><div><strong>{top.total}</strong><span>Total</span></div><div><strong>{top.accepted}</strong><span>Accepted</span></div><div><strong>{top.rejected}</strong><span>Rejected</span></div></div><p className="muted small">Reference statistics only; review decisions remain with the official.</p></div>}
-        <div className="card"><h3>Status timeline</h3><ul className="timeline"><li><strong>Submitted · {oldest ? clock(oldest.createdAt) : "—"}</strong><small>{cluster.reportCount} reports grouped</small></li>{assigned?.responderName && <li><strong>Responder assigned · {assigned.assignedAt ? clock(assigned.assignedAt) : "—"}</strong><small>{assigned.responderName}</small></li>}<li><strong>{cluster.status === "Submitted" ? "Awaiting verification" : statusLabel(cluster.status)} · latest</strong>{cluster.pendingCount > 0 && cluster.status !== "Submitted" && <small>{cluster.pendingCount} report(s) still pending</small>}</li></ul></div>
+        <div className="card">
+          {cluster.reports.map((report) => (
+            <div key={report.reportId} className={`report-row${report.photoUrl ? "" : " no-photo"}`}>
+              {report.photoUrl && (
+                <figure className="photo">
+                  <ProtectedPhoto src={photoSrc(report.photoUrl)} alt={`Report ${report.ticket}`} />
+                  <figcaption>{report.ticket} · {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}</figcaption>
+                </figure>
+              )}
+              <div className="report-body">
+                <div className="report-line1"><strong className="ticket-chip">{report.ticket}</strong><span className="muted small">{timeAgo(report.createdAt)}</span></div>
+                <p className="report-desc">{report.description ?? "—"}</p>
+                <div className="report-meta">
+                  <Pill tone={statusTone(report.status)}>{statusLabel(report.status)}</Pill>
+                  <Pill tone={priorityTone(report.priority)}>{report.priority} priority</Pill>
+                  <span className="muted small">Reporter: {report.reporterName}</span>
+                  <span className="severity-field" title="Manual damage assessment by the barangay">
+                    <Pencil size={12} aria-hidden />
+                    <select className="field severity-select" aria-label={`Severity for ${report.ticket}`} value={report.severity ?? ""} disabled={busy} onChange={(event) => void setSeverity(report.reportId, event.target.value || null)}>
+                      <option value="">—</option><option value="Minor">Minor</option><option value="Moderate">Moderate</option><option value="Severe">Severe</option>
+                    </select>
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="col-head">Assign responder</div>
         <div className="card assign-form">
-          <h3>Assign responder</h3>
+          <div className="assign-row">
+            <select className="field" aria-label="Choose a responder" value={responderChoice} disabled={busy} onChange={(event) => setResponderChoice(event.target.value)}>
+              <option value="">Choose a responder…</option>
+              {(responders ?? []).map((responder) => <option key={responder.responderId} value={String(responder.responderId)}>{responder.name}{responder.contact ? ` · ${responder.contact}` : ""}</option>)}
+            </select>
+            <button className="btn btn-yellow" disabled={busy || !responderChoice} onClick={() => void assignResponder()}>{assigned?.responderName ? "Reassign" : "Assign"}</button>
+            {assigned?.responderName && <button className="btn btn-white" disabled={busy} onClick={() => void clearResponder()}>Clear</button>}
+            {!showNewResponder && <button type="button" className="link-btn" onClick={() => setShowNewResponder(true)}>+ New responder</button>}
+          </div>
           {assigned?.responderName ? (
-            <p><strong>{assigned.responderName}</strong>{assigned.assignedAt && <small className="muted"> · assigned {timeAgo(assigned.assignedAt)}</small>}</p>
+            <p className="muted small"><strong>{assigned.responderName}</strong>{assigned.assignedAt && ` · assigned ${timeAgo(assigned.assignedAt)}`}</p>
           ) : (
             <p className="muted small">No responder assigned yet. Open reports in this cluster are waiting for one.</p>
           )}
-          <select className="field" aria-label="Choose a responder" value={responderChoice} disabled={busy} onChange={(event) => setResponderChoice(event.target.value)}>
-            <option value="">Choose a responder…</option>
-            {(responders ?? []).map((responder) => <option key={responder.responderId} value={String(responder.responderId)}>{responder.name}{responder.contact ? ` · ${responder.contact}` : ""}</option>)}
-          </select>
-          <div className="actions">
-            <button className="btn btn-yellow" disabled={busy || !responderChoice} onClick={() => void assignResponder()}>{assigned?.responderName ? "Reassign" : "Assign"}</button>
-            {assigned?.responderName && <button className="btn btn-white" disabled={busy} onClick={() => void clearResponder()}>Clear</button>}
-          </div>
-          {showNewResponder ? (
+          {showNewResponder && (
             <>
               <input className="field" placeholder="Responder name" value={newName} maxLength={100} onChange={(event) => setNewName(event.target.value)} aria-label="New responder name" />
               <input className="field" placeholder="Contact number (optional)" value={newContact} maxLength={40} onChange={(event) => setNewContact(event.target.value)} aria-label="New responder contact" />
@@ -134,12 +169,32 @@ export default function ClusterDetailPage() {
                 <button className="btn btn-white" disabled={busy} onClick={() => setShowNewResponder(false)}>Cancel</button>
               </div>
             </>
-          ) : (
-            <button className="link-btn" onClick={() => setShowNewResponder(true)}>+ New responder</button>
           )}
         </div>
-        {actionError && <p className="error">{actionError}</p>}
-        <div className="actions">{cluster.status === "Submitted" && <button className="btn btn-yellow" disabled={busy} onClick={() => setStatus("Verified")}>Verify</button>}{cluster.status === "Verified" && <button className="btn btn-yellow" disabled={busy} onClick={() => setStatus("Resolved")}>Mark resolved</button>}{(cluster.status === "Submitted" || cluster.status === "Verified") && <button className="btn btn-white danger" disabled={busy} onClick={() => setStatus("Rejected")}>Reject</button>}</div>
+        <div className="col-head">Status timeline</div>
+        <div className="card timeline-card">
+          <ul className="timeline">
+            {shownTimeline.map((entry, index) => (
+              <li key={`${entry.title}-${index}`}><strong>{entry.title}</strong>{entry.sub && <small>{entry.sub}</small>}</li>
+            ))}
+          </ul>
+          {timeline.length > 4 && (
+            <button type="button" className="link-btn" onClick={() => setTimelineOpen((open) => !open)}>
+              {timelineOpen ? "Show less" : `Show ${timeline.length - 4} more`}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="detail-side">
+        <div className="col-head">Zone map</div>
+        <div className="card map-mini"><LeafletClusterMap clusters={[cluster]} showReportDots /></div>
+        {top && <>
+          <div className="col-head"><span>Reporter summary</span><small>{top.name} · top report {top.ticketId}</small></div>
+          <div className="card">
+            <div className="kpis"><div><strong>{top.total}</strong><span>Total</span></div><div><strong>{top.accepted}</strong><span>Accepted</span></div><div><strong>{top.rejected}</strong><span>Rejected</span></div></div>
+            <p className="muted small">Reference statistics only; review decisions remain with the official.</p>
+          </div>
+        </>}
       </div>
     </div>}
   </section></>;
