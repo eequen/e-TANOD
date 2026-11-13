@@ -1,21 +1,18 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useSession } from "@/components/AuthGate";
-import { api, clearSession, notifyDashboardSearch, storeDashboardSearch } from "@/lib/api";
+import { api, notifyDashboardSearch, storeDashboardSearch } from "@/lib/api";
 import type { AdminReport, Census, Cluster } from "@/lib/types";
 
 type SearchIndex = { reports: AdminReport[]; clusters: Cluster[]; households: Census["items"] };
 
-export default function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export default function PageHeader({ title, subtitle, badge, actions }: { title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const session = useSession();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const loading = useRef(false);
-  const initials = session.displayName.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase();
   const needle = query.trim().toLowerCase();
 
   // The three lists are fetched once, on first focus, to keep page loads light.
@@ -65,7 +62,7 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
 
   return (
     <header className="page-header">
-      <div className="page-title"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
+      <div className="page-title"><div className="title-row"><h1>{title}</h1>{badge}</div>{subtitle && <p>{subtitle}</p>}</div>
       <form className="search" onSubmit={(event) => { event.preventDefault(); searchReports(query); }}>
         <input
           value={query}
@@ -104,13 +101,7 @@ export default function PageHeader({ title, subtitle }: { title: string; subtitl
           </div>
         )}
       </form>
-      <div className="header-actions">
-        <button type="button" className="link-btn header-signout" onClick={() => { clearSession(); router.replace("/login"); }}>Sign out</button>
-        <div className="user-chip">
-          <span className="avatar">{initials || "?"}</span>
-          <div className="user-meta"><strong>{session.displayName}</strong><small>{session.position ?? "Barangay Official"}</small></div>
-        </div>
-      </div>
+      {actions && <div className="header-actions">{actions}</div>}
     </header>
   );
 }

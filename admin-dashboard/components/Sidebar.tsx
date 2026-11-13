@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Activity, ChevronsLeft, ChevronsRight, FileText, Map, Megaphone, Network, UsersRound } from "lucide-react";
 import Logo from "./Logo";
 import { BARANGAY } from "@/lib/config";
+import { useSession } from "./AuthGate";
+import { clearSession } from "@/lib/api";
 
 const NAV = [
   { href: "/map", label: "Live Map", icon: Map },
@@ -19,6 +21,8 @@ const COLLAPSED_KEY = "etanod.sidebar.collapsed";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const session = useSession();
   const [collapsed, setCollapsed] = useState(false);
 
   // Restore the saved preference after mount (localStorage is unavailable
@@ -51,7 +55,6 @@ export default function Sidebar() {
             {collapsed ? <ChevronsRight size={16} aria-hidden /> : <ChevronsLeft size={16} aria-hidden />}
           </button>
         </div>
-        {!collapsed && <p>Every-home Tracking and Alert Network for Disaster Casualty Reporting</p>}
       </div>
       <nav aria-label="Dashboard navigation">
         {NAV.map(({ href, label, icon: Icon }) => (
@@ -60,8 +63,16 @@ export default function Sidebar() {
           </Link>
         ))}
       </nav>
-      {!collapsed && <div className="sidebar-card"><Map size={26} aria-hidden /><strong>Prepared. Alert. Together.</strong></div>}
-      {!collapsed && <small className="sidebar-version">Brgy. {BARANGAY} · v1.0</small>}
+      <div className="sidebar-foot">
+        <div className="user-chip">
+          <span className="avatar">{session.displayName.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase() || "?"}</span>
+          {!collapsed && <div className="user-meta"><strong>{session.displayName}</strong><small>{session.position ?? "Barangay Official"}</small></div>}
+        </div>
+        <button type="button" className="sidebar-signout" onClick={() => { clearSession(); router.replace("/login"); }}>
+          <span className="signout-long">Sign out</span><span className="signout-short">Out</span>
+        </button>
+        {!collapsed && <small className="sidebar-version">Brgy. {BARANGAY} · v1.0</small>}
+      </div>
     </aside>
   );
 }
