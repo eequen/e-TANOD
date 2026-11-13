@@ -23,6 +23,11 @@ type MemberState = { rows?: MemberRow[]; error?: string };
 
 type Scope = "all" | "residents" | "seniors" | "pwd";
 
+/** Real street or landmark text; a muted placeholder while the address is still the generated "Household N, ..." line. */
+function streetOrLandmark(address: string | null | undefined) {
+  return address && !/^Household \d+,/.test(address) ? address : <span className="muted">Add street or landmark</span>;
+}
+
 function CensusBody() {
   const params = useSearchParams();
   const router = useRouter();
@@ -111,14 +116,12 @@ function CensusBody() {
 
   return <section className="shell">
     {error && <p className="error">{error}</p>}
-    <div className="stat-row">
-      <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
-      <button type="button" className={`stat stat-filter ${scope === "residents" ? "active" : ""}`} title="Open the full resident directory — tap again to show households" aria-label={`${data?.residents ?? "…"} residents. Opens the resident directory`} onClick={() => setScope((current) => (current === "residents" ? "all" : "residents"))}>{data?.residents ?? "…"} Residents · directory</button>
-      <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens — tap again to show all" onClick={() => setScope((current) => (current === "seniors" ? "all" : "seniors"))}>{data?.seniors ?? "…"} Seniors</button>
-      <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members — tap again to show all" onClick={() => setScope((current) => (current === "pwd" ? "all" : "pwd"))}>{data?.pwd ?? "…"} PWD</button>
-    </div>
-    <div className="toolbar toolbar-split">
+    <div className="toolbar">
       <div className="toolbar-chips">
+        <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
+        <button type="button" className={`stat stat-filter ${scope === "residents" ? "active" : ""}`} title="Open the full resident directory — tap again to show households" aria-label={`${data?.residents ?? "…"} residents. Opens the resident directory`} onClick={() => setScope((current) => (current === "residents" ? "all" : "residents"))}>{data?.residents ?? "…"} Residents</button>
+        <button type="button" className={`stat stat-filter ${scope === "seniors" ? "active" : ""}`} title="Households with senior citizens — tap again to show all" onClick={() => setScope((current) => (current === "seniors" ? "all" : "seniors"))}>{data?.seniors ?? "…"} Seniors</button>
+        <button type="button" className={`stat stat-filter ${scope === "pwd" ? "active" : ""}`} title="Households with PWD members — tap again to show all" onClick={() => setScope((current) => (current === "pwd" ? "all" : "pwd"))}>{data?.pwd ?? "…"} PWD</button>
         <select className="field toolbar-select" value={zone} onChange={(event) => setZone(event.target.value)} aria-label="Filter by purok">
           <option value="all">All puroks</option>
           {zones.map((value) => <option key={value} value={value}>{value}</option>)}
@@ -130,7 +133,7 @@ function CensusBody() {
       <>
       <p className="notice" role="note">Resident directory contains personal and sensitive information. Access and use it only for authorized barangay work; avoid sharing or exporting identifiable details.</p>
       <div className="table-card"><div className="table-scroll"><table><thead><tr>
-        <th>Resident</th><th>Age</th><th>Sex</th><th>Relationship</th><th>Household</th><th>Address</th><th>Purok</th>
+        <th>Resident</th><th>Age</th><th>Sex</th><th>Relationship</th><th>Household</th><th>Street / landmark</th><th>Purok</th>
       </tr></thead><tbody>
         {!residents.rows && !residents.error && <tr><td colSpan={7} className="muted center pad">Loading residents…</td></tr>}
         {residents.error && <tr><td colSpan={7}><p className="error">{residents.error}</p></td></tr>}
@@ -142,7 +145,7 @@ function CensusBody() {
             <td>{member.sex ?? "—"}</td>
             <td>{member.relationshipToHead ?? "Member"}</td>
             <td><strong>{member.householdId}</strong> {household?.headName ?? "—"}</td>
-            <td className="muted">{household?.address ?? "—"}</td>
+            <td>{household ? streetOrLandmark(household.address) : "—"}</td>
             <td>{household?.zone ?? "—"}</td>
           </tr>;
         })}
@@ -150,11 +153,11 @@ function CensusBody() {
       </tbody></table></div></div>
       </>
     ) : (
-      <div className="table-card"><div className="table-scroll"><table><thead><tr><th>ID</th><th>Household head</th><th>Address</th><th>Purok</th><th>Residents</th><th>Seniors</th><th>PWD</th><th /></tr></thead><tbody>
+      <div className="table-card"><div className="table-scroll"><table><thead><tr><th>ID</th><th>Household head</th><th>Street / landmark</th><th>Purok</th><th>Residents</th><th>Seniors</th><th>PWD</th><th /></tr></thead><tbody>
         {items.map((household) => <Fragment key={household.householdId}>
           <tr className="row-link" onClick={() => void toggleMembers(household.householdId)} title="Show household members">
-            <td><strong>{household.householdId}</strong></td><td>{household.headName ?? "—"}</td><td className="muted">{household.address}</td><td>{household.zone ?? "—"}</td><td>{household.residents}</td><td>{household.seniors}</td><td>{household.pwd}</td>
-            <td className="muted row-caret">{openId === household.householdId ? "▾" : "▸"}</td>
+            <td>{household.householdId}</td><td><strong>{household.headName ?? "—"}</strong></td><td>{streetOrLandmark(household.address)}</td><td>{household.zone ?? "—"}</td><td>{household.residents}</td><td>{household.seniors}</td><td>{household.pwd}</td>
+            <td className="row-caret"><button type="button" className="expand-btn" aria-expanded={openId === household.householdId} aria-label={`${openId === household.householdId ? "Hide" : "Show"} members of household ${household.householdId}`} onClick={(event) => { event.stopPropagation(); void toggleMembers(household.householdId); }}>{openId === household.householdId ? "▾" : "▸"}</button></td>
           </tr>
           {openId === household.householdId && <tr className="row-detail"><td colSpan={8}>
             {!memberStates[household.householdId] && <span className="muted">Loading members…</span>}
@@ -176,5 +179,5 @@ function CensusBody() {
 }
 
 export default function CensusPage() {
-  return <><PageHeader title="Census" subtitle="Registered households and residents used to match reports" /><Suspense fallback={<section className="shell"><p className="muted">Loading census…</p></section>}><CensusBody /></Suspense></>;
+  return <><PageHeader title="Census" subtitle="Households and residents used to match reports" /><Suspense fallback={<section className="shell"><p className="muted">Loading census…</p></section>}><CensusBody /></Suspense></>;
 }
