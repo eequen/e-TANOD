@@ -73,9 +73,9 @@ export default function ZoneMap({ households, reports, zone, onChange }: Props) 
           <CircleMarker
             key={`house-${index}`}
             center={[household.lat, household.lng]}
-            radius={inPurok ? 5 : 3}
+            radius={inPurok ? 6 : 4}
             interactive={false}
-            pathOptions={{ color: "#ffffff", weight: 1, fillColor: inPurok ? MAROON : "#8a8a8a", fillOpacity: inPurok ? 1 : 0.5 }}
+            pathOptions={{ color: "#ffffff", weight: 1.5, fillColor: inPurok ? MAROON : "#555555", fillOpacity: 1 }}
           />
         );
       })}

@@ -135,7 +135,7 @@ textarea.field { resize: vertical; }
 .user-meta small { color: var(--muted); }
 .shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; border-radius: 14px; padding: 14px; background: var(--shell); }
 .shell > * { min-height: 0; }
-.shell > .card, .shell > .toolbar, .shell > .stat-row, .shell > .broadcast-tabs { margin-bottom: 0; }
+.shell > .card, .shell > .toolbar, .shell > .stat-row { margin-bottom: 0; }
 .shell > .toolbar, .shell > .stat-row, .shell > .error, .shell > .notice, .shell > .route-card, .shell > .col-head, .shell > p { flex: none; }
 .shell > .table-card, .shell > .detail-layout, .shell > .map-layout, .shell > .broadcast-layout, .shell > .export-layout { flex: 1 1 auto; }
 .card, .panel, .map-card, .table-card { border-radius: 12px; background: var(--card); }
@@ -171,7 +171,6 @@ textarea.field { resize: vertical; }
 .stat-filter.active { color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
 .map-layout { display: grid; grid-template-columns: minmax(0,1fr) 330px; grid-template-rows: minmax(0,1fr); align-items: stretch; gap: 18px; min-height: 0; }
 .map-card { position: relative; min-height: 480px; overflow: hidden; background: #e9ede6; }
-.map-card.tall { min-height: 600px; }
 .leaflet-container { height: 100%; min-height: 480px; width: 100%; z-index: 0; border-radius: 12px; font: inherit; }
 .map-mini .leaflet-container { flex: 1; min-height: 0; }
 .disaster-pin { background: none; border: 0; }
@@ -254,18 +253,18 @@ td:last-child { white-space: nowrap; }
 .severity-select { width: auto; min-width: 104px; padding: 7px 9px; border-color: var(--critical); font-size: 12px; }
 .actions .btn { margin-top: 0; }
 .actions .btn-white.danger { grid-column: 1/-1; }
-.broadcast-layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(300px,1fr); align-items: start; gap: 18px; }
-.broadcast-tabs { margin-bottom: 14px; }
-.map-tools { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 15px 15px 0; }
-.map-tools .field { width: auto; max-width: 230px; padding: 9px 12px; background: var(--surface); }
-.map-hint { padding: 7px 15px 0; }
+.broadcast-layout { display: grid; grid-template-columns: minmax(0,1fr) 340px; grid-template-rows: minmax(0,1fr); align-items: stretch; gap: 18px; min-height: 0; }
+.broadcast-side { display: flex; min-height: 0; flex-direction: column; }
+.broadcast-side > .card { flex: none; }
+.broadcast-side > .card:last-child { margin-bottom: 0; }
+.recent-card { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
+.recent-card .recent { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.map-hint { margin: 0; }
 .radius { display: inline-flex; align-items: center; gap: 9px; margin: 0; border-radius: 999px; padding: 7px 12px; background: var(--surface); font-size: 12px; }
-.zone-map { cursor: crosshair; height: 560px; }
+.zone-map { cursor: crosshair; height: 100%; }
 .seg { display: flex; flex-wrap: wrap; gap: 7px; }
 .seg .tab { padding: 8px 14px; background: var(--surface-3); }
 .seg .tab.active { background: var(--red); }
-.zone-info { display: flex; align-items: center; gap: 10px; background: var(--yellow-tint); }
-.zone-info .dot { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--critical); }
 .recent { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .recent li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
 .export-layout { display: grid; grid-template-columns: 340px minmax(0,1fr); align-items: start; gap: 18px; }
@@ -290,6 +289,10 @@ td:last-child { white-space: nowrap; }
 @media (max-width: 1200px) {
   .map-layout, .broadcast-layout, .detail-layout, .export-layout { grid-template-columns: 1fr; }
   .map-layout { grid-template-rows: minmax(0,1.4fr) minmax(0,1fr); }
+  /* Stacked broadcast: let the whole layout scroll inside the viewport instead of clipping the compose card. */
+  .broadcast-layout { display: flex; max-height: 100%; flex-direction: column; overflow-y: auto; }
+  .broadcast-layout .map-card { flex: none; min-height: 360px; }
+  .broadcast-layout .broadcast-side { flex: none; overflow: visible; }
   .page-header { grid-template-areas: "title actions" "search search"; grid-template-columns: minmax(0,1fr) auto; }
 }
 @media (max-width: 900px) {

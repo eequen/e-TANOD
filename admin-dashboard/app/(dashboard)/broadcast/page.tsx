@@ -104,25 +104,27 @@ export default function BroadcastPage() {
     : "Publish, revoke, or delete broadcast records";
 
   return <>
-    <PageHeader title="Target broadcast" subtitle={subtitle} />
-    <section className="shell">
+    <PageHeader title="Target broadcast" subtitle={subtitle} actions={
       <div className="seg broadcast-tabs">
         <button className={`tab ${view === "compose" ? "active" : ""}`} onClick={() => setView("compose")}>Compose</button>
         <button className={`tab ${view === "history" ? "active" : ""}`} onClick={() => setView("history")}>History &amp; status</button>
       </div>
-      {view === "compose" ? <div className="broadcast-layout">
-        <div className="map-card tall">
-          <div className="map-tools">
-            <button className={`tab ${zone.mode === "polygon" ? "active" : ""}`} onClick={() => setZone(emptyZone("polygon"))}>Draw zone</button>
-            <button className={`tab ${zone.mode === "circle" ? "active" : ""}`} onClick={() => setZone(emptyZone("circle"))}>Radius</button>
-            <button className={`tab ${zone.mode === "purok" ? "active" : ""}`} onClick={() => setZone(emptyZone("purok"))}>Purok</button>
-            {zone.mode === "circle" && <label className="radius">{zone.radiusM} m<input type="range" min={50} max={1000} step={10} value={zone.radiusM} onChange={(event) => setZone({ ...zone, radiusM: Number(event.target.value) })} /></label>}
-            {zone.mode === "polygon" && zone.points.length > 0 && <><button className="tab" onClick={() => setZone({ ...zone, points: zone.points.slice(0, -1) })}>Undo point</button><button className="tab" onClick={() => setZone(emptyZone("polygon"))}>Clear</button></>}
-            {zone.mode === "purok" && <select className="field" aria-label="Select a purok" value={zone.name} onChange={(event) => setZone({ mode: "purok", name: event.target.value })}><option value="">Select a purok…</option>{puroks.map((purok) => <option key={purok} value={purok}>{purok}</option>)}</select>}
-          </div>
-          <p className="map-hint muted small">{zone.mode === "polygon" ? "Click to add polygon corners (3 or more)." : zone.mode === "circle" ? "Click to place the center." : "Households in the chosen purok are highlighted."} Grey dots are households; colored dots are open reports.</p>
-          <ZoneMap households={households} reports={openReports} zone={zone} onChange={setZone} />
+    } />
+    <section className="shell">
+      {view === "compose" ? <>
+        <div className="toolbar">
+          <button className={`tab ${zone.mode === "polygon" ? "active" : ""}`} onClick={() => setZone(emptyZone("polygon"))}>Draw zone</button>
+          <button className={`tab ${zone.mode === "circle" ? "active" : ""}`} onClick={() => setZone(emptyZone("circle"))}>Radius</button>
+          <button className={`tab ${zone.mode === "purok" ? "active" : ""}`} onClick={() => setZone(emptyZone("purok"))}>Purok</button>
+          {zone.mode === "circle" && <label className="radius">{zone.radiusM} m<input type="range" min={50} max={1000} step={10} value={zone.radiusM} onChange={(event) => setZone({ ...zone, radiusM: Number(event.target.value) })} /></label>}
+          {zone.mode === "polygon" && zone.points.length > 0 && <><button className="tab" onClick={() => setZone({ ...zone, points: zone.points.slice(0, -1) })}>Undo point</button><button className="tab" onClick={() => setZone(emptyZone("polygon"))}>Clear</button></>}
+          {zone.mode === "purok" && <select className="field toolbar-select" aria-label="Select a purok" value={zone.name} onChange={(event) => setZone({ mode: "purok", name: event.target.value })}><option value="">Select a purok…</option>{puroks.map((purok) => <option key={purok} value={purok}>{purok}</option>)}</select>}
+          <p className="map-hint muted small">{zone.mode === "polygon" ? "Click to add polygon corners (3 or more)." : zone.mode === "circle" ? "Click to place the center." : "Households in the chosen purok are highlighted."} Opens fitted to the barangay bounds. Dark dots are households; colored dots are open reports.</p>
         </div>
+        <div className="broadcast-layout">
+          <div className="map-card">
+            <ZoneMap households={households} reports={openReports} zone={zone} onChange={setZone} />
+          </div>
         <div className="broadcast-side">
           <div className="card"><h3>Compose alert</h3>
             <label>Template (optional)</label>
@@ -133,6 +135,7 @@ export default function BroadcastPage() {
             <div className="seg">{KINDS.map((value) => <button key={value} className={`tab ${kind === value ? "active" : ""}`} onClick={() => setKind(value)}>{value}</button>)}</div>
             <label>Title</label><input className="field" value={title} maxLength={150} onChange={(event) => setTitle(event.target.value)} placeholder="Evacuation advisory" />
             <label>Message</label><textarea className="field" rows={4} value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Enter the verified advisory text." />
+            <p className="notice">{preview ? `${zone.mode === "purok" ? `Purok · ${zone.name}` : `Zone · ~${preview.areaKm2.toFixed(2)} km²`} · ${preview.households} households · ${preview.residents} residents` : "No zone selected. Click the map to place the center."}</p>
             <label>Send</label>
             <div className="seg">
               <button className={`tab ${mode === "now" ? "active" : ""}`} onClick={() => setMode("now")}>Send now</button>
@@ -143,10 +146,10 @@ export default function BroadcastPage() {
             {error && <p className="error">{error}</p>}{info && <p className="notice">{info}</p>}
             <button className="btn btn-yellow" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
           </div>
-          <div className="card zone-info">{preview ? <><span className="dot" /><div><strong>{zone.mode === "purok" ? `Purok · ${zone.name}` : `Zone · ~${preview.areaKm2.toFixed(2)} km²`} · {preview.households} households</strong><br />{preview.residents} residents</div></> : <span className="muted">No zone selected yet.</span>}</div>
-          <div className="card"><h3>Recent broadcasts</h3><ul className="recent">{(recent.data ?? []).map((item) => <li key={item.broadcastId}><span>{item.title}<small className="muted"> · {item.kind} · {item.residents} residents · {timeAgo(item.createdAt)}</small></span><Pill tone={statusTone(item.status)}>{item.status}</Pill></li>)}{recent.data?.length === 0 && <li className="muted">No records yet.</li>}</ul></div>
+          <div className="card recent-card"><h3>Recent broadcasts</h3><ul className="recent">{(recent.data ?? []).map((item) => <li key={item.broadcastId}><span>{item.title}<small className="muted"> · {item.kind} · {item.residents} residents · {timeAgo(item.createdAt)}</small></span><Pill tone={statusTone(item.status)}>{item.status}</Pill></li>)}{recent.data?.length === 0 && <li className="muted">No records yet.</li>}</ul></div>
         </div>
-      </div> : <BroadcastHistory onChanged={() => void recent.reload()} />}
+      </div>
+      </> : <BroadcastHistory onChanged={() => void recent.reload()} />}
     </section>
   </>;
 }
