@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { longDate, priorityTone, statusLabel, typeIcon } from "@/lib/format";
-import type { Cluster, Summary } from "@/lib/types";
+import { longDate, priorityTone, statusLabel, statusTone, typeIcon } from "@/lib/format";
+import type { Cluster, ReportStatus, Summary } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 const LeafletClusterMap = dynamic(() => import("@/components/LeafletClusterMap"), { ssr: false });
+
+const STATUS_RANK: Record<ReportStatus, number> = { Submitted: 0, Verified: 1, Resolved: 2, Rejected: 3 };
 
 type LegendKey = "red" | "orange" | "green" | "pending";
 
@@ -26,7 +28,10 @@ export default function LiveMapPage() {
   const summary = useApi<Summary>("/api/admin/summary", 60000);
   const [picked, setPicked] = useState<string | null>(null);
   const [legend, setLegend] = useState<LegendKey | null>(null);
-  const list = clusters.data ?? [];
+  // Spec: needs-action clusters first; pending before verified, newest first inside each status.
+  const list = [...(clusters.data ?? [])].sort((a, b) =>
+    STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.latestReportedAt.localeCompare(a.latestReportedAt)
+  );
   // The legend doubles as a filter: tap a pill to show only matching clusters.
   const visible = list.filter((cluster) =>
     legend === null || (legend === "pending" ? cluster.status === "Submitted" : priorityTone(cluster.priority) === legend)
@@ -39,9 +44,8 @@ export default function LiveMapPage() {
     <PageHeader title="Live incident map" subtitle={dateLine} />
     <section className="shell">
       <div className="stat-row">
-        <Link className="stat stat-link" href="/broadcast" title="Open broadcast advisories">{dateLine}</Link>
-        <Link className="stat stat-link" href="/reports" title="Open reports and tickets">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</Link>
-        <Link className="stat stat-link" href="/clusters" title="Open incident clusters">{totals ? `${totals.activeClusters} Active clusters` : "Loading clusters…"}</Link>
+        <Link className="stat stat-link stat-strong" href="/reports" title="Open reports and tickets">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</Link>
+        <Link className="stat stat-link" href="/clusters" title="Open incident clusters">{totals ? `${totals.activeClusters} active clusters` : "Loading clusters…"}</Link>
       </div>
       {(clusters.error || summary.error) && <p className="error">{clusters.error || summary.error}</p>}
       <div className="map-layout">
@@ -63,13 +67,13 @@ export default function LiveMapPage() {
           </div>
         </div>
         <aside className="panel">
-          <h3>Active clusters</h3>
+          <h3>Active clusters · needs action first</h3>
           <div className="cluster-list">
             {visible.length === 0 && !clusters.loading && <p className="muted">{legend ? "No clusters match this filter." : "No active clusters."}</p>}
             {visible.map((cluster) => <button key={cluster.clusterId} className={`cluster-card ${cluster.clusterId === selectedId ? "selected" : ""}`} onClick={() => setPicked(cluster.clusterId)}>
               <Pill tone={priorityTone(cluster.priority)}>{cluster.clusterId}</Pill>
-              <span className="cluster-status">{statusLabel(cluster.status)}</span>
               <strong>{typeIcon(cluster.disasterType)} {cluster.disasterType ?? "Other"}</strong>
+              <Pill tone={statusTone(cluster.status)}>{statusLabel(cluster.status)}</Pill>
               <small>{cluster.zone ?? "—"} · {cluster.reportCount} {cluster.reportCount === 1 ? "report" : "reports"}</small>
             </button>)}
           </div>
