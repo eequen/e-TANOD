@@ -105,6 +105,15 @@ public class ReportsController : ControllerBase
             return BadRequest("Latitude must be between -90 and 90 and longitude between -180 and 180.");
         }
 
+        // A report pinned outside the barangay is useless to responders:
+        // refuse the request outright instead of storing it.
+        if (!_boundary.Contains((double)request.Latitude, (double)request.Longitude))
+        {
+            return BadRequest(
+                "This location is outside Barangay Tabangao Ambulong, so the report was not accepted. " +
+                "If the incident is at your registered household, choose \"My household\" instead.");
+        }
+
         if (!string.IsNullOrWhiteSpace(request.PriorityTag) &&
             !new[] { "Red", "Orange", "Green" }.Contains(request.PriorityTag, StringComparer.OrdinalIgnoreCase))
         {
@@ -141,7 +150,7 @@ public class ReportsController : ControllerBase
             Longitude = request.Longitude,
             PhotoUrl = request.PhotoUrl,
             CreatedAt = DateTime.UtcNow,
-            Status = _boundary.Contains((double)request.Latitude, (double)request.Longitude) ? "Submitted" : "Rejected",
+            Status = "Submitted",
         };
 
         _dbContext.CasualtyReports.Add(report);

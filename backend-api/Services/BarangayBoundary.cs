@@ -7,7 +7,7 @@ namespace BackendApi.Services;
 /// Barangay boundary polygon loaded from configuration ("Barangay:Boundary",
 /// pairs of [latitude, longitude] taken from
 /// database/geodata/tabangao_ambulong_boundary.kml). Reports whose incident
-/// coordinates fall outside this polygon are auto-rejected on submission.
+/// coordinates fall outside this polygon are refused on submission (HTTP 400).
 /// </summary>
 public sealed class BarangayBoundary
 {
@@ -33,11 +33,15 @@ public sealed class BarangayBoundary
     }
 
     /// <summary>
-    /// False when the configuration is missing or malformed; the check then
-    /// fails open so reports are never silently dropped.
+    /// False when the configuration is missing or malformed.
     /// </summary>
     public bool IsConfigured => _points.Count >= 3;
 
+    /// <summary>
+    /// True when the point lies inside the barangay. Fails open (always true)
+    /// when the configuration is missing or malformed, so reports are never
+    /// silently dropped.
+    /// </summary>
     public bool Contains(double lat, double lng) =>
-        IsConfigured && GeoMath.PolygonContains(_points, lat, lng);
+        !IsConfigured || GeoMath.PolygonContains(_points, lat, lng);
 }
