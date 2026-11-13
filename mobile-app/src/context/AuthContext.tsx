@@ -25,8 +25,8 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     const restore = async () => {
       try {
         await AsyncStorage.removeItem(SESSION_KEY);
-      } catch (cause) {
-        console.error("[auth] could not remove the legacy session", cause);
+      } catch {
+        console.warn("[auth] legacy session cleanup unavailable");
       }
 
       try {
@@ -41,12 +41,12 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
         }
         setResidentToken(restored.token);
         setSession(restored);
-      } catch (cause) {
-        console.error("[auth] could not restore secure session", cause);
+      } catch {
+        console.warn("[auth] secure session restore unavailable");
         try {
           await SecureStore.deleteItemAsync(SESSION_KEY);
-        } catch (cleanupCause) {
-          console.error("[auth] could not clear the invalid secure session", cleanupCause);
+        } catch {
+          console.warn("[auth] invalid session cleanup unavailable");
         }
       } finally {
         if (active) setLoading(false);
@@ -58,8 +58,8 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       setResidentToken(null);
       setSession(null);
       if (Platform.OS !== "web") {
-        SecureStore.deleteItemAsync(SESSION_KEY).catch((cause) => {
-          console.error("[auth] could not clear the expired secure session", cause);
+        SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {
+          console.warn("[auth] expired session cleanup unavailable");
         });
       }
     });

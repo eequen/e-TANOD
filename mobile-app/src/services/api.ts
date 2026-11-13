@@ -308,23 +308,42 @@ export const uploadsApi = {
   },
 };
 
+const GENERIC_ERROR = "Something went wrong. Please try again.";
+const TECHNICAL_DETAIL = /(?:\b(?:exception|stack trace|traceback|sql|select|insert|update|delete)\b|\b(?:system|microsoft)\.[a-z0-9.]+|[a-z]:\\|https?:\/\/|localhost| at [\w.]+\()/i;
+
+function safeErrorText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text || text.length > 400 || /<\/?[a-z][^>]*>/i.test(text) || TECHNICAL_DETAIL.test(text)) return null;
+  return text;
+}
+
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      // Keep the attempted host out of on-screen copy — it would expose
-      // localhost/LAN addresses. The console keeps the detail for debugging.
-      console.warn("[api] server unreachable", error.config?.baseURL, error.message);
+      // Avoid exposing the attempted host in messages or console output.
+      console.warn("[api] server unreachable");
       return "Can't reach the server. Check that the backend is running and this device is on the same network.";
     }
 
+    if (error.response.status === 429) return "Too many requests. Please wait a moment and try again.";
+    if (error.response.status >= 500) return "A service is temporarily unavailable. Please try again later.";
+
     const data: unknown = error.response.data;
-    if (typeof data === "string" && data.trim()) return data;
-    if (data && typeof data === "object") {
-      const body = data as { detail?: string; title?: string; errors?: Record<string, string[]> };
-      const firstValidation = body.errors ? Object.values(body.errors)[0]?.[0] : undefined;
-      return firstValidation ?? body.detail ?? body.title ?? `Request failed (${error.response.status}).`;
+    const contentType = String(error.response.headers["content-type"] ?? "").toLowerCase();
+    if (typeof data === "string" && contentType.startsWith("text/plain")) {
+      return safeErrorText(data) ?? GENERIC_ERROR;
     }
-    return `Request failed (${error.response.status}).`;
+    if (data && typeof data === "object" &&
+      (contentType.includes("application/json") || contentType.includes("+json"))) {
+      const body = data as { detail?: unknown; title?: unknown; errors?: Record<string, unknown> };
+      const firstEntry = body.errors ? Object.values(body.errors)[0] : undefined;
+      const firstValidation = Array.isArray(firstEntry) ? firstEntry[0] : firstEntry;
+      return safeErrorText(body.detail) ?? safeErrorText(body.title) ??
+        safeErrorText(firstValidation) ?? GENERIC_ERROR;
+    }
+    return GENERIC_ERROR;
   }
-  return error instanceof Error ? error.message : "Something went wrong.";
+  if (error instanceof Error) console.warn("[api] unexpected request error", error.name);
+  return GENERIC_ERROR;
 }
