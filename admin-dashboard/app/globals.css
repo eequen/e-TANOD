@@ -13,7 +13,7 @@
   --orange: #f28c1b;
   --green: #2e9b57;
   --critical: #d62828;
-  /* Semantic surfaces so dark mode can restyle the shell in one place. */
+  /* Semantic surfaces shared by every component (light-only theme). */
   --surface: #fff;
   --surface-2: #faf9f7;
   --surface-3: #f1f0ee;
@@ -362,46 +362,6 @@ td:last-child { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; }
 }
 
-/* --- Dark mode: restyle the shared variables in one place ------------
-   Brand red/yellow stay as-is (sidebar, pills); only neutral surfaces flip. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #141518;
-    --shell: #1c1e22;
-    --card: #232529;
-    --field: #2b2d33;
-    --ink: #e8e9eb;
-    --muted: #9ba0a6;
-    --line: #34363b;
-    --blue: #60a5fa;
-    --critical: #ef4444;
-    --surface: #232529;
-    --surface-2: #2a2c31;
-    --surface-3: #303339;
-    --field-border: #4a4d54;
-    --hover-row: rgba(255,255,255,.05);
-    --alert-row: rgba(214,40,40,.16);
-    --yellow-tint: rgba(245,197,24,.10);
-    --red-tint: rgba(167,28,31,.45);
-  }
-  .error { background: rgba(214,40,40,.15); color: #ff9a97; }
-  .notice { background: rgba(245,197,24,.14); color: #f2d877; }
-  .review, .search-all, .link-btn.danger { color: #ff8585; }
-  .nav-item.active, .stat-filter.active { color: #ff8585; }
-  .stat-filter.active { box-shadow: inset 0 0 0 2px #ff8585; }
-  .not-found strong { color: #ff8585; }
-  /* White documents, the login panel and light map areas keep dark ink. */
-  .doc, .login {
-    color-scheme: light;
-    --ink: #232323; --muted: #6b6b6b; --line: #ecebe8;
-    --field: #f9f8f6; --surface: #fff; --surface-2: #faf9f7; --surface-3: #f1f0ee;
-    --field-border: #cfcfcf; --hover-row: #fbf7f2; --red-tint: #fbeaea;
-    --yellow-tint: #fff8e6; --alert-row: #fdf2f1;
-  }
-  .map-card, .map-mini, .zone-map-card {
-    --ink: #232323; --muted: #6b6b6b;
-    --surface: #fff; --surface-2: #f4f4f2; --surface-3: #efeeec;
-    --red-tint: #fbeaea; --yellow-tint: #fff8e6;
-  }
-}
+/* Dark mode is intentionally NOT supported: the redesign mockups are light,
+   so the dashboard always renders the light palette (matches "dati").
+   Native controls stay light too via `color-scheme: light` in :root. */
