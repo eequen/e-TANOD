@@ -43,14 +43,14 @@ export default function LiveMapPage() {
   return <>
     <PageHeader title="Live incident map" subtitle={dateLine} />
     <section className="shell">
-      <div className="stat-row">
-        <Link className="stat stat-link stat-strong" href="/reports" title="Open reports and tickets">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</Link>
-        <Link className="stat stat-link" href="/clusters" title="Open incident clusters">{totals ? `${totals.activeClusters} active clusters` : "Loading clusters…"}</Link>
-      </div>
       {(clusters.error || summary.error) && <p className="error">{clusters.error || summary.error}</p>}
       <div className="map-layout">
         <div className="map-card">
           {clusters.loading ? <p className="muted pad">Loading map…</p> : <LeafletClusterMap clusters={visible} selectedId={selectedId} onSelect={setPicked} />}
+          <div className="stat-row map-stats">
+            <Link className="stat stat-link stat-strong" href="/reports" title="Open reports and tickets">{totals ? `${totals.verified} Verified · ${totals.pending} Pending` : "Loading status…"}</Link>
+            <Link className="stat stat-link" href="/clusters" title="Open incident clusters">{totals ? `${totals.activeClusters} active clusters` : "Loading clusters…"}</Link>
+          </div>
           <div className={`legend${legend ? " filtered" : ""}`}>
             {LEGEND.map(({ key, label, tone }) => (
               <button

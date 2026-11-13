@@ -36,6 +36,15 @@ function PanToSelected({ clusters, selectedId }: { clusters: Cluster[]; selected
   return null;
 }
 
+/** Keep the map's top-left corner free for the stat-chip overlay. */
+function ZoomPosition() {
+  const map = useMap();
+  useEffect(() => {
+    map.zoomControl?.setPosition("bottomright");
+  }, [map]);
+  return null;
+}
+
 export default function LeafletClusterMap({ clusters, selectedId, onSelect, showReportDots = true }: Props) {
   const icons = useMemo(() => {
     const cache = new Map<number, L.DivIcon>();
@@ -57,6 +66,7 @@ export default function LeafletClusterMap({ clusters, selectedId, onSelect, show
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
       <PanToSelected clusters={clusters} selectedId={selectedId} />
+      <ZoomPosition />
       {clusters.map((cluster) => (
         <Circle
           key={cluster.clusterId}
