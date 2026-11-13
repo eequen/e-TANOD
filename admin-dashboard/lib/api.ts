@@ -66,16 +66,44 @@ export class ApiError extends Error {
 	}
 }
 
+const GENERIC_ERROR = "Something went wrong. Please try again.";
+const TECHNICAL_DETAIL = /(?:\b(?:exception|stack trace|traceback|sql|select|insert|update|delete)\b|\b(?:system|microsoft)\.[a-z0-9.]+|[a-z]:\\|https?:\/\/|localhost| at [\w.]+\()/i;
+
+function safeErrorText(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const text = value.trim();
+	if (!text || text.length > 400 || /<\/?[a-z][^>]*>/i.test(text) || TECHNICAL_DETAIL.test(text)) return null;
+	return text;
+}
+
+export function getSafeErrorMessage(cause: unknown): string {
+	return cause instanceof ApiError ? cause.message : GENERIC_ERROR;
+}
+
 async function readError(response: Response): Promise<string> {
+	if (response.status === 429) return "Too many requests. Please wait a moment and try again.";
+	if (response.status >= 500) return "A service is temporarily unavailable. Please try again later.";
+
 	const text = await response.text();
-	try {
-		const parsed = JSON.parse(text);
-		if (typeof parsed === "string") return parsed;
-		if (parsed?.detail || parsed?.title) return parsed.detail || parsed.title;
-	} catch {
-		return text || `Request failed (${response.status})`;
+	const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+	if (contentType.includes("application/json") || contentType.includes("+json")) {
+		try {
+			const parsed: unknown = JSON.parse(text);
+			if (typeof parsed === "string") return safeErrorText(parsed) ?? GENERIC_ERROR;
+			if (parsed && typeof parsed === "object") {
+				const body = parsed as { detail?: unknown; title?: unknown; errors?: Record<string, unknown> };
+				const firstValidation = body.errors ? Object.values(body.errors)[0] : undefined;
+				const validationMessage = Array.isArray(firstValidation) ? firstValidation[0] : firstValidation;
+				return safeErrorText(body.detail) ?? safeErrorText(body.title) ??
+					safeErrorText(validationMessage) ?? GENERIC_ERROR;
+			}
+		} catch {
+			return GENERIC_ERROR;
+		}
 	}
-	return text || `Request failed (${response.status})`;
+
+	if (contentType.startsWith("text/plain")) return safeErrorText(text) ?? GENERIC_ERROR;
+	return GENERIC_ERROR;
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -87,9 +115,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 	let response: Response;
 	try {
 		response = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
-	} catch (cause) {
-		// Keep the failing URL in the developer console only — never on screen.
-		console.error(`[api] request failed: ${API_URL}${path}`, cause);
+	} catch {
+		console.error("[api] request failed");
 		throw new ApiError("Cannot reach the reporting server. Check the connection and try again.", 0);
 	}
 
@@ -97,8 +124,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 		clearSession();
 		if (typeof window !== "undefined") window.location.href = "/login";
 	}
-	if (!response.ok) throw new ApiError(await readError(response), response.status);
-	return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+	if (!response.ok) {
+		console.warn("[api] request failed");
+		throw new ApiError(await readError(response), response.status);
+	}
+	if (response.status === 204) return undefined as T;
+	try {
+		return (await response.json()) as T;
+	} catch {
+		console.error("[api] response could not be read");
+		throw new ApiError(GENERIC_ERROR, response.status);
+	}
 }
 
 export function photoSrc(photoUrl: string | null): string | null {

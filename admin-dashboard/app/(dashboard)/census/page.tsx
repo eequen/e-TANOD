@@ -1,9 +1,10 @@
 "use client";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { api, consumeDashboardSearch } from "@/lib/api";
+import { api, consumeDashboardSearch, getSafeErrorMessage } from "@/lib/api";
 import type { Census } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -63,7 +64,7 @@ function CensusBody() {
     residentsRequested.current = true;
     api<MemberRow[]>("/api/members")
       .then((rows) => setResidents({ rows }))
-      .catch((cause) => setResidents({ error: cause instanceof Error ? cause.message : "Could not load residents." }));
+      .catch((cause) => setResidents({ error: getSafeErrorMessage(cause) }));
   }, [scope]);
 
   const needle = query.trim().toLowerCase();
@@ -108,14 +109,14 @@ function CensusBody() {
       const rows = await api<MemberRow[]>(`/api/members?householdId=${householdId}`);
       setMemberStates((current) => ({ ...current, [householdId]: { rows } }));
     } catch (cause) {
-      setMemberStates((current) => ({ ...current, [householdId]: { error: cause instanceof Error ? cause.message : "Could not load members." } }));
+      setMemberStates((current) => ({ ...current, [householdId]: { error: getSafeErrorMessage(cause) } }));
     } finally {
       loadingMembers.current.delete(householdId);
     }
   }
 
   return <section className="shell">
-    {error && <p className="error">{error}</p>}
+    {error && <ErrorBanner message={error} />}
     <div className="toolbar">
       <div className="toolbar-chips">
         <button type="button" className={`stat stat-filter ${scope === "all" ? "active" : ""}`} title="Show all households" onClick={() => setScope("all")}>{data?.households ?? "…"} Households</button>
@@ -136,7 +137,7 @@ function CensusBody() {
         <th>Resident</th><th>Age</th><th>Sex</th><th>Relationship</th><th>Household</th><th>Street / landmark</th><th>Purok</th>
       </tr></thead><tbody>
         {!residents.rows && !residents.error && <tr><td colSpan={7} className="muted center pad">Loading residents…</td></tr>}
-        {residents.error && <tr><td colSpan={7}><p className="error">{residents.error}</p></td></tr>}
+        {residents.error && <tr><td colSpan={7}><ErrorBanner message={residents.error} /></td></tr>}
         {residentRows.map((member) => {
           const household = householdById.get(member.householdId);
           return <tr key={member.memberId}>
@@ -161,7 +162,7 @@ function CensusBody() {
           </tr>
           {openId === household.householdId && <tr className="row-detail"><td colSpan={8}>
             {!memberStates[household.householdId] && <span className="muted">Loading members…</span>}
-            {memberStates[household.householdId]?.error && <span className="error">{memberStates[household.householdId].error}</span>}
+            {memberStates[household.householdId]?.error && <ErrorBanner message={memberStates[household.householdId].error ?? "Something went wrong. Please try again."} />}
             {memberStates[household.householdId]?.rows && (memberStates[household.householdId].rows!.length === 0
               ? <span className="muted">No member records for this household.</span>
               : <ul className="member-list">{memberStates[household.householdId].rows!.map((member) => <li key={member.memberId}>

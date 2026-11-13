@@ -31,8 +31,8 @@ export default function ProtectedPhoto({ src, alt }: { src: string | null; alt: 
         createdUrl = URL.createObjectURL(blob);
         setObjectUrl(createdUrl);
       })
-      .catch((cause: unknown) => {
-        console.error("[photo] could not load protected report image", cause);
+      .catch(() => {
+        console.error("[photo] image unavailable");
         if (active) setFailed(true);
       });
 

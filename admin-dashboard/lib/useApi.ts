@@ -1,19 +1,22 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 
 export function useApi<T>(path: string | null, pollMs?: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    if (!path) { setLoading(false); setData(null); return; }
+    if (!path) { setLoading(false); setData(null); setError(null); setErrorStatus(null); return; }
     try {
       setData(await api<T>(path));
       setError(null);
+      setErrorStatus(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Something went wrong.");
+      setError(cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.");
+      setErrorStatus(cause instanceof ApiError ? cause.status : null);
     } finally {
       setLoading(false);
     }
@@ -27,5 +30,5 @@ export function useApi<T>(path: string | null, pollMs?: number) {
     return () => clearInterval(timer);
   }, [load, pollMs]);
 
-  return { data, error, loading, reload: load };
+  return { data, error, errorStatus, loading, reload: load };
 }

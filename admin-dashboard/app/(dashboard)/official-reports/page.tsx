@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import { useSession } from "@/components/AuthGate";
-import { generateSituationReport } from "@/lib/api";
+import { generateSituationReport, getSafeErrorMessage } from "@/lib/api";
 import { BARANGAY, PROVINCE } from "@/lib/config";
 import { isoDay, longDate } from "@/lib/format";
 import type { OfficialReport, SituationBrief } from "@/lib/types";
@@ -44,7 +45,7 @@ export default function OfficialReportsPage() {
     try {
       setBrief(await generateSituationReport({ disaster, from, to }));
     } catch (cause) {
-      setBriefError(cause instanceof Error ? cause.message : "Could not generate the AI brief.");
+      setBriefError(getSafeErrorMessage(cause));
     } finally {
       setBriefLoading(false);
     }
@@ -57,10 +58,9 @@ export default function OfficialReportsPage() {
       <select className="field" value={disaster} onChange={(event) => setDisaster(event.target.value)} aria-label="Disaster type">{["All", "Typhoon", "Flood", "Fire", "Landslide"].map((value) => <option key={value} value={value}>{value === "All" ? "All disasters" : value}</option>)}</select>
       <div className="date-row"><input className="field" type="date" value={from} max={to} aria-label="From date" onChange={(event) => setFrom(event.target.value)} /><input className="field" type="date" value={to} min={from} aria-label="To date" onChange={(event) => setTo(event.target.value)} /></div>
       <div className="checks"><label><input type="checkbox" checked={sections.summary} onChange={() => toggle("summary")} /> Summary</label><label><input type="checkbox" checked={sections.brief} onChange={() => toggle("brief")} /> AI situation brief</label><label><input type="checkbox" checked={sections.clusters} onChange={() => toggle("clusters")} /> Verified clusters</label><label><input type="checkbox" checked={sections.signatories} onChange={() => toggle("signatories")} /> Signatories</label></div>
-      {!valid && <p className="error">Choose a valid date range.</p>}{error && <p className="error">{error}</p>}
-      {briefError && <p className="error">{briefError}</p>}
+      {!valid && <ErrorBanner message="Choose a valid date range." />}{error && <ErrorBanner message={error} />}
+      {briefError && <ErrorBanner message={briefError} />}
       {brief && !briefError && <p className="doc-note">{brief.mode === "ai" ? `Brief written by ${brief.model ?? "the AI model"}.` : brief.note ?? "Data draft shown."}</p>}
-      <p className="notice">Generating a brief may send aggregate counts, incident types, statuses, and zone names to the configured AI provider. Free-text descriptions and resident identifiers are excluded; you will be asked to confirm before sending.</p>
       <button className="btn btn-maroon" disabled={!valid || briefLoading} onClick={makeBrief}>{briefLoading ? "Generating…" : brief ? "Regenerate AI brief" : "Generate AI brief"}</button>
       <button className="btn btn-yellow" disabled={!data || loading} onClick={generate}>Print / Save as PDF</button>
       <p className="muted small">{history.length > 0 ? `Export history: ${history[0].label}` : "Export history: none in this browser yet."}</p>

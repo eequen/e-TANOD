@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import ErrorBanner from "@/components/ErrorBanner";
 import Logo from "@/components/Logo";
-import { api, getSession, saveSession, type AdminSession } from "@/lib/api";
+import { api, getSafeErrorMessage, getSession, saveSession, type AdminSession } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function LoginPage() {
       saveSession(session);
       router.replace("/map");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to sign in.");
+      setError(getSafeErrorMessage(cause));
     } finally { setBusy(false); }
   }
 
@@ -45,7 +46,7 @@ export default function LoginPage() {
         <div className="row-between"><label htmlFor="admin-password">Password</label><button type="button" className="link-btn danger" onClick={() => setShowReset((value) => !value)}>Forgot password?</button></div>
         <input id="admin-password" className="field" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
         {showReset && <p className="notice">Password resets are handled by the system administrator. Contact the Barangay Hall.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <ErrorBanner message={error} />}
         <button className="btn btn-yellow" disabled={busy}>{busy ? "Signing in…" : "Log in"}</button>
         <p className="muted small">Residents should sign in through the e-TANOD mobile app.</p>
       </form></section>

@@ -1,10 +1,11 @@
 "use client";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import { priorityTone, severityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
-import { api, consumeDashboardSearch } from "@/lib/api";
+import { api, consumeDashboardSearch, getSafeErrorMessage } from "@/lib/api";
 import type { AdminReport, ReportStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -49,7 +50,7 @@ function ReportsTable() {
     try {
       await api(`/api/admin/reports/${report.reportId}/status`, { method: "PATCH", body: JSON.stringify({ status: "Verified" }) });
       await reload();
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "Update failed."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusyId(null); }
   }
 
@@ -97,8 +98,8 @@ function ReportsTable() {
     <div className="toolbar">
       {TABS.map((item) => <button key={item.key} className={`tab ${tab === item.key ? "active" : ""}`} onClick={() => replaceParams({ status: item.key === "All" ? null : item.key, page: null })}>{item.label} {counts[item.key] ?? 0}</button>)}
     </div>
-    {error && <p className="error">{error}</p>}
-    {actionError && <p className="error">{actionError}</p>}
+    {error && <ErrorBanner message={error} />}
+    {actionError && <ErrorBanner message={actionError} />}
     <div className="table-card"><div className="table-scroll"><table>
       <thead><tr><th>Ticket</th><th>Cluster</th><th>Type</th>{showPriority && <th>Priority</th>}<th title="Manual damage assessment by the barangay">Severity</th><th>Reporter</th><th>Purok</th><th>Time</th><th>Status</th><th>Quick action</th></tr></thead>
       <tbody>

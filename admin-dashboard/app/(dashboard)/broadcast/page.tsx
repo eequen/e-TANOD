@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill, { type Tone } from "@/components/Pill";
 import type { Zone } from "@/components/ZoneMap";
-import { api } from "@/lib/api";
+import { api, getSafeErrorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { AdminReport, Broadcast, Census, ZonePreview } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -64,7 +65,7 @@ export default function BroadcastPage() {
     if (!body) { setPreview(null); return; }
     const timer = setTimeout(async () => {
       try { setPreview(await api<ZonePreview>("/api/admin/broadcasts/preview", { method: "POST", body: bodyKey })); setError(null); }
-      catch (cause) { setPreview(null); setError(cause instanceof Error ? cause.message : "Could not measure the zone."); }
+      catch (cause) { setPreview(null); setError(getSafeErrorMessage(cause)); }
     }, 300);
     return () => clearTimeout(timer);
     // `bodyKey` is the serialized zone state used as the effect key.
@@ -95,7 +96,7 @@ export default function BroadcastPage() {
       setTitle(""); setMessage(""); setScheduleAt(""); setMode("now");
       setZone(emptyZone(zone.mode, zone.mode === "circle" ? zone.radiusM : 150));
       await recent.reload();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not record the alert."); }
+    } catch (cause) { setError(getSafeErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -143,7 +144,7 @@ export default function BroadcastPage() {
               <button className={`tab ${mode === "draft" ? "active" : ""}`} onClick={() => setMode("draft")}>Save draft</button>
             </div>
             {mode === "schedule" && <><label>Date &amp; time</label><input type="datetime-local" className="field" value={scheduleAt} min={nowLocal} onChange={(event) => setScheduleAt(event.target.value)} /></>}
-            {error && <p className="error">{error}</p>}{info && <p className="notice">{info}</p>}
+            {error && <ErrorBanner message={error} />}{info && <p className="notice">{info}</p>}
             <button className="btn btn-yellow" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
           </div>
           <div className="card recent-card"><h3>Recent broadcasts</h3><ul className="recent">{(recent.data ?? []).map((item) => <li key={item.broadcastId}><span>{item.title}<small className="muted"> · {item.kind} · {item.residents} residents · {timeAgo(item.createdAt)}</small></span><Pill tone={statusTone(item.status)}>{item.status}</Pill></li>)}{recent.data?.length === 0 && <li className="muted">No records yet.</li>}</ul></div>
@@ -184,14 +185,14 @@ function BroadcastHistory({ onChanged }: { onChanged: () => void }) {
       else await api(`/api/admin/broadcasts/${item.broadcastId}/${action}`, { method: "POST" });
       await history.reload();
       onChanged();
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "The action failed."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusyId(null); }
   }
 
   const rows = history.data ?? [];
 
   return <>
-    {(actionError || history.error) && <p className="error">{actionError ?? history.error}</p>}
+    {(actionError || history.error) && <ErrorBanner message={actionError ?? history.error ?? "Something went wrong. Please try again."} />}
     <div className="toolbar">
       <div className="seg">
         {STATUS_FILTERS.map((value) => <button key={value} className={`tab ${status === value ? "active" : ""}`} onClick={() => setStatus(value)}>{value || "All"}</button>)}

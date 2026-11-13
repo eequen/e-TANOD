@@ -26,8 +26,8 @@ export default function PageHeader({ title, subtitle, badge, actions }: { title:
         api<Census>("/api/admin/census"),
       ]);
       setIndex({ reports, clusters, households: census.items });
-    } catch (cause) {
-      console.error("[search] could not build the search index", cause);
+    } catch {
+      console.error("[search] suggestions are unavailable");
       loading.current = false;
     }
   }

@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { api } from "@/lib/api";
+import { api, getSafeErrorMessage } from "@/lib/api";
 import { priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import type { Cluster } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -29,7 +30,7 @@ export default function ClustersPage() {
     try {
       await api(`/api/admin/clusters/${cluster.clusterId}/status`, { method: "PATCH", body: JSON.stringify({ status: "Verified" }) });
       await reload();
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "Update failed."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusyId(null); }
   }
 
@@ -63,8 +64,8 @@ export default function ClustersPage() {
         <option value="reports">Sort: most reports</option>
       </select>
     </div>
-    {error && <p className="error">{error}</p>}
-    {actionError && <p className="error">{actionError}</p>}
+    {error && <ErrorBanner message={error} />}
+    {actionError && <ErrorBanner message={actionError} />}
     <div className="table-card"><div className="table-scroll"><table>
       <thead><tr><th>Cluster</th><th>Type</th>{showPriority && <th>Priority</th>}<th>Purok</th><th>Reports</th><th>Latest</th><th>Status</th><th>Quick action</th></tr></thead>
       <tbody>

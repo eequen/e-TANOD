@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import { longDate, priorityTone, statusLabel, statusTone, typeIcon } from "@/lib/format";
@@ -43,7 +44,7 @@ export default function LiveMapPage() {
   return <>
     <PageHeader title="Live incident map" subtitle={dateLine} />
     <section className="shell">
-      {(clusters.error || summary.error) && <p className="error">{clusters.error || summary.error}</p>}
+      {(clusters.error || summary.error) && <ErrorBanner message={clusters.error || summary.error || "Something went wrong. Please try again."} />}
       <div className="map-layout">
         <div className="map-card">
           {clusters.loading ? <p className="muted pad">Loading map…</p> : <LeafletClusterMap clusters={visible} selectedId={selectedId} onSelect={setPicked} />}
