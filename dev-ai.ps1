@@ -11,12 +11,14 @@
 #   3. Stop with Ctrl+C.
 #
 # OPTIONAL - for AI-written briefs instead of the automatic data draft:
-#   Set a free-tier key BEFORE starting (see ai-service/README.md):
+#   Put LLM_API_KEY=... in a .env file next to this script (gitignored,
+#   loaded automatically on every run), or set it for this session only:
 #     $env:LLM_API_KEY = "your-free-key"
 #     $env:LLM_BASE_URL = "https://api.groq.com/openai/v1"    # default
 #     $env:LLM_MODEL    = "openai/gpt-oss-120b"               # default
-#   Without a key the service still works and returns a data draft
-#   built from the same figures, so the demo never fails.
+#   See ai-service/README.md. Without a key the service still works
+#   and returns a data draft built from the same figures, so the demo
+#   never fails.
 # ============================================================
 $ErrorActionPreference = "Stop"
 
@@ -24,6 +26,23 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $aiDir = Join-Path $root "ai-service"
 $venv = Join-Path $aiDir ".venv"
 $venvPython = Join-Path $venv "Scripts\python.exe"
+
+# Load repo-root .env (gitignored) so secrets like LLM_API_KEY survive
+# between sessions. Explicit session env vars still win over the file.
+$envFile = Join-Path $root ".env"
+if (Test-Path $envFile) {
+  foreach ($line in Get-Content $envFile) {
+    $trimmed = $line.Trim()
+    if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith("#")) { continue }
+    $separator = $trimmed.IndexOf("=")
+    if ($separator -lt 1) { continue }
+    $name = $trimmed.Substring(0, $separator).Trim()
+    $value = $trimmed.Substring($separator + 1).Trim().Trim('"').Trim("'")
+    if (-not [string]::IsNullOrWhiteSpace($name) -and -not [Environment]::GetEnvironmentVariable($name)) {
+      Set-Item -Path "Env:$name" -Value $value
+    }
+  }
+}
 
 Write-Host ""
 Write-Host "=== e-TANOD AI service ===" -ForegroundColor Green

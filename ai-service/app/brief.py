@@ -22,7 +22,7 @@ from .schemas import BriefResponse, SituationContext
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = 60  # gpt-oss reasons before writing; allow for slow first words.
 MAX_NOTE_LENGTH = 300
 
 
@@ -76,7 +76,10 @@ def call_llm(context: SituationContext) -> str:
             },
         ],
         "temperature": 0.2,
-        "max_tokens": 700,
+        # gpt-oss spends completion tokens on hidden reasoning before the
+        # visible text; 700 truncated briefs to a heading, so budget for
+        # the reasoning as well as the <=220-word brief.
+        "max_tokens": 4000,
     }
     request = urllib.request.Request(
         base_url + "/chat/completions",

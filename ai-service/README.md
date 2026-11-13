@@ -43,7 +43,8 @@ $env:LLM_MODEL    = "openai/gpt-oss-120b"              # default
 ./dev-ai.ps1
 ```
 
-- `LLM_API_KEY` — bearer key. **Never commit it**; set it per machine/session.
+- `LLM_API_KEY` — bearer key. **Never commit it**; put it in the repo-root
+  `.env` (gitignored, auto-loaded by `dev-ai.ps1`) or set it for the session only.
 - `LLM_BASE_URL` — OpenAI-compatible base URL (must expose `/chat/completions`).
 - `LLM_MODEL` — model id on that endpoint.
 
