@@ -270,12 +270,15 @@ td:last-child { white-space: nowrap; }
 .seg .tab.active { background: var(--red); }
 .recent { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .recent li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
-.export-layout { display: grid; grid-template-columns: 340px minmax(0,1fr); align-items: start; gap: 18px; }
+.export-layout { display: grid; grid-template-columns: 290px minmax(0,1fr); grid-template-rows: minmax(0,1fr); align-items: stretch; gap: 18px; min-height: 0; }
+.export-side { display: flex; min-height: 0; flex-direction: column; overflow-y: auto; }
+.settings-card { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; margin-bottom: 0; }
+.settings-card > p, .settings-card .btn { margin: 0; }
 .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .date-row .field { min-width: 0; padding: 11px 8px; font-size: 12px; }
 .checks { display: grid; gap: 8px; }
 .checks label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; }
-.doc-wrap { display: flex; justify-content: center; }
+.doc-wrap { display: flex; min-height: 0; justify-content: center; overflow-y: auto; }
 .doc { display: flex; width: 100%; max-width: 780px; min-height: 820px; flex-direction: column; gap: 22px; padding: 42px 46px; background: #fff; }
 .doc header { display: grid; gap: 4px; text-align: center; }
 .doc header h2 { font-size: 22px; }
@@ -292,6 +295,7 @@ td:last-child { white-space: nowrap; }
 @media (max-width: 1200px) {
   .map-layout, .broadcast-layout, .detail-layout, .export-layout { grid-template-columns: 1fr; }
   .map-layout { grid-template-rows: minmax(0,1.4fr) minmax(0,1fr); }
+  .export-layout { grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
   /* Stacked broadcast: let the whole layout scroll inside the viewport instead of clipping the compose card. */
   .broadcast-layout { display: flex; max-height: 100%; flex-direction: column; overflow-y: auto; }
   .broadcast-layout .map-card { flex: none; min-height: 360px; }
