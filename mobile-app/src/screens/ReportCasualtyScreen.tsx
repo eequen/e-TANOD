@@ -208,7 +208,10 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
           ) : liveFix ? (
             <View style={[styles.locNote, styles.locNoteReady]}>
               <CircleCheck size={15} color={colors.green} />
-              <Txt size={11} color={colors.green} style={styles.locNoteText}>Live location ready — the report will be pinned where you are standing.</Txt>
+              <View style={styles.locNoteBody}>
+                <Txt size={11} color={colors.green} style={styles.locNoteLead}>Live location ready — the report will be pinned where you are standing.</Txt>
+                <Txt size={10} color={colors.muted} style={styles.locAddr}>Barangay Tabangao Ambulong, Batangas City</Txt>
+              </View>
             </View>
           ) : locError ? (
             <View style={[styles.locNote, styles.locNoteError]}>
@@ -267,6 +270,9 @@ const styles = StyleSheet.create({
   locCardHint: { textAlign: "center", lineHeight: 14 },
   locNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
   locNoteText: { flex: 1, lineHeight: 16 },
+  locNoteBody: { flex: 1, gap: 3 },
+  locNoteLead: { lineHeight: 16 },
+  locAddr: { lineHeight: 15 },
   locNoteReady: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.green },
   locNoteError: { borderWidth: 1, borderColor: colors.red },
   retry: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.red },
