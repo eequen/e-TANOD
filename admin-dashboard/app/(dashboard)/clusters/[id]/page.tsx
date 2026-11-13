@@ -2,22 +2,25 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Expand, Pencil, X } from "lucide-react";
+import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import ProtectedPhoto from "@/components/ProtectedPhoto";
-import { api, photoSrc } from "@/lib/api";
+import { api, getSafeErrorMessage, photoSrc } from "@/lib/api";
 import { clock, priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
 import type { ClusterDetail, Responder } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
 const LeafletClusterMap = dynamic(() => import("@/components/LeafletClusterMap"), { ssr: false });
 
+type LightboxState = { kind: "photo"; src: string; alt: string } | { kind: "map" };
+
 export default function ClusterDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data, error, loading, reload } = useApi<ClusterDetail>(`/api/admin/clusters/${id}`);
+  const { data, error, errorStatus, loading, reload } = useApi<ClusterDetail>(`/api/admin/clusters/${id}`);
   const { data: responders, reload: reloadResponders } = useApi<Responder[]>("/api/admin/responders");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -25,7 +28,16 @@ export default function ClusterDetailPage() {
   const [newName, setNewName] = useState("");
   const [newContact, setNewContact] = useState("");
   const [showNewResponder, setShowNewResponder] = useState(false);
-  const [timelineOpen, setTimelineOpen] = useState(false);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [lightbox]);
 
   async function setStatus(status: "Verified" | "Resolved" | "Rejected") {
     if (status === "Rejected" && !window.confirm(`Reject all open reports in ${id}?`)) return;
@@ -33,7 +45,7 @@ export default function ClusterDetailPage() {
     try {
       await api(`/api/admin/clusters/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
       if (status === "Rejected") router.push("/clusters"); else await reload();
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "Update failed."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -42,7 +54,7 @@ export default function ClusterDetailPage() {
     try {
       await api(path, { method: "PATCH", body: JSON.stringify(body) });
       await reload();
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "Update failed."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -72,12 +84,12 @@ export default function ClusterDetailPage() {
       setNewName(""); setNewContact(""); setShowNewResponder(false);
       await reloadResponders();
       setResponderChoice(String(created.responderId));
-    } catch (cause) { setActionError(cause instanceof Error ? cause.message : "Could not add the responder."); }
+    } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
   const cluster = data?.cluster;
-  const notFound = Boolean(error && error.includes("404"));
+  const notFound = errorStatus === 404;
   const top = data?.topReporter;
   const oldest = cluster ? [...cluster.reports].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] : null;
   const assigned = (cluster?.reports ?? []).find((report) => report.responderName) ?? null;
@@ -86,8 +98,6 @@ export default function ClusterDetailPage() {
     ...(assigned?.responderName ? [{ title: `Responder assigned · ${assigned.assignedAt ? clock(assigned.assignedAt) : "—"}`, sub: assigned.responderName }] : []),
     { title: `${cluster.status === "Submitted" ? "Awaiting verification" : statusLabel(cluster.status)} · latest`, sub: cluster.pendingCount > 0 && cluster.status !== "Submitted" ? `${cluster.pendingCount} report(s) still pending` : undefined },
   ] : [];
-  const shownTimeline = timelineOpen ? timeline : timeline.slice(0, 4);
-
   return <><PageHeader
     title={id}
     subtitle={cluster ? `Incident clusters · ${cluster.zone ?? cluster.address ?? "Unknown area"}` : "Incident clusters"}
@@ -95,8 +105,6 @@ export default function ClusterDetailPage() {
     actions={cluster && (
       <>
         {cluster.status === "Submitted" && <button className="btn btn-yellow" disabled={busy} onClick={() => void setStatus("Verified")}>Verify</button>}
-        {cluster.status === "Verified" && <button className="btn btn-yellow" disabled={busy} onClick={() => void setStatus("Resolved")}>Mark resolved</button>}
-        {(cluster.status === "Submitted" || cluster.status === "Verified") && <button className="btn btn-outline-red" disabled={busy} onClick={() => void setStatus("Rejected")}>Reject</button>}
       </>
     )}
   /><section className="shell">
@@ -108,9 +116,9 @@ export default function ClusterDetailPage() {
         <Link className="link-btn" href="/clusters">← Back to incident clusters</Link>
       </div>
     ) : (
-      <p className="error">{error} <Link href="/clusters">Back to clusters</Link></p>
+      <ErrorBanner message={error ?? "Something went wrong. Please try again."}><Link href="/clusters">Back to clusters</Link></ErrorBanner>
     ))}
-    {actionError && <p className="error">{actionError}</p>}
+    {actionError && <ErrorBanner message={actionError} />}
     {cluster && <div className="detail-layout">
       <div className="detail-main">
         <div className="col-head">
@@ -123,6 +131,15 @@ export default function ClusterDetailPage() {
               {report.photoUrl && (
                 <figure className="photo">
                   <ProtectedPhoto src={photoSrc(report.photoUrl)} alt={`Report ${report.ticket}`} />
+                  {photoSrc(report.photoUrl) && <button
+                    type="button"
+                    className="map-expand"
+                    aria-label={`View photo for ${report.ticket} larger`}
+                    onClick={() => {
+                      const src = photoSrc(report.photoUrl);
+                      if (src) setLightbox({ kind: "photo", src, alt: `Report ${report.ticket}` });
+                    }}
+                  ><Expand size={18} aria-hidden="true" /></button>}
                   <figcaption>{report.ticket} · {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)}</figcaption>
                 </figure>
               )}
@@ -174,20 +191,20 @@ export default function ClusterDetailPage() {
         <div className="col-head">Status timeline</div>
         <div className="card timeline-card">
           <ul className="timeline">
-            {shownTimeline.map((entry, index) => (
+            {timeline.map((entry, index) => (
               <li key={`${entry.title}-${index}`}><strong>{entry.title}</strong>{entry.sub && <small>{entry.sub}</small>}</li>
             ))}
           </ul>
-          {timeline.length > 4 && (
-            <button type="button" className="link-btn" onClick={() => setTimelineOpen((open) => !open)}>
-              {timelineOpen ? "Show less" : `Show ${timeline.length - 4} more`}
-            </button>
-          )}
         </div>
       </div>
       <div className="detail-side">
         <div className="col-head">Zone map</div>
-        <div className="card map-mini"><LeafletClusterMap clusters={[cluster]} showReportDots /></div>
+        <div className="card map-mini map-mini-wrap">
+          <LeafletClusterMap clusters={[cluster]} showReportDots />
+          <button type="button" className="map-expand" aria-label="View incident map larger" onClick={() => setLightbox({ kind: "map" })}>
+            <Expand size={18} aria-hidden="true" />
+          </button>
+        </div>
         {top && <>
           <div className="col-head"><span>Reporter summary</span><small>{top.name} · top report {top.ticketId}</small></div>
           <div className="card">
@@ -195,7 +212,23 @@ export default function ClusterDetailPage() {
             <p className="muted small">Reference statistics only; review decisions remain with the official.</p>
           </div>
         </>}
+        <div className="col-head">Review actions</div>
+        <div className="card side-actions">
+          {cluster.status === "Verified" && <button className="btn btn-yellow" disabled={busy} onClick={() => void setStatus("Resolved")}>Mark resolved</button>}
+          {(cluster.status === "Submitted" || cluster.status === "Verified") && <button className="btn btn-outline-red" disabled={busy} onClick={() => void setStatus("Rejected")}>Reject</button>}
+        </div>
       </div>
     </div>}
-  </section></>;
+  </section>
+  {lightbox && <div className="lightbox-backdrop" role="presentation" onMouseDown={(event) => {
+    if (event.target === event.currentTarget) setLightbox(null);
+  }}>
+    <div className={`lightbox${lightbox.kind === "map" ? " lightbox-map" : " lightbox-photo"}`} role="dialog" aria-modal="true" aria-label={lightbox.kind === "map" ? "Expanded incident map" : "Expanded report photo"}>
+      <button type="button" className="lightbox-close" aria-label="Close expanded view" onClick={() => setLightbox(null)}><X size={20} /></button>
+      {lightbox.kind === "map"
+        ? <LeafletClusterMap clusters={cluster ? [cluster] : []} showReportDots />
+        : <ProtectedPhoto src={lightbox.src} alt={lightbox.alt} />}
+    </div>
+  </div>}
+  </>;
 }
