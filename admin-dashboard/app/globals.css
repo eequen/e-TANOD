@@ -92,11 +92,13 @@ textarea.field { resize: vertical; }
 
 .logo-img { display: block; }
 .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 100vh; overflow: hidden; transition: grid-template-columns .22s ease; }
-.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; overflow-y: auto; background: var(--red); color: #fff; transition: padding .22s ease; }
+/* Sidebar backdrop: flood photo under a red tint (matches navbar mockup). */
+.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; overflow-y: auto; background: linear-gradient(rgba(158,32,33,.78), rgba(104,20,22,.86)), url("/flood-bg.png") center / cover no-repeat, var(--red); color: #fff; transition: padding .22s ease; }
 .sidebar nav { display: flex; flex-direction: column; gap: 9px; }
-.nav-item { display: flex; align-items: center; gap: 12px; border-radius: 10px; padding: 13px 15px; background: var(--surface); color: var(--ink); font-weight: 600; }
-.nav-item:hover { background: var(--red-tint); }
-.nav-item.active { color: var(--red); box-shadow: inset 4px 0 0 var(--yellow); }
+/* Nav items sit directly on the photo: white labels, active = white pill. */
+.nav-item { display: flex; align-items: center; gap: 12px; border-radius: 10px; padding: 13px 15px; background: transparent; color: #fff; font-weight: 600; }
+.nav-item:hover { background: rgba(255,255,255,.16); }
+.nav-item.active { background: #fff; color: var(--red); }
 .sidebar-foot { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
 .sidebar-signout { border: 1.5px solid rgba(255,255,255,.55); border-radius: 9px; padding: 9px 12px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; }
 .sidebar-signout:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.85); }
@@ -154,7 +156,8 @@ textarea.field { resize: vertical; }
 /* Compact Verify button that sits inside a table row. */
 .btn-quick { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 72px; margin-top: 0; border-radius: 8px; padding: 5px 13px; font-size: 12px; white-space: nowrap; }
 .login { display: grid; min-height: 100vh; grid-template-columns: 1.1fr 1fr; background: #fff; }
-.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; background: linear-gradient(145deg, #9e2021, #681416); }
+/* Login hero: flood photo under the brand red tint (matches login mockup). */
+.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; background: linear-gradient(145deg, rgba(158,32,33,.76), rgba(104,20,22,.84)), url("/flood-bg.png") center / cover no-repeat, #681416; }
 .login-hero-inner { display: flex; max-width: 520px; flex-direction: column; align-items: center; gap: 21px; text-align: center; }
 .login-tagline { color: rgba(255,255,255,.9); }
 .login-hero h2 { margin-top: 12px; font-size: 29px; line-height: 1.35; }
