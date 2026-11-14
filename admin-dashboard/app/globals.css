@@ -93,12 +93,12 @@ textarea.field { resize: vertical; }
 .logo-img { display: block; }
 .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 100vh; overflow: hidden; transition: grid-template-columns .22s ease; }
 /* Sidebar backdrop: flood photo under a red tint (matches navbar mockup). */
-.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; overflow-y: auto; background: linear-gradient(rgba(158,32,33,.78), rgba(104,20,22,.86)), url("/flood-bg.png") center / cover no-repeat, var(--red); color: #fff; transition: padding .22s ease; }
+.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; overflow-y: auto; text-shadow: 0 1px 3px rgba(0,0,0,.4); background: linear-gradient(rgba(158,32,33,.58), rgba(104,20,22,.7)), url("/flood-bg.png") center / cover no-repeat, var(--red); color: #fff; transition: padding .22s ease; }
 .sidebar nav { display: flex; flex-direction: column; gap: 9px; }
 /* Nav items sit directly on the photo: white labels, active = white pill. */
 .nav-item { display: flex; align-items: center; gap: 12px; border-radius: 10px; padding: 13px 15px; background: transparent; color: #fff; font-weight: 600; }
 .nav-item:hover { background: rgba(255,255,255,.16); }
-.nav-item.active { background: #fff; color: var(--red); }
+.nav-item.active { background: #fff; color: var(--red); text-shadow: none; }
 .sidebar-foot { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
 .sidebar-signout { border: 1.5px solid rgba(255,255,255,.55); border-radius: 9px; padding: 9px 12px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; }
 .sidebar-signout:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.85); }
