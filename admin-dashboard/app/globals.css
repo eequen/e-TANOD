@@ -157,13 +157,11 @@ textarea.field { resize: vertical; }
 .btn-quick { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 72px; margin-top: 0; border-radius: 8px; padding: 5px 13px; font-size: 12px; white-space: nowrap; }
 .login { display: grid; min-height: 100vh; grid-template-columns: 1.1fr 1fr; background: #fff; }
 /* Login hero: flood photo under the brand red tint (matches login mockup). */
-.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; background: linear-gradient(145deg, rgba(158,32,33,.76), rgba(104,20,22,.84)), url("/flood-bg.png") center / cover no-repeat, #681416; }
-.login-hero-inner { display: flex; max-width: 520px; flex-direction: column; align-items: center; gap: 21px; text-align: center; }
-.login-tagline { color: rgba(255,255,255,.9); }
-.login-hero h2 { margin-top: 12px; font-size: 29px; line-height: 1.35; }
-.login-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; margin-top: 26px; text-align: left; }
-.login-stats strong { display: block; color: var(--yellow); font-size: 21px; }
-.login-stats span { display: block; margin-top: 5px; color: rgba(255,255,255,.85); font-size: 12px; }
+.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.38); background: linear-gradient(145deg, rgba(158,32,33,.52), rgba(104,20,22,.66)), url("/flood-bg.png") center / cover no-repeat, #681416; }
+.login-hero-inner { display: flex; max-width: 560px; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+.login-hero .logo-img { width: min(430px, 92%) !important; height: auto !important; filter: drop-shadow(0 3px 12px rgba(0,0,0,.4)); }
+.login-tagline { max-width: 480px; color: rgba(255,255,255,.95); font-size: 17px; font-weight: 500; line-height: 1.6; letter-spacing: .01em; text-wrap: balance; }
+.login-hero h2 { font-size: 29px; line-height: 1.35; }
 .login-form-wrap { display: grid; place-items: center; padding: 36px; }
 .login-form { width: 100%; max-width: 440px; }
 .login-form .logo-img { margin-bottom: 22px; }
@@ -361,7 +359,7 @@ td:last-child { white-space: nowrap; }
   .not-found strong { font-size: 48px; }
   .login-hero { padding: 30px 20px; }
   .login-hero h2 { font-size: 24px; }
-  .login-stats { gap: 14px; }
+  .login-tagline { font-size: 15px; }
 }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }

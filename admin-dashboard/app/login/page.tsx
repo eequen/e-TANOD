@@ -29,14 +29,9 @@ export default function LoginPage() {
   return (
     <div className="login">
       <section className="login-hero"><div className="login-hero-inner">
-        <Logo size={64} />
+        <Logo size={120} />
         <p className="login-tagline">Every-home Tracking and Alert Network for Disaster Casualty Reporting</p>
         <h2>From residents to responders,<br />from reports to action.</h2>
-        <div className="login-stats">
-          <div><strong>Verified</strong><span>census-matched reports</span></div>
-          <div><strong>50 m</strong><span>incident clustering</span></div>
-          <div><strong>Local</strong><span>barangay response</span></div>
-        </div>
       </div></section>
       <section className="login-form-wrap"><form className="login-form" onSubmit={submit}>
         <Logo size={30} variant="dark" />
