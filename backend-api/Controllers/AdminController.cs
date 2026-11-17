@@ -83,8 +83,7 @@ public class AdminController : ControllerBase
     public async Task<ActionResult> AssignClusterResponder(string clusterId, [FromBody] AssignResponderRequest request)
     {
         var reports = await _db.CasualtyReports.ToListAsync();
-        var groups = ClusterService.Group(reports.Select(ToPoint).ToList());
-        var group = groups.FirstOrDefault(ids => ClusterService.ClusterId(ids[0]).Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        var group = ClusterService.FindByClusterId(ClusterService.Group(reports.Select(ToPoint).ToList()), clusterId);
         if (group is null) return NotFound();
 
         string? responderName = null;
@@ -157,8 +156,10 @@ public class AdminController : ControllerBase
     public async Task<ActionResult<ClusterDetailDto>> GetCluster(string clusterId)
     {
         var reports = await ReportsWithReporter().ToListAsync();
+        var group = ClusterService.FindByClusterId(ClusterService.Group(reports.Select(ToPoint).ToList()), clusterId);
+        if (group is null) return NotFound();
         var (clusters, _) = BuildClusters(reports);
-        var cluster = clusters.FirstOrDefault(item => item.ClusterId.Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        var cluster = clusters.FirstOrDefault(item => item.ClusterId.Equals(ClusterService.ClusterId(group[0]), StringComparison.OrdinalIgnoreCase));
         if (cluster is null) return NotFound();
 
         var top = cluster.Reports.OrderByDescending(report => PriorityRank(report.Priority)).ThenBy(report => report.CreatedAt).First();
@@ -179,8 +180,7 @@ public class AdminController : ControllerBase
         if (status is null or "Submitted") return BadRequest("Cluster status must be one of: Verified, Resolved, Rejected.");
 
         var reports = await _db.CasualtyReports.ToListAsync();
-        var groups = ClusterService.Group(reports.Select(ToPoint).ToList());
-        var group = groups.FirstOrDefault(ids => ClusterService.ClusterId(ids[0]).Equals(clusterId, StringComparison.OrdinalIgnoreCase));
+        var group = ClusterService.FindByClusterId(ClusterService.Group(reports.Select(ToPoint).ToList()), clusterId);
         if (group is null) return NotFound();
 
         var changeableStatuses = status == "Verified" ? new[] { "Submitted" } : new[] { "Submitted", "Verified" };

@@ -17,6 +17,27 @@ public static class ClusterService
 
     public static string ClusterId(int smallestReportId) => $"C-{smallestReportId:D3}";
 
+    /// <summary>
+    /// Finds the group addressed by a cluster id. A cluster's id always comes from its
+    /// smallest member, so resolving a cluster can merge it under a smaller neighbour's
+    /// id and rename it. In that case the report the caller addressed is used to return
+    /// its current group, so an open page or bookmarked link to the old id keeps working.
+    /// </summary>
+    public static List<int>? FindByClusterId(IReadOnlyList<List<int>> groups, string clusterId)
+    {
+        foreach (var group in groups)
+            if (ClusterId(group[0]).Equals(clusterId, StringComparison.OrdinalIgnoreCase))
+                return group;
+
+        var separator = clusterId.IndexOf('-');
+        if (separator > 0 && int.TryParse(clusterId[(separator + 1)..], out var reportId))
+            foreach (var group in groups)
+                if (group.Contains(reportId))
+                    return group;
+
+        return null;
+    }
+
     private static bool IsOpen(string? status) => status is "Submitted" or "Verified";
 
     public static List<List<int>> Group(IReadOnlyList<ClusterPoint> points)

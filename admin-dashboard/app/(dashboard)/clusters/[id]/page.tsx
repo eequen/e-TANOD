@@ -44,7 +44,11 @@ export default function ClusterDetailPage() {
     setBusy(true); setActionError(null);
     try {
       await api(`/api/admin/clusters/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
-      if (status === "Rejected") router.push("/clusters"); else await reload();
+      if (status === "Rejected") { router.push("/clusters"); return; }
+      const fresh = await reload();
+      // Resolving can merge the cluster under a smaller neighbour's id; follow the rename.
+      const canonical = fresh?.cluster.clusterId;
+      if (canonical && canonical.toLowerCase() !== id.toLowerCase()) router.replace(`/clusters/${canonical}`);
     } catch (cause) { setActionError(getSafeErrorMessage(cause)); }
     finally { setBusy(false); }
   }

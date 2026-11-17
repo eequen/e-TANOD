@@ -8,15 +8,18 @@ export function useApi<T>(path: string | null, pollMs?: number) {
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    if (!path) { setLoading(false); setData(null); setError(null); setErrorStatus(null); return; }
+  const load = useCallback(async (): Promise<T | null> => {
+    if (!path) { setLoading(false); setData(null); setError(null); setErrorStatus(null); return null; }
     try {
-      setData(await api<T>(path));
+      const result = await api<T>(path);
+      setData(result);
       setError(null);
       setErrorStatus(null);
+      return result;
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.");
       setErrorStatus(cause instanceof ApiError ? cause.status : null);
+      return null;
     } finally {
       setLoading(false);
     }

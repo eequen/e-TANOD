@@ -199,7 +199,11 @@ impossible in the current environment, say so.
   types match **and** both reports are in the same status category — open
   (`Submitted`/`Verified`) reports are never grouped with `Resolved`/`Rejected`
   ones, so a new report near an already-resolved one forms its own cluster.
-  It uses union-find; cluster IDs are `C-{smallestReportId:D3}`.
+  It uses union-find; cluster IDs are `C-{smallestReportId:D3}`. Cluster
+  lookups go through `ClusterService.FindByClusterId`: when a status change
+  merges a cluster under a smaller neighbour's id (renaming it), the
+  addressed report's current group is returned so open pages and old links
+  keep working, and the dashboard follows the rename.
 - Photos are written under `backend-api/uploads/` and served through the
   authenticated `/api/uploads/{fileName}` endpoint only when linked to a report
   the signed-in resident owns or an admin can access. The directory is gitignored.
