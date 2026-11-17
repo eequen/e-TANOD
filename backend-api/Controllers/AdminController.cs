@@ -571,7 +571,7 @@ public class AdminController : ControllerBase
             .ToList();
 
     private static ClusterPoint ToPoint(CasualtyReport report) =>
-        new(report.ReportId, report.DisasterType, (double)report.Latitude, (double)report.Longitude);
+        new(report.ReportId, report.DisasterType, report.Status, (double)report.Latitude, (double)report.Longitude);
 
     private static (List<ClusterDto> Clusters, Dictionary<int, string> ClusterOf) BuildClusters(IReadOnlyList<CasualtyReport> reports)
     {

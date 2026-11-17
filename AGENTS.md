@@ -196,7 +196,10 @@ impossible in the current environment, say so.
   resident's household (household coordinates, usable from anywhere) or at the
   resident's live GPS position (reporting from the scene).
 - `ClusterService` groups reports within **50 meters** and only when disaster
-  types match. It uses union-find; cluster IDs are `C-{smallestReportId:D3}`.
+  types match **and** both reports are in the same status category — open
+  (`Submitted`/`Verified`) reports are never grouped with `Resolved`/`Rejected`
+  ones, so a new report near an already-resolved one forms its own cluster.
+  It uses union-find; cluster IDs are `C-{smallestReportId:D3}`.
 - Photos are written under `backend-api/uploads/` and served through the
   authenticated `/api/uploads/{fileName}` endpoint only when linked to a report
   the signed-in resident owns or an admin can access. The directory is gitignored.
