@@ -22,8 +22,9 @@ public sealed class AiBriefException : Exception
 }
 
 /// <summary>
-/// Posts the situation context gathered by the API to the FastAPI ai-service
-/// (POST /brief), which answers with either an AI-written brief or a data draft.
+/// Posts contexts gathered by the API to the FastAPI ai-service
+/// (POST /brief for situation briefs, POST /broadcast for compose-alert
+/// drafts), which answer with model-written text or a data draft.
 /// </summary>
 public sealed class AiBriefService
 {
@@ -104,6 +105,56 @@ public sealed class AiBriefService
             }
 
             return brief;
+        }
+    }
+
+    public async Task<BroadcastDraftDto> GenerateBroadcastDraftAsync(BroadcastContext context, CancellationToken cancellationToken = default)
+    {
+        const string failure = "The broadcast message could not be generated. Please try again later.";
+        var client = _httpClientFactory.CreateClient("ai-brief");
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.PostAsJsonAsync($"{BaseUrl}/broadcast", context, cancellationToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogError(exception, "The AI service request failed.");
+            throw new AiBriefException(failure, serviceUnavailable: true, exception);
+        }
+        catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(exception, "The AI service request timed out.");
+            throw new AiBriefException(failure, serviceUnavailable: true, exception);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("The AI service returned status code {StatusCode}.", (int)response.StatusCode);
+                throw new AiBriefException(failure, serviceUnavailable: false);
+            }
+
+            BroadcastDraftDto? draft;
+            try
+            {
+                draft = await response.Content.ReadFromJsonAsync<BroadcastDraftDto>(cancellationToken: cancellationToken);
+            }
+            catch (System.Text.Json.JsonException exception)
+            {
+                _logger.LogError(exception, "The AI service returned an unreadable response.");
+                throw new AiBriefException(failure, serviceUnavailable: false, exception);
+            }
+
+            if (draft is null || string.IsNullOrWhiteSpace(draft.Title) || string.IsNullOrWhiteSpace(draft.Message))
+            {
+                _logger.LogWarning("The AI service returned an empty broadcast draft.");
+                throw new AiBriefException(failure, serviceUnavailable: false);
+            }
+
+            return draft;
         }
     }
 }

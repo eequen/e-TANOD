@@ -1,4 +1,4 @@
-import type { SituationBrief } from "./types";
+import type { BroadcastDraft, SituationBrief } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5123";
 
@@ -146,6 +146,13 @@ export function photoSrc(photoUrl: string | null): string | null {
 
 export function generateSituationReport(body: { disaster: string; from: string; to: string }) {
 	return api<SituationBrief>("/api/admin/situation-report", {
+		method: "POST",
+		body: JSON.stringify(body),
+	});
+}
+
+export function generateBroadcastDraft(body: { kind: string; zone: unknown }) {
+	return api<BroadcastDraft>("/api/admin/broadcasts/draft", {
 		method: "POST",
 		body: JSON.stringify(body),
 	});

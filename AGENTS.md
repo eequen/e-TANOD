@@ -13,7 +13,7 @@ Barangay Tabangao Ambulong, Batangas City. It contains:
 | `admin-dashboard/` | Next.js 14 App Router, React 18, TypeScript | Admin login, live map, reports, clusters, census, broadcasts, print-ready official reports |
 | `backend-api/` | ASP.NET Core .NET 8, EF Core, Npgsql | Resident/admin APIs, authentication, report clustering, local photo uploads |
 | `database/` | PostgreSQL/Supabase SQL | Schema, synthetic seed data, admin password tool |
-| `ai-service/` | FastAPI | AI situation brief service (port 8000), called by the backend for `POST /api/admin/situation-report` |
+| `ai-service/` | FastAPI | AI text service (port 8000): situation briefs and compose-alert drafts, called by the backend for `POST /api/admin/situation-report` and `POST /api/admin/broadcasts/draft` |
 | `docs/` | Markdown, HTML, PDF | Class report, presentation deck, speaker guide |
 
 This is a Windows/PowerShell workspace. Prefer the existing scripts and
@@ -96,16 +96,16 @@ connects successfully, later Metro restarts without the env var keep working.
 auto-restart loop and self-repairs the Windows Firewall rule for port 5123
 (one UAC prompt) so phones on any network profile can connect.
 
-AI situation brief (port `8000`; required for the Official Reports
-**Generate AI brief** button):
+AI text service (port `8000`; required for Official Reports →
+**Generate AI brief** and Broadcast → **Generate with AI**):
 
 ```powershell
 ./dev-ai.ps1
 ```
 
 The script creates `ai-service/.venv` on first run. Without `LLM_API_KEY` it
-answers with a labelled data draft; set a free-tier key for AI-written briefs
-(see `ai-service/README.md`; never commit the key).
+answers with a data draft and says so in `note`; set a free-tier key for
+AI-written text (see `ai-service/README.md`; never commit the key).
 
 ### Database and admin setup
 
@@ -161,6 +161,9 @@ Minimum smoke test after a functional change:
    returns a paragraph-and-bullets situation report (AI-written when
    `LLM_API_KEY` is set, otherwise the data draft); with the service stopped
    it shows the 503 instruction message.
+6. With `./dev-ai.ps1` running, Broadcast → Compose → **Generate with AI**
+   fills an editable title and message for the selected zone; with the service
+   stopped it shows the 503 instruction message.
 
 Do not claim tests passed unless you actually ran them. If a check is
 impossible in the current environment, say so.
@@ -231,12 +234,14 @@ impossible in the current environment, say so.
 ### AI service (`ai-service/`)
 
 - FastAPI service on port 8000, started with `./dev-ai.ps1`. The backend posts
-  the situation context to `POST /brief` (`AiBriefService` in
-  `backend-api/Services/`); the dashboard never calls it directly.
-- `app/brief.py` holds the prompt, the OpenAI-compatible client
-  (`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`) and the deterministic data-draft
-  fallback. `app/schemas.py` mirrors the backend's `SituationContext` with
-  camelCase aliases — change both sides together.
+  the situation context to `POST /brief` and the compose-alert target to
+  `POST /broadcast` (`AiBriefService` in `backend-api/Services/`); the
+  dashboard never calls it directly.
+- `app/llm.py` holds the OpenAI-compatible client (`LLM_API_KEY`,
+  `LLM_BASE_URL`, `LLM_MODEL`); `app/brief.py` and `app/broadcast.py` hold each
+  prompt and its deterministic data-draft fallback. `app/schemas.py` mirrors the
+  backend's `SituationContext`/`BroadcastContext` with camelCase aliases —
+  change both sides together.
 - A failed or missing model must fall back to the data draft, never an error;
   the dashboard surfaces `note` when the draft is used, and the pre-generation
   confirm discloses the AI provider.

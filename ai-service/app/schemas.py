@@ -1,10 +1,10 @@
-"""Pydantic schemas for the situation-brief request and response.
+"""Pydantic schemas for the situation-brief and broadcast-draft exchanges.
 
 Field aliases are camelCase because the ASP.NET backend serialises JSON with
 camelCase property names; populate_by_name also accepts snake_case callers.
 """
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -90,4 +90,36 @@ class BriefResponse(CamelModel):
     model: Optional[str] = None
     brief: str = ""
     generated_at: str = ""
+    note: Optional[str] = None
+
+
+# --- Broadcast draft -------------------------------------------------------
+
+
+class BroadcastLocation(CamelModel):
+    """Target zone resolved from the coordinates the admin drew on the map."""
+
+    type: str = "circle"  # circle | polygon | purok
+    puroks: List[str] = Field(default_factory=list)
+    center_lat: Optional[float] = None
+    center_lng: Optional[float] = None
+    radius_m: Optional[float] = None
+    area_km2: float = 0.0
+    households: int = 0
+    residents: int = 0
+
+
+class BroadcastContext(CamelModel):
+    kind: str = "Advisory"
+    barangay: str = ""
+    city: str = ""
+    province: str = ""
+    generated_at: str = ""
+    location: BroadcastLocation = Field(default_factory=BroadcastLocation)
+    incidents: Dict[str, int] = Field(default_factory=dict)
+
+
+class BroadcastDraft(CamelModel):
+    title: str = ""
+    message: str = ""
     note: Optional[str] = None

@@ -5,7 +5,7 @@ import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import Pill, { type Tone } from "@/components/Pill";
 import type { Zone } from "@/components/ZoneMap";
-import { api, getSafeErrorMessage } from "@/lib/api";
+import { api, generateBroadcastDraft, getSafeErrorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { AdminReport, Broadcast, Census, ZonePreview } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -50,6 +50,7 @@ export default function BroadcastPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
   const households = useMemo(() => (census.data?.items ?? []).map((household) => ({ lat: household.latitude, lng: household.longitude, zone: household.zone })), [census.data]);
   const puroks = useMemo(() => Array.from(new Set((census.data?.items ?? []).map((household) => household.zone?.trim()).filter((zoneName): zoneName is string => !!zoneName))).sort(), [census.data]);
   const openReports = useMemo(() => (reports.data ?? []).filter((report) => report.status === "Submitted" || report.status === "Verified").map((report) => ({ lat: report.latitude, lng: report.longitude, priority: report.priority })), [reports.data]);
@@ -95,6 +96,22 @@ export default function BroadcastPage() {
     finally { setBusy(false); }
   }
 
+  async function draftWithAi() {
+    if (!preview || !body || aiBusy) return;
+    const confirmed = window.confirm(
+      "The alert kind, target zone coordinates and purok names, household and resident counts, and open incident type counts may be sent to the AI provider configured by the administrator. No resident names, addresses, or report descriptions are shared. Continue?"
+    );
+    if (!confirmed) return;
+    setAiBusy(true); setError(null); setInfo(null);
+    try {
+      const result = await generateBroadcastDraft({ kind, zone: body });
+      setTitle(result.title);
+      setMessage(result.message);
+      setInfo(result.note ?? "AI draft filled in — review the text before sending.");
+    } catch (cause) { setError(getSafeErrorMessage(cause)); }
+    finally { setAiBusy(false); }
+  }
+
   const subtitle = view === "compose"
     ? "Aim an alert at a zone or purok, then send it now, schedule it, or save it as a draft"
     : "Publish, revoke, or delete broadcast records";
@@ -125,6 +142,7 @@ export default function BroadcastPage() {
           <div className="card"><h3>Compose alert</h3>
             <label>Kind</label>
             <div className="seg">{KINDS.map((value) => <button key={value} className={`tab ${kind === value ? "active" : ""}`} onClick={() => setKind(value)}>{value}</button>)}</div>
+            <button className="btn btn-maroon" disabled={!preview || aiBusy || busy} onClick={draftWithAi}>{aiBusy ? "Generating…" : "Generate with AI"}</button>
             <label>Title</label><input className="field" value={title} maxLength={150} onChange={(event) => setTitle(event.target.value)} placeholder="Evacuation advisory" />
             <label>Message</label><textarea className="field" rows={4} value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Enter the verified advisory text." />
             <p className="notice">{preview ? `${zone.mode === "purok" ? `Purok · ${zone.name}` : `Zone · ~${preview.areaKm2.toFixed(2)} km²`} · ${preview.households} households · ${preview.residents} residents` : "No zone selected. Click the map to place the center."}</p>

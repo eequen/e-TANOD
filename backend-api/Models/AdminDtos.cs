@@ -75,3 +75,20 @@ public record SituationCluster(string ClusterId, string? DisasterType, string? Z
 public record SituationReportItem(string Ticket, string? Zone, string? DisasterType, string Priority, string Status, DateTime CreatedAt);
 public record SituationCensus(int Households, int Residents, int Seniors, int Pwd);
 public record SituationVulnerable(int Seniors, int Pwd);
+
+// --- AI broadcast draft ---------------------------------------------------
+
+public record BroadcastDraftRequest(string? Kind, ZoneRequest? Zone);
+
+/// <summary>Answer returned by the ai-service: a drafted title and message.</summary>
+public record BroadcastDraftDto(string Title, string Message, string? Note);
+
+/// <summary>Context posted to the ai-service (POST /broadcast). Serialised camelCase.</summary>
+public record BroadcastContext(
+    string Kind, string Barangay, string City, string Province, DateTime GeneratedAt,
+    BroadcastLocation Location, Dictionary<string, int> Incidents);
+
+/// <summary>Target zone resolved from the drawn coordinates, plus aggregate reach.</summary>
+public record BroadcastLocation(
+    string Type, List<string> Puroks, double? CenterLat, double? CenterLng, double? RadiusM,
+    double AreaKm2, int Households, int Residents);

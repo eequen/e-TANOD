@@ -455,6 +455,62 @@ public class AdminController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, ToBroadcastDto(broadcast));
     }
 
+    /// <summary>Drafts a title and message for the compose screen from the selected zone.</summary>
+    [HttpPost("broadcasts/draft")]
+    public async Task<ActionResult<BroadcastDraftDto>> DraftBroadcastMessage(
+        [FromBody] BroadcastDraftRequest? request,
+        [FromServices] AiBriefService aiBriefService,
+        CancellationToken cancellationToken)
+    {
+        var kind = BroadcastKinds.FirstOrDefault(item => item.Equals(request?.Kind?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (kind is null) return BadRequest("Kind must be Evacuate, Advisory, or All clear.");
+
+        var error = ValidateZone(request!.Zone);
+        if (error is not null) return BadRequest(error);
+        var zone = request.Zone!;
+
+        var households = await _db.Households.AsNoTracking().ToListAsync(cancellationToken);
+        var (inside, area) = ResolveZone(zone, households);
+        var memberCounts = await MemberCountsByHousehold();
+        var residents = inside.Sum(household => memberCounts.TryGetValue(household.HouseholdId, out var count) ? count : 0);
+
+        var puroks = inside
+            .GroupBy(household => (household.Zone ?? "").Trim())
+            .Where(group => group.Key.Length > 0)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .Take(3)
+            .Select(group => group.Key)
+            .ToList();
+        if (puroks.Count == 0 && zone.Type!.Equals("purok", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(zone.Name))
+            puroks.Add(zone.Name.Trim());
+
+        var context = new BroadcastContext(
+            kind,
+            _configuration["Barangay:Name"] ?? "Tabangao Ambulong",
+            _configuration["Barangay:City"] ?? "Batangas City",
+            _configuration["Barangay:Province"] ?? "Batangas",
+            DateTime.UtcNow,
+            new BroadcastLocation(
+                zone.Type!.ToLowerInvariant(), puroks,
+                zone.CenterLat, zone.CenterLng, zone.RadiusM,
+                Math.Round(area, 3), inside.Count, residents),
+            await OpenIncidentsInZone(zone, cancellationToken));
+
+        try
+        {
+            return Ok(await aiBriefService.GenerateBroadcastDraftAsync(context, cancellationToken));
+        }
+        catch (AiBriefException exception)
+        {
+            return StatusCode(
+                exception.ServiceUnavailable
+                    ? StatusCodes.Status503ServiceUnavailable
+                    : StatusCodes.Status502BadGateway,
+                exception.Message);
+        }
+    }
+
     /// <summary>Release a queued or revoked broadcast into the resident feed immediately.</summary>
     [HttpPost("broadcasts/{id:int}/publish")]
     public async Task<ActionResult<BroadcastDto>> PublishBroadcast(int id)
@@ -627,32 +683,57 @@ public class AdminController : ControllerBase
         }
     }
 
-    private async Task<ZonePreviewDto> MeasureZone(ZoneRequest zone)
+    private static (List<Household> Inside, double Area) ResolveZone(ZoneRequest zone, List<Household> households)
     {
-        var households = await _db.Households.AsNoTracking().ToListAsync();
-        List<Household> inside;
-        double area;
-
         if (zone.Type!.Equals("purok", StringComparison.OrdinalIgnoreCase))
         {
             var name = zone.Name!.Trim();
-            inside = households.Where(household => string.Equals(household.Zone?.Trim(), name, StringComparison.OrdinalIgnoreCase)).ToList();
-            area = 0;
-        }
-        else if (zone.Type.Equals("circle", StringComparison.OrdinalIgnoreCase))
-        {
-            inside = households.Where(household => GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)household.Latitude, (double)household.Longitude) <= zone.RadiusM!.Value).ToList();
-            area = Math.PI * zone.RadiusM!.Value * zone.RadiusM.Value / 1_000_000;
-        }
-        else
-        {
-            var polygon = zone.Points!;
-            inside = households.Where(household => GeoMath.PolygonContains(polygon, (double)household.Latitude, (double)household.Longitude)).ToList();
-            area = GeoMath.PolygonAreaKm2(polygon);
+            var inside = households.Where(household => string.Equals(household.Zone?.Trim(), name, StringComparison.OrdinalIgnoreCase)).ToList();
+            return (inside, 0);
         }
 
+        if (zone.Type.Equals("circle", StringComparison.OrdinalIgnoreCase))
+        {
+            var inside = households.Where(household => GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)household.Latitude, (double)household.Longitude) <= zone.RadiusM!.Value).ToList();
+            return (inside, Math.PI * zone.RadiusM!.Value * zone.RadiusM.Value / 1_000_000);
+        }
+
+        var polygon = zone.Points!;
+        var insidePolygon = households.Where(household => GeoMath.PolygonContains(polygon, (double)household.Latitude, (double)household.Longitude)).ToList();
+        return (insidePolygon, GeoMath.PolygonAreaKm2(polygon));
+    }
+
+    private async Task<ZonePreviewDto> MeasureZone(ZoneRequest zone)
+    {
+        var households = await _db.Households.AsNoTracking().ToListAsync();
+        var (inside, area) = ResolveZone(zone, households);
         var memberCounts = await MemberCountsByHousehold();
         var residents = inside.Sum(household => memberCounts.TryGetValue(household.HouseholdId, out var count) ? count : 0);
         return new ZonePreviewDto(inside.Count, residents, Math.Round(area, 3));
+    }
+
+    /// <summary>Open reports whose incident coordinates (or purok) fall inside the target zone, by disaster type.</summary>
+    private async Task<Dictionary<string, int>> OpenIncidentsInZone(ZoneRequest zone, CancellationToken cancellationToken)
+    {
+        var open = await (
+            from report in _db.CasualtyReports.AsNoTracking()
+            join household in _db.Households.AsNoTracking() on report.HouseholdId equals household.HouseholdId
+            where report.Status == "Submitted" || report.Status == "Verified"
+            select new { report.DisasterType, report.Latitude, report.Longitude, household.Zone }
+        ).ToListAsync(cancellationToken);
+
+        var inZone = zone.Type!.Equals("purok", StringComparison.OrdinalIgnoreCase)
+            ? open.Where(report => string.Equals(report.Zone?.Trim(), zone.Name!.Trim(), StringComparison.OrdinalIgnoreCase)).ToList()
+            : zone.Type.Equals("circle", StringComparison.OrdinalIgnoreCase)
+                ? open.Where(report => GeoMath.DistanceMeters(zone.CenterLat!.Value, zone.CenterLng!.Value, (double)report.Latitude, (double)report.Longitude) <= zone.RadiusM!.Value).ToList()
+                : open.Where(report => GeoMath.PolygonContains(zone.Points!, (double)report.Latitude, (double)report.Longitude)).ToList();
+
+        return inZone
+            .Where(report => !string.IsNullOrWhiteSpace(report.DisasterType))
+            .GroupBy(report => report.DisasterType!)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key)
+            .Take(4)
+            .ToDictionary(group => group.Key!, group => group.Count());
     }
 }

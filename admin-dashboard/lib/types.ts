@@ -99,6 +99,9 @@ export type SituationBrief = {
   note: string | null;
 };
 
+/** Drafted title and message for the compose screen (AI-written or template fallback). */
+export type BroadcastDraft = { title: string; message: string; note: string | null };
+
 export type Broadcast = {
   broadcastId: number;
   kind: string;
