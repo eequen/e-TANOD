@@ -102,7 +102,6 @@ export default function OfficialReportsPage() {
           <button className={`tab ${view === "paper" ? "active" : ""}`} onClick={() => setView("paper")}>Report paper</button>
           <button className={`tab ${view === "brief" ? "active" : ""}`} onClick={() => setView("brief")}>Situation brief</button>
         </div>
-        {view === "paper" && <select className="field" defaultValue="local" aria-label="Report template"><option value="local">Barangay casualty summary</option></select>}
         <select className="field" value={disaster} onChange={(event) => setDisaster(event.target.value)} aria-label="Disaster type">{["All", "Typhoon", "Flood", "Fire", "Landslide"].map((value) => <option key={value} value={value}>{value === "All" ? "All disasters" : value}</option>)}</select>
         <div className="date-row"><input className="field" type="date" value={from} max={to} aria-label="From date" onChange={(event) => setFrom(event.target.value)} /><input className="field" type="date" value={to} min={from} aria-label="To date" onChange={(event) => setTo(event.target.value)} /></div>
         {view === "paper" ? <>
