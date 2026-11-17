@@ -272,7 +272,7 @@ td:last-child { white-space: nowrap; }
 .actions .btn { margin-top: 0; }
 .actions .btn-white.danger { grid-column: 1/-1; }
 .broadcast-layout { display: grid; grid-template-columns: minmax(0,1fr) 340px; grid-template-rows: minmax(0,1fr); align-items: stretch; gap: 18px; min-height: 0; }
-.broadcast-side { display: flex; min-height: 0; flex-direction: column; }
+.broadcast-side { display: flex; min-height: 0; flex-direction: column; overflow-y: auto; }
 .broadcast-side > .card { flex: none; }
 .broadcast-side > .card:last-child { margin-bottom: 0; }
 .recent-card { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }

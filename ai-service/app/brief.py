@@ -39,8 +39,7 @@ Rules:
 - If a figure is not in the data, write "none reported" instead of guessing.
 - Keep the whole report under 240 words.
 - Plain text only: no markdown, no tables, no code blocks. Paragraphs separated by one blank line, every bullet line starts with "- ", and each section heading stands alone on its own line ending with a colon.
-- Neutral official tone, Philippine English, words a resident can understand; never leave a cluster code or other jargon unexplained.
-- This is demo data for a class project: do not claim it is verified real-world information."""
+- Neutral official tone, Philippine English, words a resident can understand; never leave a cluster code or other jargon unexplained."""
 
 
 def call_llm(context: SituationContext) -> str:

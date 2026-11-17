@@ -93,7 +93,6 @@ Content rules:
 - Use only the numbers above; never invent casualties, wind speeds, storm names, times, or landmarks.
 - Title at most 90 characters on one line; message at most 380 characters, plain text with no markdown, no emoji, and no line breaks.
 - Clear Philippine English a resident can read on a phone.
-- This is demo data for a class project: do not claim it is verified real-world information.
 
 Reply with only JSON: {{"title": "...", "message": "..."}}"""
 
