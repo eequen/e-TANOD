@@ -48,6 +48,24 @@ label { display: block; margin: 10px 0 5px; font-size: 13px; font-weight: 600; }
 .link-btn.danger { color: var(--red); }
 .row-between { display: flex; align-items: flex-end; justify-content: space-between; }
 .field { width: 100%; border: 1px solid transparent; border-radius: 10px; padding: 13px 15px; background: var(--field); color: var(--ink); }
+.field::placeholder { color: var(--muted); }
+.field:-webkit-autofill,
+.field:-webkit-autofill:hover,
+.field:-webkit-autofill:focus,
+.field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--field) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+input[type="password"].field,
+input[type="password"].field:-webkit-autofill,
+input[type="password"].field:-webkit-autofill:hover,
+input[type="password"].field:-webkit-autofill:focus,
+input[type="password"].field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--field) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  caret-color: var(--ink);
+}
 select.field { border-color: var(--field-border); background: var(--surface); }
 textarea.field { resize: vertical; }
 .btn { display: block; width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; }
