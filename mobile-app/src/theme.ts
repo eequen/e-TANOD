@@ -1,6 +1,6 @@
 export const colors = {
   maroon: "#7A1F2B",
-  maroonDark: "#54131D",
+  maroonDark: "#171719",
   gold: "#F2C14E",
   goldBorder: "#D9A929",
   blush: "#F8E9E9",
@@ -18,6 +18,6 @@ export const colors = {
 export const fonts = {
   regular: "Inter_400Regular",
   medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
+  semibold: "Work Sans_600SemiBold",
+  bold: "Work Sans_800Bold",
 };

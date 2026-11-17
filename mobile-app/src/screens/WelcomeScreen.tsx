@@ -1,52 +1,239 @@
-import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import React, { useState } from "react";
+import { Image, LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { ArrowRight, MapPin, ShieldCheck, Siren } from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Path,
+  Rect,
+  SvgUri,
+  Stop,
+} from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
-import { Button } from "../components/Button";
+import { NotchedSheet } from "../components/NotchedSheet";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Welcome">;
 
+const locationMarkSource = require("../assets/icons/dashicons_location.svg");
+const welcomeBg = require("../assets/images/landing_tanodbg.png");
+
+const PIN_SIZE = 88;
+const PIN_TIP_OVERLAP = 20;
+
 export default function WelcomeScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
+  const [sheetTop, setSheetTop] = useState(0);
+
+  const onSheetLayout = (e: LayoutChangeEvent) => {
+    setSheetTop(e.nativeEvent.layout.y);
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.hero}>
-          <View style={styles.terrainBack} />
-          <View style={styles.signal}><Siren size={26} color={colors.gold} /><Txt size={10} weight="bold" color={colors.white}>BARANGAY RESPONSE NETWORK</Txt></View>
-          <BrandLogo height={50} />
-          <Txt size={13} weight="medium" color={colors.white} style={styles.tagline}>
-            Every-home Tracking and Alert Network for Disaster Casualty Reporting
-          </Txt>
-          <View style={styles.heroMark}><MapPin size={34} color={colors.white} /><View style={styles.ring} /></View>
+
+      <Image
+        source={welcomeBg}
+        style={StyleSheet.absoluteFill}
+        resizeMode="cover"
+      />
+
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 400 850"
+        preserveAspectRatio="xMidYMin slice"
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      >
+        <Defs>
+          <SvgLinearGradient id="welcomeGradient" x1="0%" y1="50%" x2="100%" y2="50%">
+            <Stop offset="0%" stopColor="#171719" stopOpacity={0.9} />
+            <Stop offset="15%" stopColor="#8A260D" stopOpacity={0.75} />
+            <Stop offset="70%" stopColor="#FE9000" stopOpacity={0.7} />
+            <Stop offset="90%" stopColor="#AD4804" stopOpacity={0.75} />
+            <Stop offset="100%" stopColor="#5C0007" stopOpacity={0.9} />
+          </SvgLinearGradient>
+        </Defs>
+        <Rect width="400" height="850" fill="url(#welcomeGradient)" />
+        <Circle cx="330" cy="165" r="175" fill="#FE9000" opacity={0.12} />
+        <Circle
+          cx="330"
+          cy="165"
+          r="135"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity={0.12}
+          strokeWidth={1}
+        />
+        <Path
+          d="M-30 320 C80 260 155 350 255 290 S400 270 445 315"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity={0.1}
+          strokeWidth={1}
+        />
+        <Path
+          d="M-30 344 C80 284 155 374 255 314 S400 294 445 339"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity={0.08}
+          strokeWidth={1}
+        />
+      </Svg>
+
+      <View style={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.heroContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <View style={[styles.hero, { paddingTop: insets.top + 160 }]}>
+            <BrandLogo height={72} variant="light" />
+
+            <Txt size={14} weight="semibold" color="#F5F4F2" style={styles.tagline}>
+              Every-home Tracking and Alert Network for{"\n"}
+              Disaster Casualty Reporting App
+            </Txt>
+          </View>
+        </ScrollView>
+
+        <NotchedSheet style={styles.sheet} onLayout={onSheetLayout}>
+          <View style={styles.welcomeCard}>
+            <View style={styles.welcomeCopy}>
+              <Txt size={28} weight="bold" color={colors.text} style={styles.heading}>
+                Ready when your{"\n"}
+                community needs{"\n"}
+                you.
+              </Txt>
+
+              <Txt size={14} color={colors.muted} style={styles.copy}>
+                Connect with barangay response teams, report incidents, and keep
+                your household prepared.
+              </Txt>
+            </View>
+
+            <Pressable
+              onPress={() => navigation.navigate("Login")}
+              style={({ pressed }) => [
+                styles.getStarted,
+                pressed && styles.getStartedPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Get started"
+            >
+              <Txt size={18} weight="bold" color={colors.white}>
+                Get Started
+              </Txt>
+              <ArrowRight size={20} color={colors.white} />
+            </Pressable>
+          </View>
+        </NotchedSheet>
+
+        <View
+          pointerEvents="none"
+          style={[
+            styles.locationMark,
+            { top: sheetTop - PIN_SIZE + PIN_TIP_OVERLAP },
+          ]}
+        >
+          <SvgUri
+            uri={Image.resolveAssetSource(locationMarkSource).uri}
+            width={70}
+            height={70}
+          />
         </View>
-        <View style={styles.details}>
-          <View style={styles.badge}><ShieldCheck size={16} color={colors.maroon} /><Txt size={11} weight="bold" color={colors.maroonDark}>TABANGAO AMBULONG</Txt></View>
-          <Txt size={28} weight="bold" style={styles.heading}>Ready when your community needs you.</Txt>
-          <Txt size={14} color={colors.muted} style={styles.copy}>Connect with barangay response teams, report incidents, and keep your household prepared.</Txt>
-          <Button label="Get Started" onPress={() => navigation.navigate("Login")} icon={<ArrowRight size={18} color={colors.maroonDark} />} />
-        </View>
-      </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  content: { flexGrow: 1 },
-  hero: { minHeight: 410, overflow: "hidden", alignItems: "center", justifyContent: "center", padding: 28, backgroundColor: colors.maroon },
-  terrainBack: { position: "absolute", width: 340, height: 240, bottom: -100, right: -110, borderRadius: 160, backgroundColor: colors.maroonDark, transform: [{ rotate: "-24deg" }] },
-  signal: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 32 },
-  tagline: { textAlign: "center", maxWidth: 290, marginTop: 13 },
-  heroMark: { position: "absolute", bottom: 32, alignItems: "center", justifyContent: "center" },
-  ring: { position: "absolute", width: 64, height: 64, borderRadius: 36, borderWidth: 1, borderColor: "rgba(255,255,255,0.55)" },
-  details: { flex: 1, alignItems: "center", paddingHorizontal: 28, paddingTop: 30, paddingBottom: 28, gap: 15 },
-  badge: { flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 7, paddingHorizontal: 11, backgroundColor: colors.blush, borderRadius: 20 },
-  heading: { textAlign: "center", maxWidth: 330, lineHeight: 34 },
-  copy: { textAlign: "center", maxWidth: 320, lineHeight: 21, marginBottom: 8 },
+  screen: {
+    flex: 1,
+    backgroundColor: "#171719",
+  },
+  content: {
+    flex: 1,
+  },
+  heroContent: {
+    flexGrow: 1,
+  },
+  hero: {
+    minHeight: 420,
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 88,
+  },
+  tagline: {
+    maxWidth: 340,
+    marginTop: 24,
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  sheet: {
+    marginTop: -48,
+  },
+  locationMark: {
+    position: "absolute",
+    alignSelf: "center",
+    width: PIN_SIZE,
+    height: PIN_SIZE,
+    borderRadius: PIN_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  welcomeCard: {
+    width: "100%",
+    maxWidth: 390,
+    alignSelf: "center",
+    padding: 24,
+    gap: 22,
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: "#1F140F",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
+  },
+  welcomeCopy: {
+    gap: 16,
+  },
+  heading: {
+    textAlign: "center",
+    lineHeight: 36,
+  },
+  copy: {
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  getStarted: {
+    width: "100%",
+    height: 52,
+    flexDirection: "row",
+    gap: 8,
+    borderRadius: 12,
+    marginTop: 22,
+    backgroundColor: colors.maroonDark,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  getStartedPressed: {
+    backgroundColor: colors.maroon,
+    transform: [{ scale: 0.985 }],
+  },
 });
