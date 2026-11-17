@@ -14,11 +14,6 @@ const ZoneMap = dynamic(() => import("@/components/ZoneMap"), { ssr: false });
 
 const KINDS = ["Evacuate", "Advisory", "All clear"] as const;
 const STATUS_FILTERS = ["", "Queued", "Sent", "Revoked"] as const;
-const PRESETS: { label: string; kind: (typeof KINDS)[number]; title: string; message: string }[] = [
-  { label: "Typhoon advisory", kind: "Advisory", title: "Typhoon advisory — secure loose items", message: "A typhoon is expected within 24 hours. Secure roof sheets, outdoor furniture, and plants, and keep emergency supplies ready." },
-  { label: "Evacuation order (low-lying areas)", kind: "Evacuate", title: "Evacuation order for low-lying areas", message: "Rising flood waters threaten low-lying areas. Proceed to the barangay evacuation center now and bring your family's essential documents." },
-  { label: "All clear after flooding", kind: "All clear", title: "All clear — flood waters have receded", message: "Flood waters have receded and the streets are passable. Return home carefully and report any damage to the barangay hall." },
-];
 
 const emptyZone = (mode: Zone["mode"], radiusM = 150): Zone =>
   mode === "polygon" ? { mode, points: [] }
@@ -128,11 +123,7 @@ export default function BroadcastPage() {
           </div>
         <div className="broadcast-side">
           <div className="card"><h3>Compose alert</h3>
-            <label>Template (optional)</label>
-            <select className="field" value="" aria-label="Apply a template" onChange={(event) => { const preset = PRESETS.find((item) => item.label === event.target.value); if (!preset) return; setKind(preset.kind); setTitle(preset.title); setMessage(preset.message); }}>
-              <option value="">Start from scratch</option>
-              {PRESETS.map((preset) => <option key={preset.label} value={preset.label}>{preset.label}</option>)}
-            </select>
+            <label>Kind</label>
             <div className="seg">{KINDS.map((value) => <button key={value} className={`tab ${kind === value ? "active" : ""}`} onClick={() => setKind(value)}>{value}</button>)}</div>
             <label>Title</label><input className="field" value={title} maxLength={150} onChange={(event) => setTitle(event.target.value)} placeholder="Evacuation advisory" />
             <label>Message</label><textarea className="field" rows={4} value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Enter the verified advisory text." />
