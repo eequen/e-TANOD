@@ -158,8 +158,9 @@ Minimum smoke test after a functional change:
 4. The new report appears in the dashboard and, if location/type overlap, in a
    cluster.
 5. With `./dev-ai.ps1` running, Official Reports → **Generate AI brief**
-   returns a brief labelled `AI-generated` (key set) or `Data draft` (no key);
-   with the service stopped it shows the 503 instruction message.
+   returns a paragraph-and-bullets situation report (AI-written when
+   `LLM_API_KEY` is set, otherwise the data draft); with the service stopped
+   it shows the 503 instruction message.
 
 Do not claim tests passed unless you actually ran them. If a check is
 impossible in the current environment, say so.
@@ -237,7 +238,8 @@ impossible in the current environment, say so.
   fallback. `app/schemas.py` mirrors the backend's `SituationContext` with
   camelCase aliases — change both sides together.
 - A failed or missing model must fall back to the data draft, never an error;
-  the dashboard labels the mode honestly (`AI-generated` vs `Data draft`).
+  the dashboard surfaces `note` when the draft is used, and the pre-generation
+  confirm discloses the AI provider.
 - The runtime needs only `fastapi` + `uvicorn` (installed into
   `ai-service/.venv` by `dev-ai.ps1`). Do not describe DBSCAN/chatbot features
   as implemented; `app/services/clustering.py` is still a placeholder.

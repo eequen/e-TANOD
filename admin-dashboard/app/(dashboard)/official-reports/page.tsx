@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import { useSession } from "@/components/AuthGate";
@@ -13,6 +13,32 @@ const HISTORY_KEY = "etanod.exports";
 type HistoryItem = { label: string; at: string };
 /** The filters a brief was generated for, so printed output stays self-consistent. */
 type Scope = { disaster: string; from: string; to: string };
+
+/** Renders the brief's plain text as section headings, paragraphs and bullet lists. */
+function BriefBody({ text }: { text: string }) {
+  const blocks: ReactNode[] = [];
+  let heading: string | null = null;
+  let paragraph: string[] = [];
+  let bullets: string[] = [];
+  const flush = () => {
+    if (heading !== null) blocks.push(<h4 key={`h${blocks.length}`}>{heading.replace(/:$/, "")}</h4>);
+    if (paragraph.length) blocks.push(<p key={`p${blocks.length}`}>{paragraph.join(" ")}</p>);
+    if (bullets.length) blocks.push(<ul key={`u${blocks.length}`}>{bullets.map((item, index) => <li key={index}>{item}</li>)}</ul>);
+    heading = null;
+    paragraph = [];
+    bullets = [];
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { flush(); continue; }
+    if (line.startsWith("- ") || line.startsWith("• ")) { bullets.push(line.slice(2).trim()); continue; }
+    if (line.endsWith(":") && line.length <= 60) { flush(); heading = line; continue; }
+    if (bullets.length) flush();
+    paragraph.push(line);
+  }
+  flush();
+  return <>{blocks}</>;
+}
 
 export default function OfficialReportsPage() {
   const session = useSession();
@@ -69,50 +95,47 @@ export default function OfficialReportsPage() {
   return <><PageHeader
     title="Official document export"
     subtitle={view === "paper" ? "Print-ready report preview for official review" : "Generate and print a situation brief for the selected date range"}
-    actions={<div className="seg">
-      <button className={`tab ${view === "paper" ? "active" : ""}`} onClick={() => setView("paper")}>Report paper</button>
-      <button className={`tab ${view === "brief" ? "active" : ""}`} onClick={() => setView("brief")}>Situation brief</button>
-    </div>}
   /><section className="shell">
-    {view === "paper" ? <div className="export-layout">
+    <div className="export-layout">
       <div className="export-side"><div className="card settings-card"><h3>Report settings</h3>
-        <select className="field" defaultValue="local" aria-label="Report template"><option value="local">Barangay casualty summary</option></select>
+        <div className="seg">
+          <button className={`tab ${view === "paper" ? "active" : ""}`} onClick={() => setView("paper")}>Report paper</button>
+          <button className={`tab ${view === "brief" ? "active" : ""}`} onClick={() => setView("brief")}>Situation brief</button>
+        </div>
+        {view === "paper" && <select className="field" defaultValue="local" aria-label="Report template"><option value="local">Barangay casualty summary</option></select>}
         <select className="field" value={disaster} onChange={(event) => setDisaster(event.target.value)} aria-label="Disaster type">{["All", "Typhoon", "Flood", "Fire", "Landslide"].map((value) => <option key={value} value={value}>{value === "All" ? "All disasters" : value}</option>)}</select>
         <div className="date-row"><input className="field" type="date" value={from} max={to} aria-label="From date" onChange={(event) => setFrom(event.target.value)} /><input className="field" type="date" value={to} min={from} aria-label="To date" onChange={(event) => setTo(event.target.value)} /></div>
-        <div className="checks"><label><input type="checkbox" checked={sections.summary} onChange={() => toggle("summary")} /> Summary</label><label><input type="checkbox" checked={sections.clusters} onChange={() => toggle("clusters")} /> Verified clusters</label><label><input type="checkbox" checked={sections.signatories} onChange={() => toggle("signatories")} /> Signatories</label></div>
-        {!valid && <ErrorBanner message="Choose a valid date range." />}{error && <ErrorBanner message={error} />}
-        <button className="btn btn-yellow" disabled={!data || loading} onClick={generate}>Print / Save as PDF</button>
-        <p className="muted small">{history.length > 0 ? `Export history: ${history[0].label}` : "Export history: none in this browser yet."}</p>
+        {view === "paper" ? <>
+          <div className="checks"><label><input type="checkbox" checked={sections.summary} onChange={() => toggle("summary")} /> Summary</label><label><input type="checkbox" checked={sections.clusters} onChange={() => toggle("clusters")} /> Verified clusters</label><label><input type="checkbox" checked={sections.signatories} onChange={() => toggle("signatories")} /> Signatories</label></div>
+          {!valid && <ErrorBanner message="Choose a valid date range." />}{error && <ErrorBanner message={error} />}
+          <button className="btn btn-yellow" disabled={!data || loading} onClick={generate}>Print / Save as PDF</button>
+          <p className="muted small">{history.length > 0 ? `Export history: ${history[0].label}` : "Export history: none in this browser yet."}</p>
+        </> : <>
+          {!valid && <ErrorBanner message="Choose a valid date range." />}
+          {briefError && <ErrorBanner message={briefError} />}
+          {stale && <p className="notice">Filters changed since this brief was generated ({scopeLabel}). Regenerate before printing.</p>}
+          <button className="btn btn-maroon" disabled={!valid || briefLoading} onClick={makeBrief}>{briefLoading ? "Generating…" : brief ? "Regenerate AI brief" : "Generate AI brief"}</button>
+          <button className="btn btn-yellow" disabled={!brief} onClick={() => window.print()}>Print / Save as PDF</button>
+          <p className="muted small">{!brief ? "No brief generated yet." : stale ? `The printed copy covers ${scopeLabel}.` : brief.note ?? "The brief is ready to print."}</p>
+        </>}
       </div></div>
       <div className="doc-wrap"><article className="doc">
-        {!data ? <p className="muted">{loading ? "Preparing preview…" : "No report data."}</p> : <>
-          <header><small>Republic of the Philippines · Province of {PROVINCE}</small><h2>Barangay {BARANGAY}</h2><h3>Damage &amp; casualty report</h3><small>{data.disaster === "All" ? "All calamities" : data.disaster} · {longDate(new Date(`${data.from}T00:00`))} – {longDate(new Date(`${data.to}T00:00`))}</small></header>
-          {sections.summary && <><table><thead><tr><th>Category</th><th>Families</th><th>Persons</th></tr></thead><tbody><tr><td>Affected</td><td>{data.affectedFamilies}</td><td>{data.affectedPersons}</td></tr><tr><td>Reports received / verified</td><td colSpan={2}>{data.reportCount} / {data.verifiedReports}</td></tr><tr><td>Evacuated, injured, missing, houses damaged</td><td colSpan={2} className="muted">Not collected by the resident app</td></tr></tbody></table><p className="doc-note">Affected households and persons are estimated from non-rejected reports and linked census records.</p></>}
-          {sections.clusters && <div><h4>Verified clusters</h4><p className="muted">{data.verifiedClusters.length === 0 ? "None verified in this date range." : data.verifiedClusters.map((cluster) => `${cluster.clusterId} ${cluster.disasterType ?? "Other"}, ${cluster.zone ?? "—"} (${cluster.reportCount})`).join(" · ")}</p></div>}
-          {sections.signatories && <footer><div><span className="sig-line" />Prepared by: {data.preparedBy || session.displayName}</div><div><span className="sig-line" />Approved by: Punong Barangay</div></footer>}
-        </>}
+        {view === "paper" ? (
+          !data ? <p className="muted">{loading ? "Preparing preview…" : "No report data."}</p> : <>
+            <header><small>Republic of the Philippines · Province of {PROVINCE}</small><h2>Barangay {BARANGAY}</h2><h3>Damage &amp; casualty report</h3><small>{data.disaster === "All" ? "All calamities" : data.disaster} · {longDate(new Date(`${data.from}T00:00`))} – {longDate(new Date(`${data.to}T00:00`))}</small></header>
+            {sections.summary && <><table><thead><tr><th>Category</th><th>Families</th><th>Persons</th></tr></thead><tbody><tr><td>Affected</td><td>{data.affectedFamilies}</td><td>{data.affectedPersons}</td></tr><tr><td>Reports received / verified</td><td colSpan={2}>{data.reportCount} / {data.verifiedReports}</td></tr><tr><td>Evacuated, injured, missing, houses damaged</td><td colSpan={2} className="muted">Not collected by the resident app</td></tr></tbody></table><p className="doc-note">Affected households and persons are estimated from non-rejected reports and linked census records.</p></>}
+            {sections.clusters && <div><h4>Verified clusters</h4><p className="muted">{data.verifiedClusters.length === 0 ? "None verified in this date range." : data.verifiedClusters.map((cluster) => `${cluster.clusterId} ${cluster.disasterType ?? "Other"}, ${cluster.zone ?? "—"} (${cluster.reportCount})`).join(" · ")}</p></div>}
+            {sections.signatories && <footer><div><span className="sig-line" />Prepared by: {data.preparedBy || session.displayName}</div><div><span className="sig-line" />Approved by: Punong Barangay</div></footer>}
+          </>
+        ) : (
+          !brief ? <p className="muted">{briefLoading ? "Preparing brief…" : "No brief generated yet. Choose a range and select Generate AI brief."}</p> : <>
+            <header><small>Republic of the Philippines · Province of {PROVINCE}</small><h2>Barangay {BARANGAY}</h2><h3>Situation brief</h3><small>{scopeLabel}</small></header>
+            <div className="doc-brief"><BriefBody text={brief.brief} /></div>
+            <p className="doc-note">Prepared {longDate(parseUtc(brief.generatedAt))} at {clock(brief.generatedAt)}.</p>
+            <footer><div><span className="sig-line" />Prepared by: {session.displayName}</div><div><span className="sig-line" />Approved by: Punong Barangay</div></footer>
+          </>
+        )}
       </article></div>
-    </div> : <div className="export-layout">
-      <div className="export-side"><div className="card settings-card"><h3>Brief settings</h3>
-        <select className="field" value={disaster} onChange={(event) => setDisaster(event.target.value)} aria-label="Disaster type">{["All", "Typhoon", "Flood", "Fire", "Landslide"].map((value) => <option key={value} value={value}>{value === "All" ? "All disasters" : value}</option>)}</select>
-        <div className="date-row"><input className="field" type="date" value={from} max={to} aria-label="From date" onChange={(event) => setFrom(event.target.value)} /><input className="field" type="date" value={to} min={from} aria-label="To date" onChange={(event) => setTo(event.target.value)} /></div>
-        {!valid && <ErrorBanner message="Choose a valid date range." />}
-        {briefError && <ErrorBanner message={briefError} />}
-        {stale && <p className="notice">Filters changed since this brief was generated ({scopeLabel}). Regenerate before printing.</p>}
-        <button className="btn btn-maroon" disabled={!valid || briefLoading} onClick={makeBrief}>{briefLoading ? "Generating…" : brief ? "Regenerate AI brief" : "Generate AI brief"}</button>
-        <button className="btn btn-yellow" disabled={!brief} onClick={() => window.print()}>Print / Save as PDF</button>
-        <p className="muted small">{brief ? (brief.mode === "ai" ? `Brief written by ${brief.model ?? "the AI model"}.` : brief.note ?? "Data draft shown.") : "No brief generated yet."}</p>
-      </div></div>
-      <div className="doc-wrap"><article className="doc">
-        {!brief ? <p className="muted">{briefLoading ? "Preparing brief…" : "No brief generated yet. Choose a range and select Generate AI brief."}</p> : <>
-          <header><small>Republic of the Philippines · Province of {PROVINCE}</small><h2>Barangay {BARANGAY}</h2><h3>Situation brief</h3><small>{scopeLabel}</small></header>
-          <div className="doc-brief">
-            <h4>AI situation brief <span className={`pill ${brief.mode === "ai" ? "pill-green" : "pill-yellow"}`}>{brief.mode === "ai" ? "AI-generated" : "Data draft"}</span></h4>
-            <div className="brief-text">{brief.brief}</div>
-          </div>
-          <p className="doc-note">Generated {longDate(parseUtc(brief.generatedAt))} at {clock(brief.generatedAt)}.</p>
-        </>}
-      </article></div>
-    </div>}
+    </div>
   </section></>;
 }
