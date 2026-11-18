@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Alert,
+  Image,
   ImageBackground,
   Pressable,
   ScrollView,
@@ -14,20 +15,12 @@ import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import MapView, { Marker, Region } from "react-native-maps";
-import {
-  Bell,
-  BriefcaseMedical,
-  CircleCheck,
-  House,
-  LucideIcon,
-  MapPin,
-  Search,
-  Users,
-} from "lucide-react-native";
+import { Bell, MapPin, Search } from "lucide-react-native";
 import Svg, {
   Defs,
   LinearGradient as SvgLinearGradient,
   Rect,
+  SvgUri,
   Stop,
 } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,41 +32,84 @@ import { colors, fonts } from "../theme";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
+const SERVICE_ICONS = {
+  report: Image.resolveAssetSource(
+    require("../assets/icons/homescreen_brokenhouse.svg"),
+  ).uri,
+  headcount: Image.resolveAssetSource(
+    require("../assets/icons/homescreen_headcount.svg"),
+  ).uri,
+  status: Image.resolveAssetSource(
+    require("../assets/icons/homescreen_statustrack.svg"),
+  ).uri,
+  toolkit: Image.resolveAssetSource(
+    require("../assets/icons/homescreen_toolkit.svg"),
+  ).uri,
+};
+
+const WARM_CARD_STOPS: GradientStop[] = [
+  { offset: "0%", color: "#171719" },
+  { offset: "38%", color: "#8A260D" },
+  { offset: "85%", color: "#FE9000" },
+  { offset: "100%", color: "#D90718" },
+];
+
+// Report Casualty card stays dark, per the design.
+const DARK_CARD_STOPS: GradientStop[] = [
+  { offset: "0%", color: "#171719" },
+  { offset: "100%", color: "#2A2A2D" },
+];
+
+interface GradientStop {
+  offset: string;
+  color: string;
+}
+
 interface Service {
   label: string;
-  icon: LucideIcon;
+  iconUri: string;
+  iconWidth: number;
+  iconHeight: number;
   gradientId: string;
-  gradientColors: [string, string];
+  gradientStops: GradientStop[];
   onPress: (navigation: Nav) => void;
 }
 
 const SERVICES: Service[] = [
   {
     label: "Report Casualty/Damage",
-    icon: House,
+    iconUri: SERVICE_ICONS.report,
+    iconWidth: 58,
+    iconHeight: 54,
     gradientId: "homeReportGradient",
-    gradientColors: [colors.maroonDark, colors.maroon],
+    gradientStops: DARK_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportCasualty"),
   },
   {
     label: "Status Tracking",
-    icon: CircleCheck,
+    iconUri: SERVICE_ICONS.status,
+    iconWidth: 102,
+    iconHeight: 42,
     gradientId: "homeStatusGradient",
-    gradientColors: [colors.green, colors.maroon],
+    gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportStatus"),
   },
   {
     label: "Pre-Disaster Toolkit",
-    icon: BriefcaseMedical,
+    iconUri: SERVICE_ICONS.toolkit,
+    iconWidth: 58,
+    iconHeight: 54,
     gradientId: "homeToolkitGradient",
-    gradientColors: [colors.pinOrange, colors.maroon],
+    gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("PreDisasterToolkit"),
   },
   {
     label: "Family Headcount",
-    icon: Users,
+    iconUri: SERVICE_ICONS.headcount,
+    iconWidth: 54,
+    iconHeight: 54,
     gradientId: "homeFamilyGradient",
-    gradientColors: [colors.pinPink, colors.maroon],
+    gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("FamilyHeadcount"),
   },
 ];
@@ -87,12 +123,12 @@ const DEFAULT_MAP_REGION: Region = {
 
 function GradientBackground({
   id,
-  gradientColors,
+  stops,
   style,
   opacity = 1,
 }: {
   id: string;
-  gradientColors: [string, string];
+  stops: GradientStop[];
   style: StyleProp<ViewStyle>;
   opacity?: number;
 }) {
@@ -104,9 +140,15 @@ function GradientBackground({
       preserveAspectRatio="none"
     >
       <Defs>
-        <SvgLinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor={gradientColors[0]} stopOpacity={opacity} />
-          <Stop offset="100%" stopColor={gradientColors[1]} stopOpacity={opacity} />
+        <SvgLinearGradient id={id} x1="0%" y1="50%" x2="100%" y2="50%">
+          {stops.map((stop) => (
+            <Stop
+              key={`${id}-${stop.offset}`}
+              offset={stop.offset}
+              stopColor={stop.color}
+              stopOpacity={opacity}
+            />
+          ))}
         </SvgLinearGradient>
       </Defs>
       <Rect width="400" height="180" fill={`url(#${id})`} />
@@ -136,9 +178,12 @@ export default function HomeScreen() {
         />
         <GradientBackground
           id="homeHeaderGradient"
-          gradientColors={[colors.maroonDark, colors.maroon]}
+          stops={[
+            { offset: "0%", color: colors.maroonDark },
+            { offset: "100%", color: colors.maroon },
+          ]}
           style={StyleSheet.absoluteFill}
-          opacity={0.48}
+          opacity={0}
         />
 
         <View style={[styles.headerContent, { paddingTop: insets.top + 12 }]}>
@@ -230,33 +275,49 @@ export default function HomeScreen() {
           Services
         </Txt>
         <View style={styles.grid}>
-          {visibleServices.map(({ label, icon: Icon, gradientId, gradientColors, onPress }) => (
-            <Pressable
-              key={label}
-              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-              onPress={() => onPress(navigation)}
-              accessibilityRole="button"
-            >
-              <GradientBackground
-                id={gradientId}
-                gradientColors={gradientColors}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.cardArt}>
-                <View style={styles.iconCircle}>
-                  <Icon size={28} color={colors.white} />
-                </View>
-              </View>
-              <Txt
-                size={12}
-                weight="semibold"
-                color={colors.white}
-                style={styles.cardLabel}
+          {visibleServices.map(
+            ({
+              label,
+              iconUri,
+              iconWidth,
+              iconHeight,
+              gradientId,
+              gradientStops,
+              onPress,
+            }) => (
+              <Pressable
+                key={label}
+                style={({ pressed }) => [
+                  styles.card,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => onPress(navigation)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
               >
-                {label}
-              </Txt>
-            </Pressable>
-          ))}
+                <GradientBackground
+                  id={gradientId}
+                  stops={gradientStops}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.cardArt}>
+                  <SvgUri
+                    uri={iconUri}
+                    width={iconWidth}
+                    height={iconHeight}
+                  />
+                </View>
+                <Txt
+                  size={12}
+                  weight="semibold"
+                  color={colors.white}
+                  style={styles.cardLabel}
+                >
+                  {label}
+                </Txt>
+              </Pressable>
+            ),
+          )}
         </View>
         {visibleServices.length === 0 && (
           <Txt size={14} color={colors.muted}>
@@ -369,16 +430,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardArt: { flex: 1, alignItems: "center", justifyContent: "center" },
-  iconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   cardLabel: { textAlign: "center" },
   pressed: { opacity: 0.85 },
   floatingNav: {
