@@ -9,7 +9,7 @@
 #   4. Answer the 4 questions below (DB password, admin account, login key, mobile target)
 #   5. Three new windows open: backend, dashboard, mobile
 #
-# Needs: local PostgreSQL (any version; psql on PATH or under C:\Program Files\PostgreSQL).
+# Needs: local PostgreSQL (any version; psql on PATH or in a registered install).
 # A fresh/empty database is seeded automatically (001_schema.sql + 002_seed.sql).
 # This script forces local DB via ConnectionStrings__Default,
 # which overrides any saved Supabase 'dotnet user-secrets'.
@@ -31,6 +31,31 @@ function Need($cmd, $what, $link) {
     exit 1
   }
   Write-Host "  OK: $what" -ForegroundColor Green
+}
+function Find-Psql {
+  $command = Get-Command psql -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandType -eq "Application" } |
+    Select-Object -First 1
+  if ($command) { return $command.Source }
+
+  $candidates = @(
+    Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue |
+      Sort-Object FullName -Descending |
+      ForEach-Object { $_.FullName }
+  )
+  foreach ($registryRoot in @(
+    "HKLM:\SOFTWARE\PostgreSQL\Installations",
+    "HKLM:\SOFTWARE\WOW6432Node\PostgreSQL\Installations"
+  )) {
+    foreach ($installation in (Get-ChildItem $registryRoot -ErrorAction SilentlyContinue)) {
+      $baseDirectory = (Get-ItemProperty -LiteralPath $installation.PSPath -Name "Base Directory" -ErrorAction SilentlyContinue)."Base Directory"
+      if ($baseDirectory) {
+        $candidate = Join-Path $baseDirectory "bin\psql.exe"
+        if (Test-Path $candidate) { $candidates += $candidate }
+      }
+    }
+  }
+  return ($candidates | Select-Object -First 1)
 }
 Need "dotnet" ".NET SDK 8" "https://dotnet.microsoft.com/download"
 Need "node" "Node.js 22+" "https://nodejs.org"
@@ -61,8 +86,7 @@ Write-Host ""
 
 # ---------- Step 1b: schema + demo data (automatic on first run) ----------
 Write-Host "[1b/5] Database schema + demo data" -ForegroundColor Cyan
-$psql = (Get-Command psql -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
-if (-not $psql) { $psql = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName -First 1 }
+$psql = Find-Psql
 if (-not $psql) {
   Write-Host "  psql not found - cannot set up the database automatically." -ForegroundColor Yellow
   Write-Host "  Install PostgreSQL (it adds psql), then run ./dev-local.ps1 again." -ForegroundColor Yellow
@@ -135,8 +159,7 @@ Write-Host ""
 # ---------- Step 2: local admin account ----------
 Write-Host "[2/5] Local admin account (dashboard login)" -ForegroundColor Cyan
 Write-Host "  Each PC has its own local DB, so each mate sets their own admin password here." -ForegroundColor Gray
-$psql = (Get-Command psql -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
-if (-not $psql) { $psql = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName -First 1 }
+$psql = Find-Psql
 if (-not $psql) {
   Write-Host "  psql not found: skipping admin setup." -ForegroundColor Yellow
   Write-Host "  Install PostgreSQL (adds psql) or run python database/tools/make_admin_update.py manually." -ForegroundColor Yellow
