@@ -1,5 +1,5 @@
 export const colors = {
-  maroon: "#7A1F2B",
+  maroon: "#262626",
   maroonDark: "#171719",
   gold: "#F2C14E",
   goldBorder: "#D9A929",

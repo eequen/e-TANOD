@@ -49,7 +49,7 @@ const SERVICE_ICONS = {
 
 const WARM_CARD_STOPS: GradientStop[] = [
   { offset: "0%", color: "#171719" },
-  { offset: "38%", color: "#8A260D" },
+  { offset: "25%", color: "#8A260D" },
   { offset: "85%", color: "#FE9000" },
   { offset: "100%", color: "#D90718" },
 ];
@@ -79,8 +79,8 @@ const SERVICES: Service[] = [
   {
     label: "Report Casualty/Damage",
     iconUri: SERVICE_ICONS.report,
-    iconWidth: 58,
-    iconHeight: 54,
+    iconWidth: 79,
+    iconHeight: 70,
     gradientId: "homeReportGradient",
     gradientStops: DARK_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportCasualty"),
@@ -88,8 +88,8 @@ const SERVICES: Service[] = [
   {
     label: "Status Tracking",
     iconUri: SERVICE_ICONS.status,
-    iconWidth: 102,
-    iconHeight: 42,
+    iconWidth: 124,
+    iconHeight: 35,
     gradientId: "homeStatusGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportStatus"),
@@ -97,8 +97,8 @@ const SERVICES: Service[] = [
   {
     label: "Pre-Disaster Toolkit",
     iconUri: SERVICE_ICONS.toolkit,
-    iconWidth: 58,
-    iconHeight: 54,
+    iconWidth: 120,
+    iconHeight: 90,
     gradientId: "homeToolkitGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("PreDisasterToolkit"),
@@ -106,8 +106,8 @@ const SERVICES: Service[] = [
   {
     label: "Family Headcount",
     iconUri: SERVICE_ICONS.headcount,
-    iconWidth: 54,
-    iconHeight: 54,
+    iconWidth: 89,
+    iconHeight: 80,
     gradientId: "homeFamilyGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("FamilyHeadcount"),
@@ -183,7 +183,7 @@ export default function HomeScreen() {
             { offset: "100%", color: colors.maroon },
           ]}
           style={StyleSheet.absoluteFill}
-          opacity={0}
+          opacity={0.35}
         />
 
         <View style={[styles.headerContent, { paddingTop: insets.top + 12 }]}>
