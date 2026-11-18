@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Alert,
+  ImageBackground,
   Pressable,
   ScrollView,
   StyleProp,
@@ -88,10 +89,12 @@ function GradientBackground({
   id,
   gradientColors,
   style,
+  opacity = 1,
 }: {
   id: string;
   gradientColors: [string, string];
   style: StyleProp<ViewStyle>;
+  opacity?: number;
 }) {
   return (
     <Svg
@@ -102,8 +105,8 @@ function GradientBackground({
     >
       <Defs>
         <SvgLinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor={gradientColors[0]} />
-          <Stop offset="100%" stopColor={gradientColors[1]} />
+          <Stop offset="0%" stopColor={gradientColors[0]} stopOpacity={opacity} />
+          <Stop offset="100%" stopColor={gradientColors[1]} stopOpacity={opacity} />
         </SvgLinearGradient>
       </Defs>
       <Rect width="400" height="180" fill={`url(#${id})`} />
@@ -126,10 +129,16 @@ export default function HomeScreen() {
       <StatusBar style="light" />
 
       <View style={styles.headerWrap}>
+        <ImageBackground
+          source={require("../assets/images/homescreenbg.png")}
+          resizeMode="cover"
+          style={StyleSheet.absoluteFill}
+        />
         <GradientBackground
           id="homeHeaderGradient"
           gradientColors={[colors.maroonDark, colors.maroon]}
           style={StyleSheet.absoluteFill}
+          opacity={0.48}
         />
 
         <View style={[styles.headerContent, { paddingTop: insets.top + 12 }]}>
