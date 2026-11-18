@@ -4,6 +4,7 @@ export const colors = {
   gold: "#F2C14E",
   goldBorder: "#D9A929",
   blush: "#F8E9E9",
+  charcoal: "#262626",
   surface: "#F5F2F1",
   border: "#D9D1CE",
   muted: "#817B78",

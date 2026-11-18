@@ -1,14 +1,9 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { BadgeHelp, ShieldAlert } from "lucide-react-native";
-import Svg, {
-  Defs,
-  LinearGradient as SvgLinearGradient,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
 import { Txt } from "../components/Txt";
@@ -17,14 +12,15 @@ import { colors, fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ForgotPassword">;
 
+const forgotPasswordIconSource = require("../assets/icons/icon-forgot-password.svg");
+
 const ui = {
   bg: "#f5f4f2",
   text: "#262626",
   muted: "#69666a",
   border: "#ddd9d5",
   card: "#ffffff",
-  orange: "#ff8c00",
-  orangePressed: "#e67e00",
+  button: "#262626",
   maroon: "#8a260d",
   linkHover: "#ad4804",
 };
@@ -37,46 +33,30 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
     <View style={styles.screen}>
       <StatusBar style="light" />
 
-      <View
-        style={[
-          styles.header,
-          { height: 105 + insets.top, paddingTop: insets.top },
-        ]}
-      >
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 400 105"
-          preserveAspectRatio="xMidYMid slice"
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
+      <View style={styles.headerShadow}>
+        <View
+          style={[
+            styles.header,
+            { height: 105 + insets.top, paddingTop: insets.top },
+          ]}
         >
-          <Defs>
-            <SvgLinearGradient
-              id="forgotPasswordHeaderGradient"
-              x1="0%"
-              y1="50%"
-              x2="100%"
-              y2="50%"
-            >
-              <Stop offset="0%" stopColor="#171719" />
-              <Stop offset="15.385%" stopColor="#8a260d" />
-              <Stop offset="70.571%" stopColor="#fe9000" />
-              <Stop offset="90.504%" stopColor="#ad4804" />
-              <Stop offset="100%" stopColor="#5c0007" />
-            </SvgLinearGradient>
-          </Defs>
-          <Rect width="400" height="105" fill="url(#forgotPasswordHeaderGradient)" />
-        </Svg>
-        <Txt
-          size={28}
-          weight="bold"
-          color={colors.white}
-          accessibilityRole="header"
-          style={styles.headerTitle}
-        >
-          Forgot Password?
-        </Txt>
+          <LinearGradient
+            colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
+            locations={[0, 0.15385, 0.70571, 0.90504, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Txt
+            size={28}
+            weight="bold"
+            color={colors.white}
+            accessibilityRole="header"
+            style={styles.headerTitle}
+          >
+            Forgot Password?
+          </Txt>
+        </View>
       </View>
 
       <ScrollView
@@ -91,12 +71,10 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
           accessible
           accessibilityLabel="Account recovery identification"
         >
-          <BadgeHelp size={70} color={ui.maroon} strokeWidth={1.8} />
-          <ShieldAlert
-            size={28}
-            color={ui.orange}
-            strokeWidth={2}
-            style={styles.alertIcon}
+          <SvgUri
+            uri={Image.resolveAssetSource(forgotPasswordIconSource).uri}
+            width={82}
+            height={118}
           />
         </View>
 
@@ -120,7 +98,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
             style={({ pressed }) => [
               styles.button,
               pressed && {
-                backgroundColor: ui.orangePressed,
+                opacity: 0.85,
                 transform: [{ scale: 0.99 }],
               },
             ]}
@@ -153,6 +131,16 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.bg },
+  headerShadow: {
+    backgroundColor: "#171719",
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
   header: {
     alignItems: "center",
     justifyContent: "center",
@@ -160,11 +148,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
   },
   headerTitle: {
     width: "100%",
@@ -190,7 +173,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  alertIcon: { position: "absolute", right: 0, top: 20 },
   card: {
     width: "100%",
     padding: 24,
@@ -217,7 +199,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 24,
     borderRadius: 12,
-    backgroundColor: ui.orange,
+    backgroundColor: ui.button,
   },
   loginPrompt: { textAlign: "center", lineHeight: 20 },
   loginLink: { textDecorationLine: "underline" },
