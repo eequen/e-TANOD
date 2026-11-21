@@ -1,30 +1,47 @@
 import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Camera, ClipboardList, CircleCheck, Flame, House, LocateFixed, LucideIcon, MapPin, Mountain, RefreshCw, Send, Waves, Wind } from "lucide-react-native";
+import { CircleCheck, House, LocateFixed, MapPin, RefreshCw, Waves } from "lucide-react-native";
+import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { ScreenHeader } from "../components/ScreenHeader";
-import { StepHeading } from "../components/StepHeading";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { DisasterType, getErrorMessage, reportsApi, uploadsApi } from "../services/api";
-import { colors, fonts } from "../theme";
+import { fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportCasualty">;
 type LocationSource = "household" | "live";
 type LiveFix = { latitude: number; longitude: number };
 
-const DISASTERS: { type: DisasterType; icon: LucideIcon }[] = [
-  { type: "Fire", icon: Flame }, { type: "Typhoon", icon: Wind }, { type: "Landslide", icon: Mountain }, { type: "Flood", icon: Waves },
+const DISASTERS: { type: DisasterType; icon: number | null }[] = [
+  { type: "Fire", icon: require("../assets/icons/icon-fire.svg") },
+  { type: "Typhoon", icon: require("../assets/icons/icon-typhoon.svg") },
+  { type: "Landslide", icon: require("../assets/icons/icon-landslide.svg") },
+  { type: "Flood", icon: null },
 ];
+const photoIcon = require("../assets/icons/icon-photo.svg");
 const LOCATION_TIMEOUT_MS = 8000;
 const GPS_FAILURE = "Couldn't get your GPS location. Try again, or choose My household.";
+
+const ui = {
+  background: "#f5f4f2",
+  text: "#262626",
+  muted: "#69666a",
+  border: "#ddd9d5",
+  white: "#ffffff",
+  peach: "#fff1df",
+  orange: "#ff8c00",
+  red: "#d9081b",
+  dark: "#171719",
+  green: "#2d6a3a",
+  iconGray: "#4B4B4B",
+};
 
 const round6 = (value: number) => Number(value.toFixed(6));
 
@@ -161,16 +178,55 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <StatusBar style="light" />
-      <ScreenHeader title="Report Casualty / Damage" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.intro}>
-          <ClipboardList size={24} color={colors.maroon} />
-          <View style={styles.introText}>
-            <Txt size={14} weight="bold">Report a Casualty</Txt>
-            <Txt size={11} color={colors.muted}>Help us respond faster. Provide accurate information about the incident.</Txt>
+      <View style={styles.headerShadow}>
+        <View style={[styles.header, { height: 160 + insets.top, paddingTop: insets.top }]}>
+          <LinearGradient
+            colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
+            locations={[0, 0.15385, 0.70571, 0.90504, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.headerContent}>
+            <Pressable
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            >
+              <Txt size={28} color={ui.white} style={styles.backArrow}>←</Txt>
+            </Pressable>
+            <View style={styles.headerText}>
+              <Txt
+                size={24}
+                weight="bold"
+                color={ui.white}
+                accessibilityRole="header"
+                style={styles.workSansText}
+              >
+                Report Casualty
+              </Txt>
+              <Txt size={13} color={ui.white} style={styles.bodyText}>
+                Help us respond faster. Provide accurate information about the incident.
+              </Txt>
+            </View>
           </View>
         </View>
-        <StepHeading step={1} title="Where Is the Incident?" />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.sectionHeading}>
+          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
+            Where Is the Incident?
+          </Txt>
+          <Txt size={14} color={ui.muted} style={styles.bodyText}>
+            Choose where the incident happened
+          </Txt>
+        </View>
         <View style={styles.locationGrid}>
           <Pressable
             onPress={() => chooseLocation("household")}
@@ -178,9 +234,13 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             accessibilityRole="radio"
             accessibilityState={{ selected: locationSource === "household" }}
           >
-            <House size={24} color={locationSource === "household" ? colors.maroonDark : colors.maroon} />
-            <Txt size={13} weight="bold" color={locationSource === "household" ? colors.maroonDark : colors.text}>My household</Txt>
-            <Txt size={10} color={locationSource === "household" ? colors.maroonDark : colors.muted} style={styles.locCardHint}>The incident is at my home — I can be anywhere</Txt>
+            <House size={24} color={ui.iconGray} />
+            <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
+              My household
+            </Txt>
+            <Txt size={12} color={ui.muted} style={[styles.locCardHint, styles.bodyText]}>
+              The incident is at my home — I can be anywhere
+            </Txt>
           </Pressable>
           <Pressable
             onPress={() => chooseLocation("live")}
@@ -188,61 +248,129 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             accessibilityRole="radio"
             accessibilityState={{ selected: locationSource === "live" }}
           >
-            <LocateFixed size={24} color={locationSource === "live" ? colors.maroonDark : colors.maroon} />
-            <Txt size={13} weight="bold" color={locationSource === "live" ? colors.maroonDark : colors.text}>Live location</Txt>
-            <Txt size={10} color={locationSource === "live" ? colors.maroonDark : colors.muted} style={styles.locCardHint}>I'm at the scene right now</Txt>
+            <View style={styles.liveLocationIcon}>
+              <LocateFixed size={24} color={ui.iconGray} />
+            </View>
+            <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
+              Live location
+            </Txt>
+            <Txt size={12} color={ui.muted} style={[styles.locCardHint, styles.bodyText]}>
+              I'm at the scene right now
+            </Txt>
           </Pressable>
         </View>
         {locationSource === "household" && (
           <View style={styles.locNote}>
-            <House size={15} color={colors.maroon} />
-            <Txt size={11} color={colors.maroonDark} style={styles.locNoteText}>Reporting at your household address: {session?.household?.address ?? "not linked to a household"}</Txt>
+            <House size={15} color={ui.red} />
+            <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
+              Reporting at your household address: {session?.household?.address ?? "not linked to a household"}
+            </Txt>
           </View>
         )}
         {locationSource === "live" && (
           locating ? (
             <View style={styles.locNote}>
-              <ActivityIndicator size="small" color={colors.maroon} />
-              <Txt size={11} color={colors.maroonDark} style={styles.locNoteText}>Getting your GPS location…</Txt>
+              <ActivityIndicator size="small" color={ui.red} />
+              <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
+                Getting your GPS location…
+              </Txt>
             </View>
           ) : liveFix ? (
             <View style={[styles.locNote, styles.locNoteReady]}>
-              <CircleCheck size={15} color={colors.green} />
-              <Txt size={11} color={colors.green} style={styles.locNoteText}>Live location ready — the report will be pinned where you are standing.</Txt>
+              <CircleCheck size={15} color={ui.green} />
+              <Txt size={12} color={ui.green} style={[styles.locNoteText, styles.bodyText]}>
+                Live location ready — the report will be pinned where you are standing.
+              </Txt>
             </View>
           ) : locError ? (
             <View style={[styles.locNote, styles.locNoteError]}>
-              <MapPin size={15} color={colors.red} />
-              <Txt size={11} color={colors.maroonDark} style={styles.locNoteText}>{locError}</Txt>
+              <MapPin size={15} color={ui.red} />
+              <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
+                {locError}
+              </Txt>
               <Pressable onPress={retryLocate} style={styles.retry} accessibilityRole="button">
-                <RefreshCw size={13} color={colors.red} />
-                <Txt size={11} weight="bold" color={colors.red}>Retry</Txt>
+                <RefreshCw size={13} color={ui.red} />
+                <Txt size={12} weight="semibold" color={ui.red} style={styles.nunitoSemibold}>
+                  Retry
+                </Txt>
               </Pressable>
             </View>
           ) : null
         )}
-        <StepHeading step={2} title="Select Disaster Type" />
+
+        <View style={styles.sectionHeading}>
+          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
+            Select Disaster Type
+          </Txt>
+          <Txt size={14} color={ui.muted} style={styles.bodyText}>
+            Choose the type of disaster you are reporting
+          </Txt>
+        </View>
         <View style={styles.disasterGrid}>
-          {DISASTERS.map(({ type, icon: Icon }) => {
+          {DISASTERS.map(({ type, icon }) => {
             const selected = disaster === type;
             return (
-              <Pressable key={type} onPress={() => setDisaster(type)} style={[styles.disaster, selected && styles.disasterSelected]} accessibilityRole="radio" accessibilityState={{ selected }}>
-                <Icon size={26} color={selected ? colors.maroonDark : colors.white} />
-                <Txt size={13} weight="semibold" color={selected ? colors.maroonDark : colors.white}>{type}</Txt>
+              <Pressable
+                key={type}
+                onPress={() => setDisaster(type)}
+                style={[styles.disaster, selected && styles.disasterSelected]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+              >
+                {icon ? (
+                  <SvgUri uri={Image.resolveAssetSource(icon).uri} width={32} height={32} />
+                ) : (
+                  <Waves size={32} color={ui.iconGray} />
+                )}
+                <Txt size={14} weight="semibold" color={ui.text} style={[styles.disasterLabel, styles.nunitoSemibold]}>
+                  {type}
+                </Txt>
               </Pressable>
             );
           })}
         </View>
-        <StepHeading step={3} title="Capture / Upload Photo" />
+
+        <View style={styles.sectionHeading}>
+          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
+            Capture Photo
+          </Txt>
+          <Txt size={14} color={ui.muted} style={styles.bodyText}>
+            Take a photo of your situation
+          </Txt>
+        </View>
         <Pressable style={styles.photoBox} onPress={pickPhoto} accessibilityRole="button">
-          {photo ? <><Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" /><Txt size={11} weight="medium" color={colors.muted}>Tap to change photo</Txt></> : <><Camera size={26} color={colors.maroon} /><Txt size={11} weight="medium" color={colors.muted} style={styles.photoHint}>Tap to Take Photo or Upload from Gallery</Txt></>}
+          {photo ? (
+            <>
+              <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" />
+              <Txt size={13} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
+                Tap to change photo
+              </Txt>
+            </>
+          ) : (
+            <>
+              <SvgUri uri={Image.resolveAssetSource(photoIcon).uri} width={40} height={40} />
+              <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
+                Tap to Take Photo
+              </Txt>
+            </>
+          )}
         </Pressable>
-        <Txt size={10} color={colors.muted}>Only attach a photo needed for this report; avoid including bystanders or unnecessary personal details.</Txt>
-        <StepHeading step={4} title="Description" />
+        <Txt size={11} color={ui.muted} style={styles.bodyText}>
+          Only attach a photo needed for this report; avoid including bystanders or unnecessary personal details.
+        </Txt>
+
+        <View style={styles.sectionHeading}>
+          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
+            Description
+          </Txt>
+          <Txt size={14} color={ui.muted} style={styles.bodyText}>
+            Provide details about the casualty and the situation
+          </Txt>
+        </View>
         <TextInput
           style={styles.description}
-          placeholder="Provide details about the casualty and the situation."
-          placeholderTextColor={colors.muted}
+          placeholder="Type here"
+          placeholderTextColor={ui.muted}
           value={description}
           onChangeText={setDescription}
           multiline
@@ -250,31 +378,162 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
           maxLength={1000}
         />
         <ErrorBanner message={error} />
-        <Button label="Submit Report" variant="dark" onPress={onSubmit} loading={submitting} icon={<Send size={18} color={colors.white} />} />
+        <Pressable
+          onPress={onSubmit}
+          disabled={submitting}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.submitButton,
+            submitting && styles.submitDisabled,
+            pressed && !submitting && styles.pressed,
+          ]}
+        >
+          {submitting ? (
+            <ActivityIndicator size="small" color={ui.white} />
+          ) : (
+            <Txt size={16} weight="bold" color={ui.white} style={styles.workSansText}>
+              Submit
+            </Txt>
+          )}
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 18 },
-  intro: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.blush, borderRadius: 10, padding: 14 },
-  introText: { flex: 1, gap: 2 },
-  locationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  locCard: { width: "48%", flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 16 },
-  locCardSelected: { backgroundColor: colors.blush, borderColor: colors.maroon },
-  locCardHint: { textAlign: "center", lineHeight: 14 },
-  locNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
-  locNoteText: { flex: 1, lineHeight: 16 },
-  locNoteReady: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.green },
-  locNoteError: { borderWidth: 1, borderColor: colors.red },
-  retry: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.red },
+  screen: { flex: 1, backgroundColor: ui.background },
+  headerShadow: {
+    backgroundColor: ui.dark,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: "#000000",
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  header: {
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: "hidden",
+  },
+  headerContent: { flexDirection: "row", alignItems: "center", gap: 14 },
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
+  backArrow: { lineHeight: 32, marginTop: -3 },
+  headerText: { flex: 1, gap: 4 },
+  workSansText: { fontFamily: fonts.workSansBold },
+  bodyText: { fontFamily: fonts.nunitoRegular, lineHeight: 20 },
+  nunitoSemibold: { fontFamily: fonts.nunitoSemibold },
+  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
+  sectionHeading: { gap: 3 },
+  locationGrid: { flexDirection: "row", gap: 12 },
+  locCard: {
+    flex: 1,
+    minHeight: 152,
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 9,
+    padding: 16,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.border,
+    borderRadius: 16,
+    shadowColor: "#1f140f",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  locCardSelected: { backgroundColor: ui.peach, borderWidth: 1.5, borderColor: ui.orange },
+  locCardHint: { lineHeight: 17 },
+  liveLocationIcon: { marginTop: -2 },
+  locNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.border,
+  },
+  locNoteText: { flex: 1, lineHeight: 18 },
+  locNoteReady: { backgroundColor: "#e6f3ea", borderColor: ui.green },
+  locNoteError: { backgroundColor: ui.peach, borderColor: ui.red },
+  retry: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.red,
+  },
   disasterGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  disaster: { width: "48%", flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.maroon, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 16 },
-  disasterSelected: { backgroundColor: colors.gold },
-  photoBox: { alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, borderStyle: "dashed", borderRadius: 10, paddingVertical: 24, paddingHorizontal: 12, overflow: "hidden" },
-  photo: { width: "100%", height: 180, borderRadius: 8 },
-  photoHint: { textAlign: "center" },
-  description: { backgroundColor: colors.surface, borderRadius: 10, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, minHeight: 96, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.text },
+  disaster: {
+    width: "48%",
+    flexGrow: 1,
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ui.border,
+    backgroundColor: ui.white,
+    shadowColor: "#1f140f",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  disasterSelected: { backgroundColor: ui.peach, borderWidth: 1.5, borderColor: ui.orange },
+  disasterLabel: { flex: 1, color: ui.text },
+  photoBox: {
+    minHeight: 150,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ui.border,
+    backgroundColor: ui.white,
+  },
+  photo: { width: "100%", height: 180, borderRadius: 12 },
+  description: {
+    minHeight: 140,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ui.border,
+    backgroundColor: ui.white,
+    fontFamily: fonts.nunitoRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: ui.text,
+  },
+  submitButton: {
+    width: "100%",
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: ui.dark,
+  },
+  submitDisabled: { opacity: 0.7 },
+  pressed: { opacity: 0.82 },
 });

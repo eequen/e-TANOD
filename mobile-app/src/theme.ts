@@ -21,4 +21,7 @@ export const fonts = {
   medium: "Inter_500Medium",
   semibold: "Work Sans_600SemiBold",
   bold: "Work Sans_800Bold",
+  workSansBold: "WorkSans_700Bold",
+  nunitoRegular: "NunitoSans_400Regular",
+  nunitoSemibold: "NunitoSans_600SemiBold",
 };
