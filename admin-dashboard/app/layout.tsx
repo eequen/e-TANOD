@@ -1,6 +1,6 @@
 import "./globals.css";
 
-export const metadata = { title: "e-TANOD Admin", description: "Barangay casualty reporting dashboard" };
+export const metadata = { title: "e-TANOD Admin", description: "e-TANOD barangay casualty reporting dashboard" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

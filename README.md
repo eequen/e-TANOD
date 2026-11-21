@@ -1,4 +1,6 @@
-# Barangay-Based Casualty Reporting System
+# e-TANOD
+
+**Every-home Tracking and Alert Network for Disaster Casualty Reporting**
 
 A development-stage resident casualty-reporting app and API using synthetic
 data for Barangay Tabangao Ambulong, Batangas City.

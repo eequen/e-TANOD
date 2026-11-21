@@ -46,7 +46,7 @@ slides 2, 3, 4, 6, 8, 9, 12, 15.
 **On screen**
 
 > **e-TANOD**
-> A Barangay-Based Casualty Reporting and Response System
+> Every-home Tracking and Alert Network for Disaster Casualty Reporting
 > Barangay Tabangao Ambulong, Batangas City
 > [Course] · [Group Name] · [Date]
 

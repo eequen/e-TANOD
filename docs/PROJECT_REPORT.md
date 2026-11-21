@@ -1,4 +1,4 @@
-# e-TANOD: A Barangay-Based Casualty Reporting and Response System
+# e-TANOD: Every-home Tracking and Alert Network for Disaster Casualty Reporting
 
 ### For Barangay Tabangao Ambulong, Batangas City
 
@@ -137,7 +137,7 @@ Specifically, the prototype must answer four sub-problems:
 
 ### 2.4 Objectives of the Study
 
-**General objective:** To design and develop a barangay-based casualty reporting system that
+**General objective:** To design and develop e-TANOD, a disaster casualty reporting system that
 improves the collection, verification, visualization, and reporting of disaster incidents.
 
 **Specific objectives:**
@@ -597,7 +597,7 @@ keeping high contrast for outdoor use. Key decisions:
 ### 5.2 Repository Structure
 
 ```text
-Barangay-Based-Casualty-Reporting-System/
+e-TANOD/
 ├── mobile-app/                 Expo resident app
 │   └── src/
 │       ├── components/         Shared UI components
@@ -1003,7 +1003,7 @@ does not collect them. This is more honest and more useful than showing zero.
 
 ## 8. Conclusion
 
-The project produced a working prototype of a barangay-based casualty reporting system. Residents can
+The project produced e-TANOD, a working prototype disaster casualty reporting system. Residents can
 register against census records, submit a structured report with a photo and location, and follow its
 status. Officials can review reports on a map, group nearby reports of the same disaster into a single
 cluster, update the cluster's status, inspect household vulnerability data, record a zone-targeted

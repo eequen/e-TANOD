@@ -1,4 +1,4 @@
--- Barangay-Based Casualty Reporting System
+-- e-TANOD
 -- Mock/synthetic seed data for development & demo (NOT real census data)
 -- DESTRUCTIVE: drops and recreates all project tables. Run only on a disposable database.
 
