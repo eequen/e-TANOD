@@ -1,9 +1,10 @@
 export const colors = {
-  maroon: "#7A1F2B",
-  maroonDark: "#54131D",
+  maroon: "#262626",
+  maroonDark: "#171719",
   gold: "#F2C14E",
   goldBorder: "#D9A929",
   blush: "#F8E9E9",
+  charcoal: "#262626",
   surface: "#F5F2F1",
   border: "#D9D1CE",
   muted: "#817B78",
@@ -18,6 +19,9 @@ export const colors = {
 export const fonts = {
   regular: "Inter_400Regular",
   medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
+  semibold: "Work Sans_600SemiBold",
+  bold: "Work Sans_800Bold",
+  workSansBold: "WorkSans_700Bold",
+  nunitoRegular: "NunitoSans_400Regular",
+  nunitoSemibold: "NunitoSans_600SemiBold",
 };

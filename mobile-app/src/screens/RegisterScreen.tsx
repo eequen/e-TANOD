@@ -1,21 +1,70 @@
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import { SvgUri } from "react-native-svg";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { AtSign, Check, Lock, Phone, ShieldCheck, User } from "lucide-react-native";
+import { Check, Eye, EyeOff } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
-import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { InputRow } from "../components/InputRow";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage } from "../services/api";
-import { colors } from "../theme";
+import { colors, fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 const MIN_PASSWORD_LENGTH = 8;
+
+const registrationIcons = {
+  name: require("../assets/icons/icon-name.svg"),
+  number: require("../assets/icons/icon-number.svg"),
+  username: require("../assets/icons/icon-username.svg"),
+  password: require("../assets/icons/icon-password.svg"),
+  shieldCheck: require("../assets/icons/icon-shield-check.svg"),
+};
+
+const ui = {
+  background: "#f5f4f2",
+  border: "#ddd9d5",
+  text: "#262626",
+  muted: "#69666a",
+  peach: "#fff1df",
+};
+
+type RegistrationFieldProps = TextInputProps & {
+  label: string;
+  icon: number;
+  password?: boolean;
+};
+
+function RegistrationField({ label, icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <View style={styles.field}>
+      <Txt size={12} weight="medium" color={ui.text}>{label}</Txt>
+      <View style={styles.inputRow}>
+        <SvgUri uri={Image.resolveAssetSource(icon).uri} width={18} height={18} />
+        <TextInput
+          {...inputProps}
+          style={[styles.input, style]}
+          placeholderTextColor={ui.muted}
+          secureTextEntry={password && !visible}
+        />
+        {password && (
+          <Pressable
+            onPress={() => setVisible((current) => !current)}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? "Hide password" : "Show password"}
+          >
+            {visible ? <EyeOff size={17} color={colors.maroon} /> : <Eye size={17} color={colors.maroon} />}
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
 
 export default function RegisterScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -55,36 +104,55 @@ export default function RegisterScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <StatusBar style="light" />
-      <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
-        <BrandLogo height={26} style={styles.headerLogo} />
-        <Txt size={18} weight="bold" color={colors.white}>Create Your e-TANOD Account</Txt>
-        <Txt size={12} color={colors.white} style={styles.headerSubtitle}>Register using details matched to a census record.</Txt>
-      </View>
-      <ScrollView style={styles.flex} contentContainerStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]} keyboardShouldPersistTaps="handled">
-        <Txt size={18} weight="bold">Register Your Account</Txt>
-        <Txt size={12} color={colors.muted}>Your name and mobile number are matched against census records; no one-time verification code is sent.</Txt>
-        <InputRow label="Name" icon={User} placeholder="Enter your full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" />
-        <InputRow label="Mobile Number" icon={Phone} placeholder="09XX XXX XXXX" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" />
-        <InputRow label="Create Username" icon={AtSign} placeholder="Choose a username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
-        <InputRow label="Create Password" icon={Lock} password placeholder="Enter your password" value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} />
-        <InputRow label="Confirm Password" icon={Lock} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
+      <StatusBar style="dark" />
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.body, { paddingTop: Math.max(24, insets.top + 10), paddingBottom: 24 + insets.bottom }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <BrandLogo height={43} variant="dark" />
+          <Txt size={25} weight="bold" color={ui.text} style={styles.title} accessibilityRole="header">
+            Create your Account
+          </Txt>
+          <Txt size={13} color={ui.muted} style={styles.subtitle}>
+            Register using details matched to a census record.
+          </Txt>
+        </View>
+        <View style={styles.form}>
+          <RegistrationField label="Name" icon={registrationIcons.name} placeholder="Enter your full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" />
+          <RegistrationField label="Mobile Number" icon={registrationIcons.number} placeholder="09XX XXX XXXX" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" />
+          <RegistrationField label="Create Username" icon={registrationIcons.username} placeholder="Choose a username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
+          <RegistrationField label="Create Password" icon={registrationIcons.password} password placeholder="Enter your password" value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} />
+          <RegistrationField label="Confirm Password" icon={registrationIcons.password} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
+        </View>
         <View style={styles.verifiedCard}>
-          <ShieldCheck size={22} color={colors.maroon} />
+          <SvgUri uri={Image.resolveAssetSource(registrationIcons.shieldCheck).uri} width={22} height={27} />
           <View style={styles.verifiedText}>
-            <Txt size={13} weight="bold">Census record match</Txt>
-            <Txt size={11} color={colors.muted}>Your household information is linked when your details match barangay census records.</Txt>
+            <Txt size={12} weight="bold" color={ui.text}>Census-Verified Account</Txt>
+            <Txt size={10} color={ui.text} style={styles.verifiedDescription}>
+              Your household information will be matched with barangay census records.
+            </Txt>
           </View>
         </View>
         <View style={styles.terms}>
-          <Pressable style={styles.checkboxButton} onPress={() => setAgreed((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} accessibilityLabel="Agree to the Terms and Privacy Notice">
-            <View style={[styles.checkbox, agreed && styles.checkboxOn]}>{agreed ? <Check size={12} color={colors.maroonDark} strokeWidth={3} /> : null}</View>
+          <Pressable
+            style={styles.checkboxButton}
+            onPress={() => setAgreed((value) => !value)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+            accessibilityLabel="Agree to the Terms and Privacy Policy"
+          >
+            <View style={styles.checkboxIcon}>
+              {agreed && <Check size={16} color={colors.maroon} />}
+            </View>
           </Pressable>
-          <Txt size={11} color={colors.muted}>
+          <Txt size={11} color={ui.muted}>
             I agree to the{" "}
             <Txt size={11} weight="bold" color={colors.maroon} accessibilityRole="link" onPress={() => setDocument("terms")}>Terms</Txt>
             {" and "}
-            <Txt size={11} weight="bold" color={colors.maroon} accessibilityRole="link" onPress={() => setDocument("privacy")}>Privacy Notice</Txt>
+            <Txt size={11} weight="bold" color={colors.maroon} accessibilityRole="link" onPress={() => setDocument("privacy")}>Privacy Policy</Txt>
           </Txt>
         </View>
         <Modal visible={document !== null} transparent animationType="slide" onRequestClose={() => setDocument(null)}>
@@ -116,8 +184,19 @@ export default function RegisterScreen({ navigation }: Props) {
           </View>
         </Modal>
         <ErrorBanner message={error} />
-        <Button label="Create Account" onPress={onSubmit} loading={submitting} />
-        <Txt size={12} weight="medium" color={colors.muted} style={styles.center}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={submitting}
+          onPress={onSubmit}
+          style={({ pressed }) => [styles.createAccountButton, pressed && styles.createAccountButtonPressed]}
+        >
+          {submitting ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Txt size={14} weight="bold" color={colors.white}>Create Account</Txt>
+          )}
+        </Pressable>
+        <Txt size={12} weight="medium" color={ui.muted} style={styles.center}>
           {"Already have an account?  "}
           <Txt size={12} weight="bold" color={colors.maroon} onPress={() => navigation.navigate("Login")}>Log In</Txt>
         </Txt>
@@ -127,17 +206,23 @@ export default function RegisterScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.white },
-  header: { backgroundColor: colors.maroon, paddingBottom: 24, paddingHorizontal: 20, gap: 10 },
-  headerLogo: { alignSelf: "flex-start" },
-  headerSubtitle: { textAlign: "center", alignSelf: "stretch" },
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
-  verifiedCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.blush, borderRadius: 10, padding: 14 },
+  flex: { flex: 1, backgroundColor: ui.background },
+  body: { flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, gap: 20 },
+  header: { alignItems: "center", gap: 10 },
+  title: { fontFamily: fonts.bold, textAlign: "center", lineHeight: 32 },
+  subtitle: { textAlign: "center", lineHeight: 19 },
+  form: { gap: 14 },
+  field: { gap: 6 },
+  inputRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: ui.border, borderRadius: 10, paddingHorizontal: 12, backgroundColor: colors.white },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, color: ui.text, fontFamily: fonts.regular, fontSize: 13 },
+  verifiedCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: ui.peach, borderWidth: 1, borderColor: ui.border, borderRadius: 10, padding: 12 },
   verifiedText: { flex: 1, gap: 2 },
+  verifiedDescription: { lineHeight: 14 },
   terms: { flexDirection: "row", alignItems: "center", gap: 8 },
-  checkboxButton: { padding: 2 },
-  checkbox: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  checkboxOn: { backgroundColor: colors.gold, borderColor: colors.goldBorder },
+  checkboxButton: { padding: 0 },
+  checkboxIcon: { width: 24, height: 24, alignItems: "center", justifyContent: "center", backgroundColor: "transparent", borderWidth: 2, borderColor: colors.maroon, borderRadius: 6 },
+  createAccountButton: { height: 52, width: "100%", borderRadius: 12, backgroundColor: "#262626", alignItems: "center", justifyContent: "center" },
+  createAccountButtonPressed: { opacity: 0.82 },
   center: { textAlign: "center" },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,.45)" },
   modal: { maxHeight: "82%", gap: 14, padding: 20, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: colors.white },
