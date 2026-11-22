@@ -13,7 +13,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import MapView, { Marker, Region } from "react-native-maps";
+import { WebView } from "react-native-webview";
 import { Bell, MapPin, Search } from "lucide-react-native";
 import Svg, {
   Defs,
@@ -29,6 +29,7 @@ import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { useUnreadBulletins } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
+import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
 import { colors, fonts } from "../theme";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -115,12 +116,7 @@ const SERVICES: Service[] = [
   },
 ];
 
-const DEFAULT_MAP_REGION: Region = {
-  latitude: 13.716877,
-  longitude: 121.076546,
-  latitudeDelta: 0.012,
-  longitudeDelta: 0.012,
-};
+const DEFAULT_MAP_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 
 function GradientBackground({
   id,
@@ -167,6 +163,30 @@ export default function HomeScreen() {
   const visibleServices = SERVICES.filter((service) =>
     service.label.toLowerCase().includes(search.trim().toLowerCase()),
   );
+
+  // Static Leaflet preview: Expo Go ships an expired Google key, so the native
+  // MapView renders black tiles. pointerEvents="none" lets taps fall through
+  // to the card's Pressable (which opens the full resident map).
+  const previewHtml = React.useMemo(() => {
+    const points: MapPoint[] = [];
+    if (session?.household) {
+      points.push({
+        latitude: session.household.latitude,
+        longitude: session.household.longitude,
+        color: colors.maroon,
+        radius: 10,
+        title: "Your household",
+        detail: esc(session.household.address),
+        label: "🏠 Your household",
+      });
+    }
+    const center = session?.household
+      ? { latitude: session.household.latitude, longitude: session.household.longitude }
+      : DEFAULT_MAP_CENTER;
+    return buildMapHtml(center, session?.household ? 15 : 13, points, { interactive: false });
+  }, [session?.household]);
+  // Stable source identity so typing in the search box never reloads the WebView.
+  const previewSource = React.useMemo(() => ({ html: previewHtml }), [previewHtml]);
 
   return (
     <View style={styles.screen}>
@@ -248,34 +268,14 @@ export default function HomeScreen() {
           accessibilityRole="button"
           accessibilityLabel="View Resident Map"
         >
-          <MapView
+          <WebView
+            source={previewSource}
             style={styles.map}
-            initialRegion={
-              session?.household
-                ? {
-                    latitude: session.household.latitude,
-                    longitude: session.household.longitude,
-                    latitudeDelta: 0.008,
-                    longitudeDelta: 0.008,
-                  }
-                : DEFAULT_MAP_REGION
-            }
-            scrollEnabled={false}
-            zoomEnabled={false}
-            pitchEnabled={false}
-            rotateEnabled={false}
-          >
-            {session?.household && (
-              <Marker
-                coordinate={{
-                  latitude: session.household.latitude,
-                  longitude: session.household.longitude,
-                }}
-                title="Your household"
-                pinColor={colors.maroon}
-              />
-            )}
-          </MapView>
+            pointerEvents="none"
+            javaScriptEnabled
+            domStorageEnabled
+            originWhitelist={["*"]}
+          />
           <View style={styles.mapLabel}>
             <MapPin size={15} color={colors.white} />
             <Txt size={12} weight="bold" color={colors.white}>

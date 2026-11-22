@@ -11,47 +11,17 @@ import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage, reportsApi, CasualtyReport } from "../services/api";
+import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
 const DEFAULT_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 const GPS_COLOR = "#2563eb";
 
-type MapPoint = {
-  latitude: number;
-  longitude: number;
-  color: string;
-  radius: number;
-  title: string;
-  detail: string;
-  /** Permanent label drawn above the marker (used for the resident's own house). */
-  label?: string;
-};
-
 function priorityColor(priorityTag: CasualtyReport["priorityTag"]): string {
   if (priorityTag === "Red") return colors.red;
   if (priorityTag === "Orange") return colors.pinOrange;
   return colors.green;
-}
-
-function esc(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function buildMapHtml(center: { latitude: number; longitude: number }, zoom: number, points: MapPoint[]): string {
-  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />`
-    + `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />`
-    + `<style>html,body,#m{height:100%;margin:0;padding:0;background:#e9ede6}.leaflet-container{font:12px/1.4 system-ui,sans-serif}`
-    + `.leaflet-tooltip.own-label{background:${colors.maroon};color:${colors.white};border:none;font-weight:700;padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}`
-    + `.leaflet-tooltip.own-label:before{display:none}</style></head><body><div id="m"></div>`
-    + `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>`
-    + `var map=L.map('m',{zoomControl:true}).setView([${center.latitude},${center.longitude}],${zoom});`
-    + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
-    + `var PTS=${JSON.stringify(points)};`
-    + `PTS.forEach(function(p){var m=L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map);`
-    + `if(p.label){m.bindTooltip(p.label,{permanent:true,direction:'top',offset:[0,-p.radius-3],className:'own-label'});}`
-    + `m.bindPopup('<b>'+p.title+'</b><br/>'+p.detail);});`
-    + `</script></body></html>`;
 }
 
 export default function ResidentMapScreen({ navigation: _navigation }: Props) {
