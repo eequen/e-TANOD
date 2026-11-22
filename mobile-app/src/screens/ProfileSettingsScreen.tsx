@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Alert,
   Pressable,
@@ -9,6 +8,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bell,
   ChevronLeft,
@@ -51,6 +51,7 @@ const HEADER_GRADIENT = {
 };
 
 export default function ProfileSettingsScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { session, logout } = useAuth();
 
   const name = session?.member
@@ -243,7 +244,9 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
         </Pressable>
       </ScrollView>
 
-      <ResidentBottomBar active="ProfileSettings" />
+      <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
+        <ResidentBottomBar />
+      </View>
     </View>
   );
 }
@@ -308,10 +311,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingTop: 158,
     paddingHorizontal: 20,
-    paddingBottom: 128,
+    paddingBottom: 24,
     gap: 20,
   },
-
   /* Profile card */
   profileCard: {
     flexDirection: "row",
