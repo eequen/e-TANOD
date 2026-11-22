@@ -1,40 +1,79 @@
 import React from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { CircleUserRound, House, Phone } from "lucide-react-native";
+import { House, Phone, UserRound } from "lucide-react-native";
 import { RootStackParamList } from "../navigation/types";
-import { colors } from "../theme";
-import { Txt } from "./Txt";
+
+const ACTIVE_COLOR = "#E8890C";
+const INACTIVE_COLOR = "#FFFFFF";
+const BAR_BG = "#18181A";
+const BAR_BORDER = "#C4C4C8";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-type Tab = "Home" | "EmergencyPhonebook" | "ProfileSettings";
 
-export function ResidentBottomBar({ active }: { active: Tab }) {
+const TABS = [
+  {
+    key: "Home",
+    label: "Home",
+    route: "Home",
+    activeRoutes: ["Home"],
+    Icon: House,
+  },
+  {
+    key: "SOS",
+    label: "SOS",
+    route: "EmergencyPhonebook",
+    activeRoutes: ["EmergencyPhonebook"],
+    Icon: Phone,
+  },
+  {
+    key: "Profile",
+    label: "Profile",
+    route: "ProfileSettings",
+    activeRoutes: [
+      "ProfileSettings",
+      "PersonalInfo",
+      "HouseholdInfo",
+      "NotificationSettings",
+      "SecuritySettings",
+      "HelpSupport",
+    ],
+    Icon: UserRound,
+  },
+] as const;
+
+export function ResidentBottomBar() {
   const navigation = useNavigation<Nav>();
-  const items = [
-    { route: "Home" as const, label: "Home", icon: House },
-    { route: "EmergencyPhonebook" as const, label: "SOS", icon: Phone },
-    { route: "ProfileSettings" as const, label: "Profile", icon: CircleUserRound },
-  ];
+  const currentRoute = useNavigationState(
+    (state) => state.routes[state.index].name,
+  );
 
   return (
-    <View style={styles.bar}>
-      {items.map(({ route, label, icon: Icon }) => {
-        const selected = active === route;
+    <View style={styles.container}>
+      {TABS.map(({ key, label, route, activeRoutes, Icon }) => {
+        const isActive = activeRoutes.some(
+          (activeRoute) => activeRoute === currentRoute,
+        );
+        const color = isActive ? ACTIVE_COLOR : INACTIVE_COLOR;
+
         return (
           <Pressable
-            key={route}
-            style={styles.item}
-            onPress={() => navigation.navigate(route)}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            key={key}
+            style={styles.tab}
+            onPress={() => {
+              if (!isActive) navigation.navigate(route);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
             accessibilityLabel={label}
           >
-            <View style={[styles.icon, selected && styles.selectedIcon]}>
-              <Icon size={21} color={selected ? colors.maroon : colors.white} />
+            <View style={styles.iconBox}>
+              <Icon size={24} color={color} fill={color} />
             </View>
-            <Txt size={10} weight="bold" color={colors.white}>{label}</Txt>
+            <View style={styles.labelBox}>
+              <Text style={[styles.label, { color }]}>{label}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -43,8 +82,33 @@ export function ResidentBottomBar({ active }: { active: Tab }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { minHeight: 66, flexDirection: "row", alignItems: "center", justifyContent: "space-around", backgroundColor: colors.maroonDark, paddingHorizontal: 12, paddingBottom: 4 },
-  item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 1, minHeight: 58 },
-  icon: { width: 38, height: 38, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  selectedIcon: { width: 48, height: 48, backgroundColor: colors.white, marginTop: -14 },
+  container: {
+    flexDirection: "row",
+    marginHorizontal: 16,
+    marginBottom: 20,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BAR_BORDER,
+    backgroundColor: BAR_BG,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+  },
+  iconBox: {
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  labelBox: {
+    height: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 4,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
 });

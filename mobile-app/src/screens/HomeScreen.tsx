@@ -257,7 +257,7 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: 92 + Math.max(insets.bottom, 16) },
+          { paddingBottom: 108 + Math.max(insets.bottom, 16) },
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -343,10 +343,10 @@ export default function HomeScreen() {
       <View
         style={[
           styles.floatingNav,
-          { bottom: Math.max(insets.bottom, 16) + 8 },
+          { bottom: Math.max(insets.bottom, 16) - 12 },
         ]}
       >
-        <ResidentBottomBar active="Home" />
+        <ResidentBottomBar />
       </View>
     </View>
   );
@@ -460,10 +460,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   floatingNav: {
     position: "absolute",
-    left: 24,
-    right: 24,
-    height: 68,
-    maxWidth: 360,
+    left: 0,
+    right: 0,
+    height: 98,
+    maxWidth: 392,
     alignSelf: "center",
     borderRadius: 16,
     overflow: "hidden",
