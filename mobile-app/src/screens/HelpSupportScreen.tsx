@@ -1,13 +1,21 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Info, MessageSquareText, PhoneCall, Siren, TriangleAlert } from "lucide-react-native";
-import { ScreenHeader } from "../components/ScreenHeader";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ChevronLeft,
+  Info,
+  MessageSquareText,
+  PhoneCall,
+  Siren,
+  TriangleAlert,
+} from "lucide-react-native";
+import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { contactByKey, dial } from "../data/emergencyContacts";
 import { RootStackParamList } from "../navigation/types";
-import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "HelpSupport">;
 
@@ -19,94 +27,361 @@ const TIPS = [
   "For census details, household linking, or account recovery, visit the Barangay Hall with your valid ID.",
 ];
 
+const ui = {
+  background: "#f5f4f2",
+  text: "#262626",
+  muted: "#69666a",
+  border: "#ddd9d5",
+  white: "#ffffff",
+  red: "#d9081b",
+  dark: "#171719",
+};
+
 export default function HelpSupportScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const contacts = HELP_KEYS.map(contactByKey).filter((contact) => contact !== undefined);
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <ScreenHeader title="Help & support" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.intro}><Info size={16} color={colors.maroon} /><Txt size={11} color={colors.maroonDark} style={styles.introText}>In an emergency, call 911 first — it is free and answered 24/7 from any mobile phone. For barangay concerns, tap any number below to open your dialer.</Txt></View>
+      <LinearGradient
+        colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
+        locations={[0, 0.15385, 0.70571, 0.90504, 1]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={[styles.header, { paddingTop: insets.top }]}
+      >
+        <View style={styles.headerContent}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+          >
+            <ChevronLeft size={22} color={ui.white} />
+          </Pressable>
+          <Txt size={20} weight="bold" color={ui.white} accessibilityRole="header">
+            Help & Support
+          </Txt>
+        </View>
+      </LinearGradient>
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Call 911" style={({ pressed }) => [styles.hero, pressed && styles.pressed]} onPress={() => dial("911")}>
-          <View style={styles.heroBadge}><Siren size={24} color={colors.red} /></View>
-          <View style={styles.heroText}>
-            <Txt size={20} weight="bold" color={colors.white}>911</Txt>
-            <Txt size={10} color="#F2D8D4">National Emergency Hotline · 24/7</Txt>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: 32 + insets.bottom },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.introCard}>
+          <View style={styles.introIcon}>
+            <Info size={18} color={ui.white} />
           </View>
-          <View style={styles.heroCall}><PhoneCall size={15} color={colors.red} /><Txt size={12} weight="bold" color={colors.red}>Call</Txt></View>
-        </Pressable>
+          <Txt size={14} color={ui.text} style={styles.introText}>
+            In an emergency, call 911 first — it is free and answered 24/7 from any mobile phone.
+            For barangay concerns, tap any number below to open your dialer.
+          </Txt>
+        </View>
 
-        <View style={styles.sectionTitle}><PhoneCall size={18} color={colors.maroon} /><Txt size={15} weight="bold">Barangay & rescue contacts</Txt></View>
+        <View style={styles.emergencyCard}>
+          <View style={styles.emergencyHeader}>
+            <View style={styles.emergencyIcon}>
+              <Siren size={22} color={ui.white} />
+            </View>
+            <View style={styles.emergencyText}>
+              <Txt size={18} weight="bold" color={ui.white}>911</Txt>
+              <Txt size={13} color={ui.white}>National Emergency Hotline</Txt>
+              <Txt size={11} color="#d5d3d4">24/7 · Free from any mobile phone</Txt>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Call 911"
+            style={({ pressed }) => [styles.emergencyCall, pressed && styles.pressed]}
+            onPress={() => dial("911")}
+          >
+            <PhoneCall size={18} color={ui.white} />
+            <Txt size={14} weight="bold" color={ui.white}>Call 911</Txt>
+          </Pressable>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <PhoneCall size={20} color={ui.red} />
+          <Txt size={16} weight="bold" color={ui.text}>
+            Barangay & rescue contacts
+          </Txt>
+        </View>
+
         {contacts.map((contact) => {
           const ContactIcon = contact.icon;
           return (
-            <View key={contact.key} style={styles.contact}>
+            <View key={contact.key} style={styles.contactCard}>
               <View style={styles.contactHeader}>
-                <View style={styles.contactIcon}><ContactIcon size={18} color={colors.maroon} /></View>
+                <View style={styles.contactIcon}>
+                  <ContactIcon size={20} color={ui.white} />
+                </View>
                 <View style={styles.contactText}>
-                  <Txt size={13} weight="bold">{contact.name}</Txt>
-                  {contact.detail ? <Txt size={10} color={colors.muted}>{contact.detail}</Txt> : null}
+                  <Txt size={14} weight="semibold" color={ui.text}>
+                    {contact.name}
+                  </Txt>
+                  {contact.detail ? (
+                    <Txt size={12} color={ui.muted} style={styles.detailText}>
+                      {contact.detail}
+                    </Txt>
+                  ) : null}
                 </View>
               </View>
-              {contact.numbers.map((number, index) => (
+              {contact.numbers.map((number) => (
                 <Pressable
                   key={number}
                   accessibilityRole="button"
                   accessibilityLabel={`Call ${contact.name} at ${number}`}
-                  style={({ pressed }) => [styles.numberRow, index === 0 && styles.numberRowFirst, pressed && styles.numberRowPressed]}
+                  style={({ pressed }) => [styles.numberRow, pressed && styles.rowPressed]}
                   onPress={() => dial(number)}
                 >
-                  <PhoneCall size={14} color={colors.maroon} />
-                  <Txt size={13} weight="semibold" style={styles.numberText}>{number}</Txt>
-                  <View style={styles.callPill}><Txt size={10} weight="bold" color={colors.maroon}>CALL</Txt></View>
+                  <PhoneCall size={16} color={ui.red} />
+                  <Txt size={13} weight="semibold" color={ui.text} style={styles.numberText}>
+                    {number}
+                  </Txt>
+                  <View style={styles.callButton}>
+                    <Txt size={12} weight="bold" color={ui.white}>Call</Txt>
+                  </View>
                 </Pressable>
               ))}
             </View>
           );
         })}
 
-        <View style={styles.sectionTitle}><MessageSquareText size={18} color={colors.maroon} /><Txt size={15} weight="bold">How this app works</Txt></View>
-        <View style={styles.tips}>
+        <View style={styles.sectionHeader}>
+          <MessageSquareText size={20} color={ui.red} />
+          <Txt size={16} weight="bold" color={ui.text}>
+            How this app works
+          </Txt>
+        </View>
+        <View style={styles.tipsCard}>
           {TIPS.map((tip, index) => (
-            <View key={tip} style={styles.tip}>
-              <View style={styles.tipNumber}><Txt size={11} weight="bold" color={colors.maroon}>{index + 1}</Txt></View>
-              <Txt size={11} color={colors.muted} style={styles.tipText}>{tip}</Txt>
+            <View key={tip} style={styles.tipRow}>
+              <View style={styles.tipNumber}>
+                <Txt size={12} weight="bold" color={ui.white}>{index + 1}</Txt>
+              </View>
+              <Txt size={13} color={ui.muted} style={styles.tipText}>{tip}</Txt>
             </View>
           ))}
         </View>
 
-        <View style={styles.footer}><TriangleAlert size={14} color={colors.goldBorder} /><Txt size={10} color={colors.muted} style={styles.footerText}>This app supplements — it does not replace — calling 911 or going to the Barangay Hall for official assistance.</Txt></View>
+        <View style={styles.footerCard}>
+          <TriangleAlert size={18} color={ui.red} />
+          <Txt size={13} color={ui.muted} style={styles.footerText}>
+            This app supplements — it does not replace — calling 911 or going to the Barangay Hall
+            for official assistance.
+          </Txt>
+        </View>
       </ScrollView>
+
+      <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
+        <ResidentBottomBar />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
-  body: { padding: 17, gap: 11 },
-  intro: { flexDirection: "row", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
-  introText: { flex: 1, lineHeight: 16 },
-  hero: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.red },
-  heroBadge: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
-  heroText: { flex: 1, gap: 2 },
-  heroCall: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: colors.white },
-  pressed: { opacity: 0.85 },
-  sectionTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  contact: { borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  contactHeader: { flexDirection: "row", alignItems: "center", gap: 11, padding: 11 },
-  contactIcon: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: colors.blush },
-  contactText: { flex: 1, gap: 3 },
-  numberRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  numberRowFirst: { borderTopWidth: 0 },
-  numberRowPressed: { backgroundColor: colors.blush },
-  numberText: { flex: 1 },
-  callPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.blush, borderWidth: 1, borderColor: colors.border },
-  tips: { gap: 9, padding: 13, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
-  tip: { flexDirection: "row", gap: 9, alignItems: "flex-start" },
-  tipNumber: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.blush, marginTop: 1 },
-  tipText: { flex: 1, lineHeight: 16 },
-  footer: { flexDirection: "row", gap: 7, alignItems: "flex-start", padding: 4 },
-  footerText: { flex: 1, lineHeight: 15 },
+  screen: {
+    flex: 1,
+    backgroundColor: ui.background,
+  },
+  header: {
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: "hidden",
+    zIndex: 1,
+    paddingBottom: 12,
+  },
+  headerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 24,
+  },
+  backButton: {
+    width: 40,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scroll: {
+    flex: 1,
+    zIndex: 0,
+  },
+  scrollContent: {
+    paddingTop: 12,
+    paddingHorizontal: 24,
+    gap: 16,
+  },
+  introCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+    backgroundColor: ui.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ui.text,
+    padding: 16,
+    shadowColor: "#1f140f",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  introIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: ui.dark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  introText: {
+    flex: 1,
+    lineHeight: 20,
+  },
+  emergencyCard: {
+    gap: 16,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: ui.text,
+  },
+  emergencyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  emergencyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: ui.red,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emergencyText: {
+    flex: 1,
+    gap: 2,
+  },
+  emergencyCall: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    width: "100%",
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: ui.red,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 4,
+    marginTop: 4,
+  },
+  contactCard: {
+    borderRadius: 16,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.border,
+    overflow: "hidden",
+  },
+  contactHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+  },
+  contactIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: ui.dark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  contactText: {
+    flex: 1,
+    gap: 3,
+  },
+  detailText: {
+    lineHeight: 16,
+  },
+  numberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: ui.border,
+  },
+  rowPressed: {
+    backgroundColor: ui.background,
+  },
+  numberText: {
+    flex: 1,
+  },
+  callButton: {
+    minWidth: 64,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: ui.red,
+  },
+  tipsCard: {
+    gap: 14,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.border,
+  },
+  tipRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  tipNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: ui.dark,
+    marginTop: 1,
+  },
+  tipText: {
+    flex: 1,
+    lineHeight: 19,
+  },
+  footerCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: ui.white,
+    borderWidth: 1,
+    borderColor: ui.border,
+  },
+  footerText: {
+    flex: 1,
+    lineHeight: 19,
+  },
 });
