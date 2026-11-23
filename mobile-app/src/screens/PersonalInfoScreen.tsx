@@ -1,13 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-} from "react-native-reanimated";
-import { UserRound } from "lucide-react-native";
-import { CollapsingHeader, useCollapsingProgress } from "../components/CollapsingHeader";
+import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -47,16 +41,6 @@ export default function PersonalInfoScreen({ navigation }: Props) {
       subtitle="Your resident details"
       onBack={() => navigation.goBack()}
       onSettings={() => navigation.navigate("ProfileSettings")}
-      pinnedChild={
-        <View style={styles.pinnedRow}>
-          <View style={styles.pinnedAvatar}>
-            <UserRound size={17} color="#FFFFFF" />
-          </View>
-          <Txt size={14} weight="semibold" color={design.ink} numberOfLines={1}>
-            {name}
-          </Txt>
-        </View>
-      }
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
           <ResidentBottomBar />
@@ -134,18 +118,12 @@ export default function PersonalInfoScreen({ navigation }: Props) {
 }
 
 /**
- * The big identity card. Fades out as it passes behind the collapsing
- * header while the compact pinned row takes over.
+ * The resident identity card in the normal scroll flow below the header.
  */
 function IdentityCard({ name, censusLine }: { name: string; censusLine: string }) {
-  const progress = useCollapsingProgress();
-  const fadeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.7, 1], [1, 0], Extrapolation.CLAMP),
-  }));
-
   return (
-    <Animated.View
-      style={[styles.identity, fadeStyle]}
+    <View
+      style={styles.identity}
       accessible
       accessibilityLabel="Resident identity"
     >
@@ -158,7 +136,7 @@ function IdentityCard({ name, censusLine }: { name: string; censusLine: string }
           {censusLine}
         </Txt>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -173,31 +151,6 @@ function IconPlaceholder({ name }: { name: string }) {
 }
 
 const styles = StyleSheet.create({
-  pinnedRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: design.hairline,
-    shadowColor: "#1F140F",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  pinnedAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.maroonDark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   identity: {
     flexDirection: "row",
     alignItems: "center",

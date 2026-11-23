@@ -1,12 +1,4 @@
 import { Alert, Pressable, StyleSheet, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
-import { useRef, useState } from "react";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-} from "react-native-reanimated";
-import type { DerivedValue } from "react-native-reanimated";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -42,10 +34,6 @@ const SETTINGS_ICON_PLACEHOLDERS: Record<SettingIconName, LucideIcon> = {
   security: LockKeyhole,
   help: CircleHelp,
 };
-
-const HEADER_MAX_INSET_OFFSET = 191;
-const CARD_OVERLAP = 80;
-const ESTIMATED_CARD_HEIGHT = 126;
 
 export default function ProfileSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -116,24 +104,15 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
       subtitle="Account and household settings"
       onBack={() => navigation.goBack()}
       design={PROFILE_HEADER_DESIGN}
-      headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
-      cardOverlap={CARD_OVERLAP}
-      estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
       contentGap={20}
-      renderCard={(progress) => (
-        <ProfileCard
-          progress={progress}
-          name={name}
-          memberId={memberId}
-          address={address}
-        />
-      )}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
           <ResidentBottomBar />
         </View>
       }
     >
+      <ProfileCard name={name} memberId={memberId} address={address} />
+
       {/* Settings list */}
       <View style={styles.settingsSection}>
         <Txt size={12} weight="semibold" color="#817B78" style={styles.sectionLabel}>
@@ -198,85 +177,28 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
 }
 
 /**
- * Pinned profile card. Expanded layout matches the original design; as the
- * screen collapses the padding/avatar shrink, the name scales down, and the
- * secondary lines (member id / address) fade out and collapse to height 0.
- * Owns its own measurement hooks, so it must stay a component (renderCard
- * callbacks may not call hooks).
+ * Profile summary card in the normal scroll flow, below the collapsing header.
  */
 function ProfileCard({
-  progress,
   name,
   memberId,
   address,
 }: {
-  progress: DerivedValue<number>;
   name: string;
   memberId: string | number;
   address?: string;
 }) {
-  const [secondaryHeight, setSecondaryHeight] = useState(0);
-  const secondaryMeasured = useRef(false);
-
-  const handleSecondaryLayout = (event: LayoutChangeEvent) => {
-    if (secondaryMeasured.current) return;
-    const height = event.nativeEvent.layout.height;
-    if (height > 0) {
-      secondaryMeasured.current = true;
-      setSecondaryHeight(height);
-    }
-  };
-
-  const profileCardStyle = useAnimatedStyle(() => ({
-    padding: interpolate(progress.value, [0, 1], [18, 10]),
-    gap: interpolate(progress.value, [0, 1], [14, 10]),
-  }));
-  const avatarStyle = useAnimatedStyle(() => {
-    const size = interpolate(progress.value, [0, 1], [60, 40]);
-    return {
-      width: size,
-      height: size,
-      borderRadius: interpolate(progress.value, [0, 1], [22, 14]),
-    };
-  });
-  const avatarIconStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.7]) }],
-  }));
-  const nameStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.8]) }],
-  }));
-  const secondaryStyle = useAnimatedStyle(() => ({
-    height:
-      secondaryHeight > 0
-        ? interpolate(progress.value, [0, 1], [secondaryHeight, 0])
-        : undefined,
-    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
-  }));
-
   return (
-    <Animated.View style={[styles.profileCard, profileCardStyle]}>
-      <Animated.View style={[styles.avatar, avatarStyle]}>
-        <Animated.View style={avatarIconStyle}>
-          <UserRound size={28} color="#FFFFFF" />
-        </Animated.View>
-      </Animated.View>
+    <View style={styles.profileCard}>
+      <View style={styles.avatar}>
+        <UserRound size={28} color="#FFFFFF" />
+      </View>
 
       <View style={styles.profileText}>
-        <Animated.View
-          style={[
-            { alignSelf: "flex-start", transformOrigin: "0% 0%" },
-            nameStyle,
-          ]}
-        >
-          <Txt size={20} weight="bold" color="#262626" numberOfLines={1}>
-            {name}
-          </Txt>
-        </Animated.View>
-
-        <Animated.View
-          onLayout={handleSecondaryLayout}
-          style={[{ gap: 5, overflow: "hidden" }, secondaryStyle]}
-        >
+        <Txt size={20} weight="bold" color="#262626" numberOfLines={1}>
+          {name}
+        </Txt>
+        <View style={{ gap: 5 }}>
           <View style={styles.memberId}>
             <Txt size={11} weight="semibold" color="#69666A">
               MEMBER ID
@@ -293,9 +215,9 @@ function ProfileCard({
               </Txt>
             </View>
           ) : null}
-        </Animated.View>
+        </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 

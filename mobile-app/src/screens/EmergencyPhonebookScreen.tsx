@@ -1,12 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-} from "react-native-reanimated";
-import type { DerivedValue } from "react-native-reanimated";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneCall, Search, ShieldAlert, Siren } from "lucide-react-native";
@@ -18,11 +11,6 @@ import { RootStackParamList } from "../navigation/types";
 import { colors, fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "EmergencyPhonebook">;
-
-const HEADER_MAX_INSET_OFFSET = 199;
-const CARD_OVERLAP = 36;
-const ESTIMATED_CARD_HEIGHT = 160;
-const SEARCH_HEIGHT = 48;
 
 export default function EmergencyPhonebookScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -49,33 +37,28 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       subtitle="Important numbers for your community"
       onBack={() => navigation.goBack()}
       design={PROFILE_HEADER_DESIGN}
-      headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
-      cardOverlap={CARD_OVERLAP}
-      estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
       contentGap={14}
       keyboardShouldPersistTaps="handled"
-      headerBelowTitleHeight={SEARCH_HEIGHT}
-      headerBelowTitle={
-        <View style={styles.search}>
-          <Search size={17} color={colors.muted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search contacts or numbers"
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-            returnKeyType="search"
-            accessibilityLabel="Search emergency contacts"
-          />
-        </View>
-      }
-      renderCard={(progress) => <PhonebookCard progress={progress} />}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
           <ResidentBottomBar />
         </View>
       }
     >
+      <View style={styles.search}>
+        <Search size={17} color={colors.muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search contacts or numbers"
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          accessibilityLabel="Search emergency contacts"
+        />
+      </View>
+      <PhonebookCard />
+
       <View style={styles.note}>
         <ShieldAlert size={17} color={colors.red} />
         <Txt size={11} color={colors.maroonDark} style={styles.noteText}>
@@ -142,88 +125,28 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
 }
 
 /**
- * Pinned 911 card. The expanded layout matches the original design; while the
- * screen collapses the padding/gap shrink, the badge and "911" scale down, and
- * the "24/7" line fades out and collapses to height 0. The Call 911 button keeps
- * its full height so it stays visible and tappable in the compact state.
- * Owns its own measurement hooks, so it must stay a component.
+ * 911 card in the normal scroll flow below the search field.
  */
-function PhonebookCard({
-  progress,
-}: {
-  progress: DerivedValue<number>;
-}) {
-  const [sublineHeight, setSublineHeight] = useState(0);
-  const sublineMeasured = useRef(false);
-
-  const handleSublineLayout = (event: LayoutChangeEvent) => {
-    if (sublineMeasured.current) return;
-    const height = event.nativeEvent.layout.height;
-    if (height > 0) {
-      sublineMeasured.current = true;
-      setSublineHeight(height);
-    }
-  };
-
-  const heroStyle = useAnimatedStyle(() => ({
-    padding: interpolate(progress.value, [0, 1], [16, 10]),
-  }));
-  const heroTopStyle = useAnimatedStyle(() => ({
-    gap: interpolate(progress.value, [0, 1], [13, 8]),
-  }));
-  const badgeStyle = useAnimatedStyle(() => {
-    const size = interpolate(progress.value, [0, 1], [50, 36]);
-    return {
-      width: size,
-      height: size,
-      borderRadius: interpolate(progress.value, [0, 1], [25, 18]),
-    };
-  });
-  const heroTextStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.85]) }],
-  }));
-  const sirenStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.75]) }],
-  }));
-  const sublineStyle = useAnimatedStyle(() => ({
-    height:
-      sublineHeight > 0
-        ? interpolate(progress.value, [0, 1], [sublineHeight, 0])
-        : undefined,
-    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
-  }));
-
+function PhonebookCard() {
   return (
-    <Animated.View style={[styles.hero, heroStyle]}>
-      <Animated.View style={[styles.heroTop, heroTopStyle]}>
-        <Animated.View style={[styles.heroBadge, badgeStyle]}>
-          <Animated.View style={sirenStyle}>
-            <Siren size={26} color={colors.red} />
-          </Animated.View>
-        </Animated.View>
+    <View style={styles.hero}>
+      <View style={styles.heroTop}>
+        <View style={styles.heroBadge}>
+          <Siren size={26} color={colors.red} />
+        </View>
 
         <View style={styles.heroText}>
-          <Animated.View
-            style={[
-              { alignSelf: "flex-start", transformOrigin: "0% 0%" },
-              heroTextStyle,
-            ]}
-          >
-            <Txt size={26} weight="bold" color={colors.white}>911</Txt>
-          </Animated.View>
+          <Txt size={26} weight="bold" color={colors.white}>911</Txt>
           <Txt size={12} weight="semibold" color={colors.white}>
             National Emergency Hotline
           </Txt>
-          <Animated.View
-            onLayout={handleSublineLayout}
-            style={[sublineStyle, { overflow: "hidden" }]}
-          >
+          <View>
             <Txt size={10} color="#F2D8D4">
               24/7 • free from any mobile phone
             </Txt>
-          </Animated.View>
+          </View>
         </View>
-      </Animated.View>
+      </View>
 
       <Pressable
         accessibilityRole="button"
@@ -234,7 +157,7 @@ function PhonebookCard({
         <PhoneCall size={17} color={colors.red} />
         <Txt size={14} weight="bold" color={colors.red}>Call 911</Txt>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 }
 
