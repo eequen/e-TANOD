@@ -33,12 +33,14 @@ import { Txt } from "./Txt";
  *   content and never overlap it.
  * - The expanded header contains an eyebrow, a title row, and a subtitle.
  *   The labels fade and collapse while the title shrinks beside the back button.
+ * - The eyebrow, title, and subtitle share one text column, keeping their left
+ *   edges aligned beside the back button.
  * - The scroll distance equals the header's height change, so the first
  *   content item meets the collapsed header edge without being covered.
  *
  * Visual metrics (gradient stops, type sizes, paddings, corner radii, page
- * background) come from a `design` preset. The title row remains fixed while
- * only the label rows and title scale change.
+ * background) come from a `design` preset. Label rows collapse as the title
+ * scales down within the same text column.
  */
 
 /** Minimum touch target for the back button. */
@@ -344,14 +346,6 @@ export function CollapsingHeader({
           pointerEvents="none"
         />
 
-        {eyebrow ? (
-          <Animated.View style={[eyebrowStyle, { overflow: "hidden" }]}>
-            <Txt size={design.eyebrowSize} weight="semibold" color="rgba(255,255,255,0.76)">
-              {eyebrow}
-            </Txt>
-          </Animated.View>
-        ) : null}
-
         <View
           style={[styles.headerRow, { minHeight: design.rowMinHeight, gap: design.rowGap }]}
           pointerEvents="box-none"
@@ -366,33 +360,42 @@ export function CollapsingHeader({
             <ChevronLeft size={design.back.iconSize} color="#FFFFFF" />
           </Pressable>
 
-          <Animated.Text
-            style={[
-              styles.headerTitle,
-              {
-                color: "#FFFFFF",
-                fontFamily: fonts[design.titleWeight],
-                fontSize: design.titleSize,
-                lineHeight: design.titleLineHeight,
-              },
-              titleStyle,
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-          >
-            {title}
-          </Animated.Text>
+          <View style={styles.headerText}>
+            {eyebrow ? (
+              <Animated.View style={[eyebrowStyle, { overflow: "hidden" }]}>
+                <Txt size={design.eyebrowSize} weight="semibold" color="rgba(255,255,255,0.76)">
+                  {eyebrow}
+                </Txt>
+              </Animated.View>
+            ) : null}
 
+            <Animated.Text
+              style={[
+                styles.headerTitle,
+                {
+                  color: "#FFFFFF",
+                  fontFamily: fonts[design.titleWeight],
+                  fontSize: design.titleSize,
+                  lineHeight: design.titleLineHeight,
+                },
+                titleStyle,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {title}
+            </Animated.Text>
+
+            {subtitle ? (
+              <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
+                <Txt size={design.subtitleSize} color="rgba(255,255,255,0.9)">
+                  {subtitle}
+                </Txt>
+              </Animated.View>
+            ) : null}
+          </View>
         </View>
-
-        {subtitle ? (
-          <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
-            <Txt size={design.subtitleSize} color="rgba(255,255,255,0.9)">
-              {subtitle}
-            </Txt>
-          </Animated.View>
-        ) : null}
       </Animated.View>
 
       <Animated.ScrollView
@@ -434,8 +437,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  headerTitle: {
+  headerText: {
     flex: 1,
+  },
+  headerTitle: {
+    flexShrink: 1,
     textAlignVertical: "center",
   },
   pressed: {
