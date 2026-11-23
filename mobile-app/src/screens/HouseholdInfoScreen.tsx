@@ -64,7 +64,6 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
       title="Household Information"
       subtitle="Your household and family members"
       onBack={() => navigation.navigate("ProfileSettings")}
-      onSettings={() => navigation.navigate("ProfileSettings")}
       contentStyle={{
         flexGrow: 1,
         width: "100%",

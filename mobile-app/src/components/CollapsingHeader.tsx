@@ -18,7 +18,7 @@ import Animated, {
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Settings } from "lucide-react-native";
+import { ChevronLeft } from "lucide-react-native";
 import { fonts } from "../theme";
 import { Txt } from "./Txt";
 
@@ -32,8 +32,7 @@ import { Txt } from "./Txt";
  * - Only the header stays pinned. Cards and controls remain in the scroll
  *   content and never overlap it.
  * - The expanded header contains an eyebrow, a title row, and a subtitle.
- *   The labels fade and collapse while the title shrinks in place beside the
- *   back and settings buttons.
+ *   The labels fade and collapse while the title shrinks beside the back button.
  * - The scroll distance equals the header's height change, so the first
  *   content item meets the collapsed header edge without being covered.
  *
@@ -42,7 +41,7 @@ import { Txt } from "./Txt";
  * only the label rows and title scale change.
  */
 
-/** Minimum touch target for the back / gear buttons. */
+/** Minimum touch target for the back button. */
 const MIN_TOUCH_TARGET = 44;
 
 export type CollapsingHeaderDesign = {
@@ -62,7 +61,7 @@ export type CollapsingHeaderDesign = {
   rowGap: number;
   /** Gap between eyebrow / title / subtitle rows. */
   textGap: number;
-  /** Fixed title-row height; the back/title/settings remain aligned within it. */
+  /** Fixed title-row height; the back button and title remain aligned within it. */
   rowMinHeight: number;
   cornerRadiusExpanded: number;
   cornerRadiusCollapsed: number;
@@ -149,8 +148,6 @@ export type CollapsingHeaderProps = {
   title: string;
   subtitle?: string;
   onBack: () => void;
-  /** Renders the gear button at the top-right when provided. */
-  onSettings?: () => void;
   /** Visual preset; defaults to the settings sub-pages spec. */
   design?: CollapsingHeaderDesign;
   contentGap?: number;
@@ -165,7 +162,6 @@ export function CollapsingHeader({
   title,
   subtitle,
   onBack,
-  onSettings,
   design: designProp,
   contentGap = 16,
   contentStyle,
@@ -317,15 +313,6 @@ export function CollapsingHeader({
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
-  const gearButtonStyle = {
-    width: design.back.size,
-    height: design.back.size,
-    borderRadius: design.back.size / 2,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-  };
-
   return (
     <View style={[styles.screen, { backgroundColor: design.pageBackground }]}>
       <StatusBar style="light" />
@@ -397,17 +384,6 @@ export function CollapsingHeader({
             {title}
           </Animated.Text>
 
-          {onSettings ? (
-            <Pressable
-              onPress={onSettings}
-              hitSlop={backHitSlop}
-              style={({ pressed }) => [gearButtonStyle, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-            >
-              <Settings size={design.back.iconSize} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
         </View>
 
         {subtitle ? (

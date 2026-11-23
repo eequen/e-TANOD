@@ -139,7 +139,6 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
         title="Notifications"
         subtitle="Your alerts and message preferences"
         onBack={() => navigation.goBack()}
-        onSettings={() => navigation.navigate("ProfileSettings")}
         contentStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
         footer={
           <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>

@@ -40,7 +40,6 @@ export default function PersonalInfoScreen({ navigation }: Props) {
       title="Personal information"
       subtitle="Your resident details"
       onBack={() => navigation.goBack()}
-      onSettings={() => navigation.navigate("ProfileSettings")}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
           <ResidentBottomBar />
