@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+} from "react-native-reanimated";
+import type { DerivedValue } from "react-native-reanimated";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneCall, Search, ShieldAlert, Siren } from "lucide-react-native";
@@ -13,10 +19,10 @@ import { colors, fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "EmergencyPhonebook">;
 
-const HEADER_MAX = 252;
-const HEADER_MIN = 156;
+const HEADER_MAX_INSET_OFFSET = 199;
 const CARD_OVERLAP = 36;
 const ESTIMATED_CARD_HEIGHT = 160;
+const SEARCH_HEIGHT = 48;
 
 export default function EmergencyPhonebookScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -42,12 +48,12 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       title="Phonebook"
       subtitle="Important numbers for your community"
       onBack={() => navigation.goBack()}
-      headerMaxHeight={HEADER_MAX}
-      headerMinHeight={HEADER_MIN}
+      headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
       cardOverlap={CARD_OVERLAP}
       estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
       contentGap={14}
       keyboardShouldPersistTaps="handled"
+      headerBelowTitleHeight={SEARCH_HEIGHT}
       headerBelowTitle={
         <View style={styles.search}>
           <Search size={17} color={colors.muted} />
@@ -62,9 +68,7 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
           />
         </View>
       }
-      renderCard={(progress, nativeProgress) => (
-        <PhonebookCard progress={progress} nativeProgress={nativeProgress} />
-      )}
+      renderCard={(progress) => <PhonebookCard progress={progress} />}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
           <ResidentBottomBar />
@@ -145,10 +149,8 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
  */
 function PhonebookCard({
   progress,
-  nativeProgress,
 }: {
-  progress: Animated.AnimatedInterpolation<number>;
-  nativeProgress: Animated.AnimatedInterpolation<number>;
+  progress: DerivedValue<number>;
 }) {
   const [sublineHeight, setSublineHeight] = useState(0);
   const sublineMeasured = useRef(false);
@@ -162,43 +164,49 @@ function PhonebookCard({
     }
   };
 
-  const padding = progress.interpolate({ inputRange: [0, 1], outputRange: [16, 10] });
-  const rowGap = progress.interpolate({ inputRange: [0, 1], outputRange: [13, 8] });
-  const badgeSize = progress.interpolate({ inputRange: [0, 1], outputRange: [50, 36] });
-  const badgeRadius = progress.interpolate({ inputRange: [0, 1], outputRange: [25, 18] });
-  const heroScale = nativeProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] });
-  const sirenScale = nativeProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.75] });
-  const sublineOpacity = nativeProgress.interpolate({
-    inputRange: [0, 0.6],
-    outputRange: [1, 0],
-    extrapolate: "clamp",
+  const heroStyle = useAnimatedStyle(() => ({
+    padding: interpolate(progress.value, [0, 1], [16, 10]),
+  }));
+  const heroTopStyle = useAnimatedStyle(() => ({
+    gap: interpolate(progress.value, [0, 1], [13, 8]),
+  }));
+  const badgeStyle = useAnimatedStyle(() => {
+    const size = interpolate(progress.value, [0, 1], [50, 36]);
+    return {
+      width: size,
+      height: size,
+      borderRadius: interpolate(progress.value, [0, 1], [25, 18]),
+    };
   });
-  const sublineHeightStyle =
-    sublineHeight > 0
-      ? progress.interpolate({ inputRange: [0, 1], outputRange: [sublineHeight, 0] })
-      : undefined;
+  const heroTextStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.85]) }],
+  }));
+  const sirenStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.75]) }],
+  }));
+  const sublineStyle = useAnimatedStyle(() => ({
+    height:
+      sublineHeight > 0
+        ? interpolate(progress.value, [0, 1], [sublineHeight, 0])
+        : undefined,
+    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
+  }));
 
   return (
-    <Animated.View style={[styles.hero, { padding }]}>
-      <Animated.View style={[styles.heroTop, { gap: rowGap }]}>
-        <Animated.View
-          style={[
-            styles.heroBadge,
-            { width: badgeSize, height: badgeSize, borderRadius: badgeRadius },
-          ]}
-        >
-          <Animated.View style={{ transform: [{ scale: sirenScale }] }}>
+    <Animated.View style={[styles.hero, heroStyle]}>
+      <Animated.View style={[styles.heroTop, heroTopStyle]}>
+        <Animated.View style={[styles.heroBadge, badgeStyle]}>
+          <Animated.View style={sirenStyle}>
             <Siren size={26} color={colors.red} />
           </Animated.View>
         </Animated.View>
 
         <View style={styles.heroText}>
           <Animated.View
-            style={{
-              alignSelf: "flex-start",
-              transform: [{ scale: heroScale }],
-              transformOrigin: "0% 0%",
-            }}
+            style={[
+              { alignSelf: "flex-start", transformOrigin: "0% 0%" },
+              heroTextStyle,
+            ]}
           >
             <Txt size={26} weight="bold" color={colors.white}>911</Txt>
           </Animated.View>
@@ -207,11 +215,7 @@ function PhonebookCard({
           </Txt>
           <Animated.View
             onLayout={handleSublineLayout}
-            style={{
-              height: sublineHeightStyle,
-              opacity: sublineOpacity,
-              overflow: "hidden",
-            }}
+            style={[sublineStyle, { overflow: "hidden" }]}
           >
             <Txt size={10} color="#F2D8D4">
               24/7 • free from any mobile phone

@@ -1,6 +1,12 @@
-import { Alert, Animated, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import { useRef, useState } from "react";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+} from "react-native-reanimated";
+import type { DerivedValue } from "react-native-reanimated";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -37,8 +43,7 @@ const SETTINGS_ICON_PLACEHOLDERS: Record<SettingIconName, LucideIcon> = {
   help: CircleHelp,
 };
 
-const HEADER_MAX = 238;
-const HEADER_MIN = 145;
+const HEADER_MAX_INSET_OFFSET = 191;
 const CARD_OVERLAP = 80;
 const ESTIMATED_CARD_HEIGHT = 126;
 
@@ -110,15 +115,13 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
       title="Profile Settings"
       subtitle="Account and household settings"
       onBack={() => navigation.goBack()}
-      headerMaxHeight={HEADER_MAX}
-      headerMinHeight={HEADER_MIN}
+      headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
       cardOverlap={CARD_OVERLAP}
       estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
       contentGap={20}
-      renderCard={(progress, nativeProgress) => (
+      renderCard={(progress) => (
         <ProfileCard
           progress={progress}
-          nativeProgress={nativeProgress}
           name={name}
           memberId={memberId}
           address={address}
@@ -202,13 +205,11 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
  */
 function ProfileCard({
   progress,
-  nativeProgress,
   name,
   memberId,
   address,
 }: {
-  progress: Animated.AnimatedInterpolation<number>;
-  nativeProgress: Animated.AnimatedInterpolation<number>;
+  progress: DerivedValue<number>;
   name: string;
   memberId: string | number;
   address?: string;
@@ -225,42 +226,46 @@ function ProfileCard({
     }
   };
 
-  const padding = progress.interpolate({ inputRange: [0, 1], outputRange: [18, 10] });
-  const rowGap = progress.interpolate({ inputRange: [0, 1], outputRange: [14, 10] });
-  const avatarSize = progress.interpolate({ inputRange: [0, 1], outputRange: [60, 40] });
-  const avatarRadius = progress.interpolate({ inputRange: [0, 1], outputRange: [22, 14] });
-  const nameScale = nativeProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] });
-  const avatarIconScale = nativeProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] });
-  const secondaryOpacity = nativeProgress.interpolate({
-    inputRange: [0, 0.6],
-    outputRange: [1, 0],
-    extrapolate: "clamp",
+  const profileCardStyle = useAnimatedStyle(() => ({
+    padding: interpolate(progress.value, [0, 1], [18, 10]),
+    gap: interpolate(progress.value, [0, 1], [14, 10]),
+  }));
+  const avatarStyle = useAnimatedStyle(() => {
+    const size = interpolate(progress.value, [0, 1], [60, 40]);
+    return {
+      width: size,
+      height: size,
+      borderRadius: interpolate(progress.value, [0, 1], [22, 14]),
+    };
   });
-  const secondaryHeightStyle =
-    secondaryHeight > 0
-      ? progress.interpolate({ inputRange: [0, 1], outputRange: [secondaryHeight, 0] })
-      : undefined;
+  const avatarIconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.7]) }],
+  }));
+  const nameStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.8]) }],
+  }));
+  const secondaryStyle = useAnimatedStyle(() => ({
+    height:
+      secondaryHeight > 0
+        ? interpolate(progress.value, [0, 1], [secondaryHeight, 0])
+        : undefined,
+    opacity: interpolate(progress.value, [0, 0.6], [1, 0], Extrapolation.CLAMP),
+  }));
 
   return (
-    <Animated.View style={[styles.profileCard, { padding, gap: rowGap }]}>
-      <Animated.View
-        style={[
-          styles.avatar,
-          { width: avatarSize, height: avatarSize, borderRadius: avatarRadius },
-        ]}
-      >
-        <Animated.View style={{ transform: [{ scale: avatarIconScale }] }}>
+    <Animated.View style={[styles.profileCard, profileCardStyle]}>
+      <Animated.View style={[styles.avatar, avatarStyle]}>
+        <Animated.View style={avatarIconStyle}>
           <UserRound size={28} color="#FFFFFF" />
         </Animated.View>
       </Animated.View>
 
       <View style={styles.profileText}>
         <Animated.View
-          style={{
-            alignSelf: "flex-start",
-            transform: [{ scale: nameScale }],
-            transformOrigin: "0% 0%",
-          }}
+          style={[
+            { alignSelf: "flex-start", transformOrigin: "0% 0%" },
+            nameStyle,
+          ]}
         >
           <Txt size={20} weight="bold" color="#262626" numberOfLines={1}>
             {name}
@@ -269,12 +274,7 @@ function ProfileCard({
 
         <Animated.View
           onLayout={handleSecondaryLayout}
-          style={{
-            gap: 5,
-            height: secondaryHeightStyle,
-            opacity: secondaryOpacity,
-            overflow: "hidden",
-          }}
+          style={[{ gap: 5, overflow: "hidden" }, secondaryStyle]}
         >
           <View style={styles.memberId}>
             <Txt size={11} weight="semibold" color="#69666A">

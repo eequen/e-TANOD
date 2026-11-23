@@ -1,15 +1,21 @@
 import React, { useRef, useState } from "react";
 import {
-  Animated,
   LayoutChangeEvent,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   Pressable,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+} from "react-native-reanimated";
+import type { DerivedValue } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,13 +36,10 @@ import { Txt } from "./Txt";
  * - The list scrolls underneath both (header/card sit on a higher zIndex
  *   with solid backgrounds, so content never bleeds through).
  *
- * Implementation notes (Animated only, no third-party library):
+ * Implementation notes:
  *
- * - One scroll position feeds two identically clamped `progress` values
- *   (0 -> 1 over the collapse distance). `nativeProgress` drives
- *   transforms/opacity with `useNativeDriver: true`; `layoutProgress`
- *   drives height/top/padding, which the native driver cannot animate.
- *   Both come from the same event so they always describe the same frame.
+ * - One Reanimated shared scroll position drives all header and card styles
+ *   on the UI thread, including layout properties.
  * - The header uses `pointerEvents="box-none"` so swipes that start on the
  *   gradient still reach the ScrollView behind it.
  */
@@ -52,8 +55,11 @@ const TOP_PAD = 10;
 /** Natural heights of the eyebrow / subtitle rows; both collapse to 0. */
 const EYEBROW_MAX_HEIGHT = 15;
 const SUBTITLE_MAX_HEIGHT = 20;
-/** Distance between the title block and the pinned header slot (e.g. search bar). */
-const HEADER_SLOT_MARGIN = { max: 16, min: 4 };
+const HEADER_ROW_GAP = 7;
+const EXPANDED_HEADER_ROW_HEIGHT =
+  EYEBROW_MAX_HEIGHT + HEADER_ROW_GAP + 36 + HEADER_ROW_GAP + SUBTITLE_MAX_HEIGHT;
+const COLLAPSED_TITLE_ROW_HEIGHT = 56;
+const COLLAPSED_CARD_OVERLAP = 16;
 
 export type CollapsingHeaderScreenProps = {
   eyebrow?: string;
@@ -62,23 +68,18 @@ export type CollapsingHeaderScreenProps = {
   onBack: () => void;
   /** Expanded header height (matches the screen's current design). */
   headerMaxHeight: number;
-  /** Collapsed header height; the header pins here and stops. */
-  headerMinHeight: number;
   /** How far the pinned card reaches up into the header when fully expanded. */
   cardOverlap: number;
   /** First-paint guess of the card height; corrected from onLayout after mount. */
   estimatedCardHeight: number;
   /**
    * The pinned overlapping card.
-   * Arg 1: layout progress (heights/paddings/tops).
-   * Arg 2: native progress (transforms/opacity, `useNativeDriver: true`).
+   * Arg: normalized scroll progress from 0 (expanded) to 1 (collapsed).
    */
-  renderCard: (
-    progress: Animated.AnimatedInterpolation<number>,
-    nativeProgress: Animated.AnimatedInterpolation<number>
-  ) => React.ReactNode;
-  /** Content pinned inside the header under the title (e.g. the search bar). */
+  renderCard: (progress: DerivedValue<number>) => React.ReactNode;
+  /** Control pinned between the title row and the overlapping card. */
   headerBelowTitle?: React.ReactNode;
+  headerBelowTitleHeight?: number;
   contentGap?: number;
   contentStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
@@ -92,11 +93,11 @@ export function CollapsingHeaderScreen({
   subtitle,
   onBack,
   headerMaxHeight,
-  headerMinHeight,
   cardOverlap,
   estimatedCardHeight,
   renderCard,
   headerBelowTitle,
+  headerBelowTitleHeight = 0,
   contentGap = 16,
   contentStyle,
   keyboardShouldPersistTaps,
@@ -104,66 +105,71 @@ export function CollapsingHeaderScreen({
   children,
 }: CollapsingHeaderScreenProps) {
   const insets = useSafeAreaInsets();
+  const headerMinHeight =
+    insets.top + TOP_PAD + COLLAPSED_TITLE_ROW_HEIGHT + COLLAPSED_CARD_OVERLAP;
   const collapseDistance = Math.max(headerMaxHeight - headerMinHeight, 1);
 
-  // Native-driven copy: transforms/opacity (useNativeDriver: true).
-  const scrollNative = useRef(new Animated.Value(0)).current;
-  // JS-driven copy of the same scroll position: layout props (height/top/padding).
-  const scrollLayout = useRef(new Animated.Value(0)).current;
-
-  const onScroll = useRef(
-    Animated.event(
-      [{ nativeEvent: { contentOffset: { y: scrollNative } } }],
-      {
-        useNativeDriver: true,
-        listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-          scrollLayout.setValue(event.nativeEvent.contentOffset.y);
-        },
-      }
-    )
-  ).current;
-
-  const clamp = { inputRange: [0, collapseDistance], extrapolate: "clamp" as const };
-  const progressNative = scrollNative.interpolate({ ...clamp, outputRange: [0, 1] });
-  const progressLayout = scrollLayout.interpolate({ ...clamp, outputRange: [0, 1] });
-
-  // Header: height shrinks to HEADER_MIN and stops (clamp); never scrolls away.
-  const headerHeight = scrollLayout.interpolate({
-    ...clamp,
-    outputRange: [headerMaxHeight, headerMinHeight],
-  });
-  // Card: overlaps the header edge when expanded, pins beneath the header when collapsed.
-  const cardTop = scrollLayout.interpolate({
-    ...clamp,
-    outputRange: [headerMaxHeight - cardOverlap, headerMinHeight],
+  const scrollY = useSharedValue(0);
+  const progress = useDerivedValue(() =>
+    interpolate(scrollY.value, [0, collapseDistance], [0, 1], Extrapolation.CLAMP)
+  );
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
   });
 
-  // Header content — native (transforms/opacity).
-  const titleTranslateY = progressNative.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
-  const titleScale = progressNative.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] });
-  const eyebrowOpacity = progressNative.interpolate({
-    inputRange: [0, 0.35],
-    outputRange: [1, 0],
-    extrapolate: "clamp",
-  });
-  const subtitleOpacity = progressNative.interpolate({
-    inputRange: [0, 0.45],
-    outputRange: [1, 0],
-    extrapolate: "clamp",
-  });
-  // Header content — layout (heights/margins).
-  const eyebrowHeight = progressLayout.interpolate({
-    inputRange: [0, 1],
-    outputRange: [EYEBROW_MAX_HEIGHT, 0],
-  });
-  const subtitleHeight = progressLayout.interpolate({
-    inputRange: [0, 1],
-    outputRange: [SUBTITLE_MAX_HEIGHT, 0],
-  });
-  const headerSlotMarginTop = progressLayout.interpolate({
-    inputRange: [0, 1],
-    outputRange: [HEADER_SLOT_MARGIN.max, HEADER_SLOT_MARGIN.min],
-  });
+  const headerStyle = useAnimatedStyle(() => ({
+    height: interpolate(
+      progress.value,
+      [0, 1],
+      [headerMaxHeight, headerMinHeight],
+      Extrapolation.CLAMP
+    ),
+    borderBottomLeftRadius: interpolate(
+      progress.value,
+      [0, 1],
+      [30, 16],
+      Extrapolation.CLAMP
+    ),
+    borderBottomRightRadius: interpolate(
+      progress.value,
+      [0, 1],
+      [30, 16],
+      Extrapolation.CLAMP
+    ),
+  }));
+  const eyebrowStyle = useAnimatedStyle(() => ({
+    height: interpolate(progress.value, [0, 1], [EYEBROW_MAX_HEIGHT, 0]),
+    opacity: interpolate(progress.value, [0, 0.35], [1, 0], Extrapolation.CLAMP),
+  }));
+  const titleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.8]) }],
+  }));
+  const subtitleStyle = useAnimatedStyle(() => ({
+    height: interpolate(progress.value, [0, 1], [SUBTITLE_MAX_HEIGHT, 0]),
+    opacity: interpolate(progress.value, [0, 0.45], [1, 0], Extrapolation.CLAMP),
+  }));
+  const headerSlotStyle = useAnimatedStyle(() => ({
+    top: interpolate(
+      progress.value,
+      [0, 1],
+      [
+        headerMaxHeight - cardOverlap - headerBelowTitleHeight,
+        headerMinHeight - COLLAPSED_CARD_OVERLAP,
+      ],
+      Extrapolation.CLAMP
+    ),
+  }));
+  const cardSlotStyle = useAnimatedStyle(() => ({
+    top: interpolate(
+      progress.value,
+      [0, 1],
+      [
+        headerMaxHeight - cardOverlap,
+        headerMinHeight - COLLAPSED_CARD_OVERLAP + headerBelowTitleHeight,
+      ],
+      Extrapolation.CLAMP
+    ),
+  }));
 
   // Measure the expanded card once so the list starts exactly below it.
   const [cardHeight, setCardHeight] = useState(estimatedCardHeight);
@@ -177,7 +183,7 @@ export function CollapsingHeaderScreen({
     }
   };
 
-  // Fixed first-paint offset: expanded card bottom + the usual list gap.
+  // Keep the first content below the expanded pinned card and its header control.
   const contentPaddingTop = headerMaxHeight - cardOverlap + cardHeight + contentGap;
 
   return (
@@ -189,7 +195,8 @@ export function CollapsingHeaderScreen({
         pointerEvents="box-none"
         style={[
           styles.header,
-          { height: headerHeight, paddingTop: insets.top + TOP_PAD },
+          { paddingTop: insets.top + TOP_PAD },
+          headerStyle,
         ]}
       >
         <LinearGradient
@@ -214,11 +221,7 @@ export function CollapsingHeaderScreen({
           <View style={styles.headerText} pointerEvents="box-none">
             {eyebrow ? (
               <Animated.View
-                style={{
-                  height: eyebrowHeight,
-                  opacity: eyebrowOpacity,
-                  overflow: "hidden",
-                }}
+                style={[eyebrowStyle, { overflow: "hidden" }]}
               >
                 <Txt size={11} weight="semibold" color="rgba(255,255,255,0.76)">
                   {eyebrow}
@@ -227,11 +230,10 @@ export function CollapsingHeaderScreen({
             ) : null}
 
             <Animated.View
-              style={{
-                alignSelf: "flex-start",
-                transform: [{ translateY: titleTranslateY }, { scale: titleScale }],
-                transformOrigin: "0% 0%",
-              }}
+              style={[
+                { alignSelf: "flex-start", transformOrigin: "50% 50%" },
+                titleStyle,
+              ]}
             >
               <Txt size={28} weight="bold" color="#FFFFFF" style={styles.headerTitle}>
                 {title}
@@ -240,11 +242,7 @@ export function CollapsingHeaderScreen({
 
             {subtitle ? (
               <Animated.View
-                style={{
-                  height: subtitleHeight,
-                  opacity: subtitleOpacity,
-                  overflow: "hidden",
-                }}
+                style={[subtitleStyle, { overflow: "hidden" }]}
               >
                 <Txt size={14} color="rgba(255,255,255,0.9)">{subtitle}</Txt>
               </Animated.View>
@@ -252,19 +250,20 @@ export function CollapsingHeaderScreen({
           </View>
         </View>
 
-        {headerBelowTitle ? (
-          <Animated.View style={{ marginTop: headerSlotMarginTop }}>
-            {headerBelowTitle}
-          </Animated.View>
-        ) : null}
       </Animated.View>
+
+      {headerBelowTitle ? (
+        <Animated.View style={[styles.headerSlot, headerSlotStyle]}>
+          {headerBelowTitle}
+        </Animated.View>
+      ) : null}
 
       {/* Pinned overlapping card (above the header, above the list) */}
       <Animated.View
         onLayout={handleCardLayout}
-        style={[styles.cardSlot, { top: cardTop }]}
+        style={[styles.cardSlot, cardSlotStyle]}
       >
-        {renderCard(progressLayout, progressNative)}
+        {renderCard(progress)}
       </Animated.View>
 
       {/* Scrolling list — passes underneath the pinned header and card */}
@@ -306,8 +305,9 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 14,
+    minHeight: COLLAPSED_TITLE_ROW_HEIGHT,
   },
   backButton: {
     width: 42,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
-    gap: 5,
+    gap: HEADER_ROW_GAP,
   },
   headerTitle: {
     lineHeight: 36,
@@ -330,6 +330,13 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 3,
     elevation: 3,
+  },
+  headerSlot: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    zIndex: 4,
+    elevation: 4,
   },
   scroll: {
     flex: 1,
