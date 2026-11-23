@@ -76,6 +76,7 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
       title="Security"
       subtitle="Your password and security settings"
       onBack={() => navigation.goBack()}
+      centerHeaderContent
       contentStyle={{
         paddingHorizontal: 24,
         paddingBottom: 40,

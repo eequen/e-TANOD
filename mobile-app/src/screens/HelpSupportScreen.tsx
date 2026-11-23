@@ -44,6 +44,7 @@ export default function HelpSupportScreen({ navigation }: Props) {
       title="Help & Support"
       subtitle="Get help or contact the barangay"
       onBack={() => navigation.goBack()}
+      centerHeaderContent
       contentStyle={{ paddingHorizontal: 24, paddingBottom: 32 + insets.bottom }}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>

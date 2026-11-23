@@ -60,6 +60,7 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       title="Phonebook"
       subtitle="Important numbers for your community"
       onBack={() => navigation.goBack()}
+      centerHeaderContent
       design={PROFILE_HEADER_DESIGN}
       renderStickyContent={() => (
         <View style={styles.search}>

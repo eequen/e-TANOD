@@ -148,6 +148,8 @@ export type CollapsingHeaderProps = {
   title: string;
   subtitle?: string;
   onBack: () => void;
+  /** Centers the header text column in the gradient while expanded. */
+  centerHeaderContent?: boolean;
   /** Visual preset; defaults to the settings sub-pages spec. */
   design?: CollapsingHeaderDesign;
   contentGap?: number;
@@ -170,6 +172,7 @@ export function CollapsingHeader({
   title,
   subtitle,
   onBack,
+  centerHeaderContent = false,
   design: designProp,
   contentGap = 16,
   contentStyle,
@@ -220,6 +223,7 @@ export function CollapsingHeader({
   const titleSize = design.titleSize;
   const titleLineHeight = design.titleLineHeight;
 
+  const headerPaddingTop = design.headerPaddingTop;
   const headerPaddingBottom = design.headerPaddingBottom;
   const expandedHeaderPaddingBottom = design.expandedHeaderPaddingBottom;
   const textGap = design.textGap;
@@ -245,15 +249,25 @@ export function CollapsingHeader({
       [radiusExpanded, radiusCollapsed],
       Extrapolation.CLAMP
     ),
-    paddingBottom: interpolate(
-      progress.value,
-      [0, 1],
-      [
-        headerPaddingBottom + expandedHeaderPaddingBottom,
-        headerPaddingBottom,
-      ],
-      Extrapolation.CLAMP
-    ),
+    paddingTop: centerHeaderContent
+      ? interpolate(
+          progress.value,
+          [0, 1],
+          [insets.top, insets.top + headerPaddingTop],
+          Extrapolation.CLAMP
+        )
+      : insets.top + headerPaddingTop,
+    paddingBottom: centerHeaderContent
+      ? interpolate(progress.value, [0, 1], [0, headerPaddingBottom], Extrapolation.CLAMP)
+      : interpolate(
+          progress.value,
+          [0, 1],
+          [
+            headerPaddingBottom + expandedHeaderPaddingBottom,
+            headerPaddingBottom,
+          ],
+          Extrapolation.CLAMP
+        ),
     shadowOpacity: shadowOnCollapse
       ? interpolate(progress.value, [0, 0.1], [0, 0.16], Extrapolation.CLAMP)
       : 0,
@@ -357,6 +371,7 @@ export function CollapsingHeader({
         pointerEvents="box-none"
         style={[
           styles.header,
+          centerHeaderContent && styles.centeredHeaderContent,
           {
             paddingTop: insets.top + design.headerPaddingTop,
             paddingBottom: design.headerPaddingBottom + design.expandedHeaderPaddingBottom,
@@ -484,6 +499,9 @@ const styles = StyleSheet.create({
     right: 0,
     overflow: "hidden",
     zIndex: 2,
+  },
+  centeredHeaderContent: {
+    justifyContent: "center",
   },
   headerRow: {
     flexDirection: "row",
