@@ -7,10 +7,19 @@ import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/Collapsin
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { CATEGORIES, dial } from "../data/emergencyContacts";
+import type { Category, Contact } from "../data/emergencyContacts";
 import { RootStackParamList } from "../navigation/types";
 import { colors, fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "EmergencyPhonebook">;
+
+const NATIONAL_EMERGENCY: Contact = {
+  key: "national-emergency",
+  name: "911",
+  detail: "National Emergency Hotline · 24/7 • Free from any mobile phone",
+  icon: Siren,
+  numbers: ["911"],
+};
 
 export default function EmergencyPhonebookScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -18,15 +27,30 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
   const query = search.trim().toLowerCase();
 
   const visible = useMemo(
-    () =>
-      CATEGORIES.map((category) => ({
-        ...category,
-        contacts: category.contacts.filter((contact) => {
-          if (!query) return true;
-          const haystack = [category.label, contact.name, contact.detail ?? "", ...contact.numbers].join(" ").toLowerCase();
-          return haystack.includes(query);
-        }),
-      })).filter((category) => category.contacts.length > 0),
+    () => {
+      const categories: Category[] = [
+        {
+          key: "emergency",
+          label: "Emergency hotline",
+          icon: Siren,
+          contacts: [NATIONAL_EMERGENCY],
+        },
+        ...CATEGORIES,
+      ];
+
+      return categories
+        .map((category) => ({
+          ...category,
+          contacts: category.contacts.filter((contact) => {
+            if (!query) return true;
+            const haystack = [category.label, contact.name, contact.detail ?? "", ...contact.numbers]
+              .join(" ")
+              .toLowerCase();
+            return haystack.includes(query);
+          }),
+        }))
+        .filter((category) => category.contacts.length > 0);
+    },
     [query]
   );
 
@@ -57,8 +81,6 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
           accessibilityLabel="Search emergency contacts"
         />
       </View>
-      <PhonebookCard />
-
       <View style={styles.note}>
         <ShieldAlert size={17} color={colors.red} />
         <Txt size={11} color={colors.maroonDark} style={styles.noteText}>
@@ -76,41 +98,7 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
               <Txt size={15} weight="bold">{category.label}</Txt>
             </View>
             {category.contacts.map((contact) => {
-              const ContactIcon = contact.icon;
-              return (
-                <View key={contact.key} style={styles.contact}>
-                  <View style={styles.contactHeader}>
-                    <View style={styles.contactIcon}>
-                      <ContactIcon size={19} color={colors.maroon} />
-                    </View>
-                    <View style={styles.contactText}>
-                      <Txt size={13} weight="bold">{contact.name}</Txt>
-                      {contact.detail ? (
-                        <Txt size={10} color={colors.muted}>{contact.detail}</Txt>
-                      ) : null}
-                    </View>
-                  </View>
-                  {contact.numbers.map((number, index) => (
-                    <Pressable
-                      key={number}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Call ${contact.name} at ${number}`}
-                      style={({ pressed }) => [
-                        styles.numberRow,
-                        index === 0 && styles.numberRowFirst,
-                        pressed && styles.numberRowPressed,
-                      ]}
-                      onPress={() => dial(number)}
-                    >
-                      <PhoneCall size={15} color={colors.maroon} />
-                      <Txt size={13} weight="semibold" style={styles.numberText}>{number}</Txt>
-                      <View style={styles.callPill}>
-                        <Txt size={10} weight="bold" color={colors.maroon}>CALL</Txt>
-                      </View>
-                    </Pressable>
-                  ))}
-                </View>
-              );
+              return <PhonebookContactCard key={contact.key} contact={contact} />;
             })}
           </View>
         );
@@ -124,39 +112,43 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
   );
 }
 
-/**
- * 911 card in the normal scroll flow below the search field.
- */
-function PhonebookCard() {
-  return (
-    <View style={styles.hero}>
-      <View style={styles.heroTop}>
-        <View style={styles.heroBadge}>
-          <Siren size={26} color={colors.red} />
-        </View>
+function PhonebookContactCard({ contact }: { contact: Contact }) {
+  const ContactIcon = contact.icon;
 
-        <View style={styles.heroText}>
-          <Txt size={26} weight="bold" color={colors.white}>911</Txt>
-          <Txt size={12} weight="semibold" color={colors.white}>
-            National Emergency Hotline
+  return (
+    <View style={styles.contactCard}>
+      <View style={styles.contactHeader}>
+        <View style={styles.contactIcon}>
+          <ContactIcon size={20} color="#ffffff" />
+        </View>
+        <View style={styles.contactText}>
+          <Txt size={14} weight="semibold" color="#262626">
+            {contact.name}
           </Txt>
-          <View>
-            <Txt size={10} color="#F2D8D4">
-              24/7 • free from any mobile phone
+          {contact.detail ? (
+            <Txt size={12} color="#69666a" style={styles.detailText}>
+              {contact.detail}
             </Txt>
-          </View>
+          ) : null}
         </View>
       </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Call 911"
-        style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}
-        onPress={() => dial("911")}
-      >
-        <PhoneCall size={17} color={colors.red} />
-        <Txt size={14} weight="bold" color={colors.red}>Call 911</Txt>
-      </Pressable>
+      {contact.numbers.map((number) => (
+        <Pressable
+          key={number}
+          accessibilityRole="button"
+          accessibilityLabel={`Call ${contact.name} at ${number}`}
+          style={({ pressed }) => [styles.numberRow, pressed && styles.numberRowPressed]}
+          onPress={() => dial(number)}
+        >
+          <PhoneCall size={16} color="#d9081b" />
+          <Txt size={13} weight="semibold" color="#262626" style={styles.numberText}>
+            {number}
+          </Txt>
+          <View style={styles.callButton}>
+            <Txt size={12} weight="bold" color="#ffffff">Call</Txt>
+          </View>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -182,20 +174,49 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, lineHeight: 16 },
   category: { gap: 8 },
   sectionTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
-  contact: { borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  contactHeader: { flexDirection: "row", alignItems: "center", gap: 11, padding: 10 },
-  contactIcon: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: colors.blush },
+  contactCard: {
+    borderRadius: 16,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#ddd9d5",
+    overflow: "hidden",
+  },
+  contactHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+  },
+  contactIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: "#171719",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   contactText: { flex: 1, gap: 3 },
-  numberRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  numberRowFirst: { borderTopWidth: 0 },
-  numberRowPressed: { backgroundColor: colors.blush },
+  detailText: { lineHeight: 16 },
+  numberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#ddd9d5",
+  },
+  numberRowPressed: { backgroundColor: "#f5f4f2" },
   numberText: { flex: 1 },
-  callPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.blush, borderWidth: 1, borderColor: colors.border },
+  callButton: {
+    minWidth: 64,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: "#d9081b",
+  },
   empty: { textAlign: "center", padding: 20 },
-  hero: { borderRadius: 14, backgroundColor: colors.red, gap: 13 },
-  heroTop: { flexDirection: "row", alignItems: "center" },
-  heroBadge: { alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
-  heroText: { flex: 1, gap: 1 },
-  heroButton: { height: 46, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.white },
-  pressed: { opacity: 0.75 },
 });
