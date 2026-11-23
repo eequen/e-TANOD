@@ -31,7 +31,7 @@ import { Txt } from "./Txt";
  * scroll) and reverses smoothly when the user scrolls back up:
  *
  * - The header stays pinned. Content remains in the scroll flow unless a
- *   screen explicitly supplies a sticky card.
+ *   screen explicitly supplies sticky content.
  * - The expanded header contains an eyebrow, a title row, and a subtitle.
  *   The labels fade and collapse while the title shrinks beside the back button.
  * - The eyebrow, title, and subtitle share one text column, keeping their left
@@ -153,14 +153,14 @@ export type CollapsingHeaderProps = {
   contentGap?: number;
   contentStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
-  /** Optional screen-specific card that tracks scroll progress over the header. */
-  renderStickyCard?: (progress: DerivedValue<number>) => React.ReactNode;
-  /** Card overlap at the expanded header edge. */
-  stickyCardOverlap?: number;
-  /** Card overlap at the collapsed header edge. */
-  collapsedStickyCardOverlap?: number;
-  /** Initial card height estimate, corrected after layout. */
-  estimatedStickyCardHeight?: number;
+  /** Optional screen-specific content that tracks scroll progress under the header. */
+  renderStickyContent?: (progress: DerivedValue<number>) => React.ReactNode;
+  /** Sticky content overlap at the expanded header edge. */
+  stickyContentOverlap?: number;
+  /** Sticky content overlap at the collapsed header edge. */
+  collapsedStickyContentOverlap?: number;
+  /** Initial sticky content height estimate, corrected after layout. */
+  estimatedStickyContentHeight?: number;
   footer?: React.ReactNode;
   children: React.ReactNode;
 };
@@ -174,10 +174,10 @@ export function CollapsingHeader({
   contentGap = 16,
   contentStyle,
   keyboardShouldPersistTaps,
-  renderStickyCard,
-  stickyCardOverlap = 0,
-  collapsedStickyCardOverlap = 0,
-  estimatedStickyCardHeight = 0,
+  renderStickyContent,
+  stickyContentOverlap = 0,
+  collapsedStickyContentOverlap = 0,
+  estimatedStickyContentHeight = 0,
   footer,
   children,
 }: CollapsingHeaderProps) {
@@ -201,8 +201,8 @@ export function CollapsingHeader({
   const progress = useDerivedValue(() =>
     interpolate(scrollY.value, [0, collapseRange], [0, 1], Extrapolation.CLAMP)
   );
-  const [stickyCardHeight, setStickyCardHeight] = useState(estimatedStickyCardHeight);
-  const stickyCardMeasured = useRef(false);
+  const [stickyContentHeight, setStickyContentHeight] = useState(estimatedStickyContentHeight);
+  const stickyContentMeasured = useRef(false);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -295,23 +295,23 @@ export function CollapsingHeader({
       Extrapolation.CLAMP
     ),
   }));
-  const stickyCardPositionStyle = useAnimatedStyle(() => ({
+  const stickyContentPositionStyle = useAnimatedStyle(() => ({
     top: interpolate(
       progress.value,
       [0, 1],
       [
-        headerMaxHeight - stickyCardOverlap,
-        headerMinHeight - collapsedStickyCardOverlap,
+        headerMaxHeight - stickyContentOverlap,
+        headerMinHeight - collapsedStickyContentOverlap,
       ],
       Extrapolation.CLAMP
     ),
   }));
-  const handleStickyCardLayout = (event: LayoutChangeEvent) => {
-    if (stickyCardMeasured.current) return;
+  const handleStickyContentLayout = (event: LayoutChangeEvent) => {
+    if (stickyContentMeasured.current) return;
     const height = event.nativeEvent.layout.height;
     if (height > 0) {
-      stickyCardMeasured.current = true;
-      setStickyCardHeight(height);
+      stickyContentMeasured.current = true;
+      setStickyContentHeight(height);
     }
   };
 
@@ -336,8 +336,8 @@ export function CollapsingHeader({
       ? Math.max(0, viewportHeight + collapseRange - naturalContentHeight)
       : 0;
   extraBottomRef.current = extraBottom;
-  const contentPaddingTop = renderStickyCard
-    ? headerMaxHeight - stickyCardOverlap + stickyCardHeight + contentGap
+  const contentPaddingTop = renderStickyContent
+    ? headerMaxHeight - stickyContentOverlap + stickyContentHeight + contentGap
     : headerMaxHeight;
 
   const backHitSlop = Math.max(0, Math.ceil((MIN_TOUCH_TARGET - design.back.size) / 2));
@@ -441,12 +441,12 @@ export function CollapsingHeader({
         </View>
       </Animated.View>
 
-      {renderStickyCard ? (
+      {renderStickyContent ? (
         <Animated.View
-          onLayout={handleStickyCardLayout}
-          style={[styles.stickyCardSlot, stickyCardPositionStyle]}
+          onLayout={handleStickyContentLayout}
+          style={[styles.stickyContentSlot, stickyContentPositionStyle]}
         >
-          {renderStickyCard(progress)}
+          {renderStickyContent(progress)}
         </Animated.View>
       ) : null}
 
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
   },
-  stickyCardSlot: {
+  stickyContentSlot: {
     position: "absolute",
     left: 20,
     right: 20,

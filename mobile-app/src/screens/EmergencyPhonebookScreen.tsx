@@ -61,6 +61,21 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       subtitle="Important numbers for your community"
       onBack={() => navigation.goBack()}
       design={PROFILE_HEADER_DESIGN}
+      renderStickyContent={() => (
+        <View style={styles.search}>
+          <Search size={17} color={colors.muted} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search contacts or numbers"
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            returnKeyType="search"
+            accessibilityLabel="Search emergency contacts"
+          />
+        </View>
+      )}
+      estimatedStickyContentHeight={48}
       contentGap={14}
       keyboardShouldPersistTaps="handled"
       footer={
@@ -69,18 +84,6 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
         </View>
       }
     >
-      <View style={styles.search}>
-        <Search size={17} color={colors.muted} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search contacts or numbers"
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-          returnKeyType="search"
-          accessibilityLabel="Search emergency contacts"
-        />
-      </View>
       <View style={styles.note}>
         <ShieldAlert size={17} color={colors.red} />
         <Txt size={11} color={colors.maroonDark} style={styles.noteText}>

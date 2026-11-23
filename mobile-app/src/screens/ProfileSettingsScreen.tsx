@@ -115,7 +115,7 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
       subtitle="Account and household settings"
       onBack={() => navigation.goBack()}
       design={PROFILE_HEADER_DESIGN}
-      renderStickyCard={(progress) => (
+      renderStickyContent={(progress) => (
         <ProfileCard
           progress={progress}
           name={name}
@@ -123,9 +123,9 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
           address={address}
         />
       )}
-      stickyCardOverlap={PROFILE_CARD_OVERLAP}
-      collapsedStickyCardOverlap={PROFILE_CARD_COLLAPSED_OVERLAP}
-      estimatedStickyCardHeight={ESTIMATED_PROFILE_CARD_HEIGHT}
+      stickyContentOverlap={PROFILE_CARD_OVERLAP}
+      collapsedStickyContentOverlap={PROFILE_CARD_COLLAPSED_OVERLAP}
+      estimatedStickyContentHeight={ESTIMATED_PROFILE_CARD_HEIGHT}
       contentGap={20}
       footer={
         <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
