@@ -2,13 +2,10 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   View,
 } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,12 +13,12 @@ import {
   AlertTriangle,
   Bell,
   CheckCircle2,
-  ChevronLeft,
   CircleAlert,
   CloudSun,
   Info,
   Megaphone,
 } from "lucide-react-native";
+import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -77,13 +74,6 @@ function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
 }
-
-const HEADER_GRADIENT = {
-  colors: ["#171719", "#8A260D", "#FE9000", "#7B000A"] as const,
-  locations: [0, 0.15385, 0.30769, 1] as const,
-  start: { x: 0, y: 0 },
-  end: { x: 1, y: 0 },
-};
 
 export default function NotificationSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -143,36 +133,19 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
   const allOff = !prefs.evacuate && !prefs.advisory && !prefs.allClear;
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-
-      {/* Gradient header */}
-      <LinearGradient
-        colors={[...HEADER_GRADIENT.colors]}
-        locations={[...HEADER_GRADIENT.locations]}
-        start={HEADER_GRADIENT.start}
-        end={HEADER_GRADIENT.end}
-        style={styles.header}
-      >
-        <View style={styles.headerContent}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <ChevronLeft size={22} color="#FFFFFF" />
-          </Pressable>
-          <Txt size={20} weight="bold" color="#FFFFFF">
-            Notifications
-          </Txt>
-        </View>
-      </LinearGradient>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <>
+      <CollapsingHeader
+        eyebrow="STAY INFORMED"
+        title="Notifications"
+        subtitle="Your alerts and message preferences"
+        onBack={() => navigation.goBack()}
+        onSettings={() => navigation.navigate("ProfileSettings")}
+        contentStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+        footer={
+          <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
+            <ResidentBottomBar />
+          </View>
+        }
       >
         {/* Notice card */}
         <View style={styles.noticeCard}>
@@ -303,7 +276,7 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
             </Txt>
           </View>
         )}
-      </ScrollView>
+      </CollapsingHeader>
 
       {/* Status toast */}
       {status && (
@@ -318,60 +291,11 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
           </Txt>
         </View>
       )}
-
-      <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-        <ResidentBottomBar />
-      </View>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F4F2",
-  },
-
-  /* Header */
-  header: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 172,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-    zIndex: 1,
-  },
-  headerContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 52,
-  },
-  backButton: {
-    width: 40,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  /* Scroll */
-  scroll: {
-    flex: 1,
-    zIndex: 2,
-  },
-  scrollContent: {
-    paddingTop: 120,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    gap: 16,
-  },
-
   /* Notice */
   noticeCard: {
     flexDirection: "row",

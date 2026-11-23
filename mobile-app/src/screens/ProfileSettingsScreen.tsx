@@ -20,7 +20,7 @@ import {
   UsersRound,
 } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -110,11 +110,12 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
   };
 
   return (
-    <CollapsingHeaderScreen
+    <CollapsingHeader
       eyebrow="YOUR ACCOUNT"
       title="Profile Settings"
       subtitle="Account and household settings"
       onBack={() => navigation.goBack()}
+      design={PROFILE_HEADER_DESIGN}
       headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
       cardOverlap={CARD_OVERLAP}
       estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
@@ -192,7 +193,7 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
           </Txt>
         </View>
       </Pressable>
-    </CollapsingHeaderScreen>
+    </CollapsingHeader>
   );
 }
 

@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CircleAlert, Hash, House, MapPin, Navigation, UsersRound } from "lucide-react-native";
+import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -60,135 +59,83 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
     : [];
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <LinearGradient
-        colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
-        locations={[0, 0.15385, 0.70571, 0.90504, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={styles.header}
-      >
-        <View style={styles.headerContent}>
-          <Pressable
-            onPress={() => navigation.navigate("ProfileSettings")}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <Txt size={22} color={ui.white}>←</Txt>
-          </Pressable>
-          <Txt size={20} weight="bold" color={ui.white} accessibilityRole="header">
-            Household Information
-          </Txt>
+    <CollapsingHeader
+      eyebrow="YOUR HOUSEHOLD"
+      title="Household Information"
+      subtitle="Your household and family members"
+      onBack={() => navigation.navigate("ProfileSettings")}
+      onSettings={() => navigation.navigate("ProfileSettings")}
+      contentStyle={{
+        flexGrow: 1,
+        width: "100%",
+        maxWidth: 520,
+        alignSelf: "center",
+        paddingHorizontal: 24,
+        paddingBottom: 24 + insets.bottom,
+      }}
+      footer={
+        <View style={{ paddingBottom: Math.max(insets.bottom - 20, 0) }}>
+          <ResidentBottomBar />
         </View>
-      </LinearGradient>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[
-          styles.body,
-          { paddingBottom: 24 + insets.bottom },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {!household && <ErrorBanner message="Your account is not linked to a household. Visit the Barangay Hall to get linked." />}
-        {household && (
-          <View style={styles.card}>
-            {details.map(({ icon: Icon, label, value }) => (
-              <View key={label} style={styles.row}>
-                <View style={styles.rowIcon}><Icon size={20} color={ui.white} /></View>
-                <View style={styles.rowText}>
-                  <Txt size={12} color={ui.muted} style={styles.bodyText}>{label}</Txt>
-                  <Txt size={14} color={ui.text} numberOfLines={2} style={styles.bodyText}>{value}</Txt>
-                </View>
+      }
+    >
+      {!household && <ErrorBanner message="Your account is not linked to a household. Visit the Barangay Hall to get linked." />}
+      {household && (
+        <View style={styles.card}>
+          {details.map(({ icon: Icon, label, value }) => (
+            <View key={label} style={styles.row}>
+              <View style={styles.rowIcon}><Icon size={20} color={ui.white} /></View>
+              <View style={styles.rowText}>
+                <Txt size={12} color={ui.muted} style={styles.bodyText}>{label}</Txt>
+                <Txt size={14} color={ui.text} numberOfLines={2} style={styles.bodyText}>{value}</Txt>
               </View>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.mapButton, pressed && styles.pressed]}
-              onPress={() => navigation.navigate("ResidentMap")}
-            >
-              <Navigation size={20} color={ui.white} />
-              <Txt size={14} color={ui.white} style={styles.bodyText}>Show my household on the map</Txt>
-            </Pressable>
+            </View>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.mapButton, pressed && styles.pressed]}
+            onPress={() => navigation.navigate("ResidentMap")}
+          >
+            <Navigation size={20} color={ui.white} />
+            <Txt size={14} color={ui.white} style={styles.bodyText}>Show my household on the map</Txt>
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.legend}>
+        <UsersRound size={22} color={ui.red} />
+        <Txt size={20} weight="bold" color={ui.text}>Household members</Txt>
+        <View style={styles.memberCount}>
+          <Txt size={12} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>{loading ? "…" : members.length}</Txt>
+        </View>
+      </View>
+      {error && <ErrorBanner message={error} />}
+      {loading && <ActivityIndicator color={ui.dark} />}
+      {!loading && members.map((member) => (
+        <View key={member.memberId} style={styles.member}>
+          <View style={styles.avatar}>
+            <Txt size={16} weight="semibold" color={ui.white} style={styles.nunitoSemibold}>{member.firstName.slice(0, 1)}{member.lastName.slice(0, 1)}</Txt>
           </View>
-        )}
-        <View style={styles.legend}>
-          <UsersRound size={22} color={ui.red} />
-          <Txt size={20} weight="bold" color={ui.text}>Household members</Txt>
-          <View style={styles.memberCount}>
-            <Txt size={12} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>{loading ? "…" : members.length}</Txt>
+          <View style={styles.memberText}>
+            <Txt size={14} color={ui.text} style={styles.bodyText}>{member.firstName} {member.lastName}</Txt>
+            <Txt size={12} color={ui.muted} style={styles.bodyText}>{member.relationshipToHead ?? "Household member"}{member.age !== null ? ` · ${member.age} yrs` : ""}</Txt>
+            {(member.memberId === session?.member?.memberId || member.isSeniorCitizen || member.isPwd) && (
+              <View style={styles.chips}>
+                {member.memberId === session?.member?.memberId && <View style={[styles.chip, styles.chipYou]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>You</Txt></View>}
+                {member.isSeniorCitizen && <View style={[styles.chip, styles.chipSenior]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>Senior</Txt></View>}
+                {member.isPwd && <View style={[styles.chip, styles.chipPwd]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>PWD</Txt></View>}
+              </View>
+            )}
           </View>
         </View>
-        {error && <ErrorBanner message={error} />}
-        {loading && <ActivityIndicator color={ui.dark} />}
-        {!loading && members.map((member) => (
-          <View key={member.memberId} style={styles.member}>
-            <View style={styles.avatar}>
-              <Txt size={16} weight="semibold" color={ui.white} style={styles.nunitoSemibold}>{member.firstName.slice(0, 1)}{member.lastName.slice(0, 1)}</Txt>
-            </View>
-            <View style={styles.memberText}>
-              <Txt size={14} color={ui.text} style={styles.bodyText}>{member.firstName} {member.lastName}</Txt>
-              <Txt size={12} color={ui.muted} style={styles.bodyText}>{member.relationshipToHead ?? "Household member"}{member.age !== null ? ` · ${member.age} yrs` : ""}</Txt>
-              {(member.memberId === session?.member?.memberId || member.isSeniorCitizen || member.isPwd) && (
-                <View style={styles.chips}>
-                  {member.memberId === session?.member?.memberId && <View style={[styles.chip, styles.chipYou]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>You</Txt></View>}
-                  {member.isSeniorCitizen && <View style={[styles.chip, styles.chipSenior]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>Senior</Txt></View>}
-                  {member.isPwd && <View style={[styles.chip, styles.chipPwd]}><Txt size={11} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>PWD</Txt></View>}
-                </View>
-              )}
-            </View>
-          </View>
-        ))}
-        {!loading && !error && members.length === 0 && (
-          <View style={styles.empty}><CircleAlert size={22} color={ui.orange} /><Txt size={14} color={ui.muted} style={styles.bodyText}>No members are linked to this household yet.</Txt></View>
-        )}
-      </ScrollView>
-      <View style={{ paddingBottom: Math.max(insets.bottom - 20, 0) }}>
-        <ResidentBottomBar />
-      </View>
-    </View>
+      ))}
+      {!loading && !error && members.length === 0 && (
+        <View style={styles.empty}><CircleAlert size={22} color={ui.orange} /><Txt size={14} color={ui.muted} style={styles.bodyText}>No members are linked to this household yet.</Txt></View>
+      )}
+    </CollapsingHeader>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: ui.background },
-  header: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 172,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-    zIndex: 1,
-  },
-  headerContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 52,
-  },
-  backButton: {
-    width: 40,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.18)",
-  },
-  scrollView: { flex: 1, zIndex: 2 },
-  body: {
-    flexGrow: 1,
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    paddingTop: 120,
-    paddingHorizontal: 24,
-    gap: 16,
-  },
   card: {
     gap: 16,
     padding: 16,

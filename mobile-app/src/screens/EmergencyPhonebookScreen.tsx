@@ -10,7 +10,7 @@ import type { DerivedValue } from "react-native-reanimated";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneCall, Search, ShieldAlert, Siren } from "lucide-react-native";
-import { CollapsingHeaderScreen } from "../components/CollapsingHeaderScreen";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { CATEGORIES, dial } from "../data/emergencyContacts";
@@ -43,11 +43,12 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
   );
 
   return (
-    <CollapsingHeaderScreen
+    <CollapsingHeader
       eyebrow="EMERGENCY SUPPORT"
       title="Phonebook"
       subtitle="Important numbers for your community"
       onBack={() => navigation.goBack()}
+      design={PROFILE_HEADER_DESIGN}
       headerMaxHeight={insets.top + HEADER_MAX_INSET_OFFSET}
       cardOverlap={CARD_OVERLAP}
       estimatedCardHeight={ESTIMATED_CARD_HEIGHT}
@@ -136,7 +137,7 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
           No matching contacts.
         </Txt>
       )}
-    </CollapsingHeaderScreen>
+    </CollapsingHeader>
   );
 }
 
