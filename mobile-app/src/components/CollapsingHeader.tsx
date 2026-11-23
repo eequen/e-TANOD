@@ -15,6 +15,7 @@ import Animated, {
   useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
+import type { DerivedValue } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,8 +30,8 @@ import { Txt } from "./Txt";
  * thread, so the whole animation is scroll-linked (no timers, no setState on
  * scroll) and reverses smoothly when the user scrolls back up:
  *
- * - Only the header stays pinned. Cards and controls remain in the scroll
- *   content and never overlap it.
+ * - The header stays pinned. Content remains in the scroll flow unless a
+ *   screen explicitly supplies a sticky card.
  * - The expanded header contains an eyebrow, a title row, and a subtitle.
  *   The labels fade and collapse while the title shrinks beside the back button.
  * - The eyebrow, title, and subtitle share one text column, keeping their left
@@ -152,6 +153,14 @@ export type CollapsingHeaderProps = {
   contentGap?: number;
   contentStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
+  /** Optional screen-specific card that tracks scroll progress over the header. */
+  renderStickyCard?: (progress: DerivedValue<number>) => React.ReactNode;
+  /** Card overlap at the expanded header edge. */
+  stickyCardOverlap?: number;
+  /** Card overlap at the collapsed header edge. */
+  collapsedStickyCardOverlap?: number;
+  /** Initial card height estimate, corrected after layout. */
+  estimatedStickyCardHeight?: number;
   footer?: React.ReactNode;
   children: React.ReactNode;
 };
@@ -165,6 +174,10 @@ export function CollapsingHeader({
   contentGap = 16,
   contentStyle,
   keyboardShouldPersistTaps,
+  renderStickyCard,
+  stickyCardOverlap = 0,
+  collapsedStickyCardOverlap = 0,
+  estimatedStickyCardHeight = 0,
   footer,
   children,
 }: CollapsingHeaderProps) {
@@ -188,6 +201,8 @@ export function CollapsingHeader({
   const progress = useDerivedValue(() =>
     interpolate(scrollY.value, [0, collapseRange], [0, 1], Extrapolation.CLAMP)
   );
+  const [stickyCardHeight, setStickyCardHeight] = useState(estimatedStickyCardHeight);
+  const stickyCardMeasured = useRef(false);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.value = event.contentOffset.y;
@@ -280,6 +295,25 @@ export function CollapsingHeader({
       Extrapolation.CLAMP
     ),
   }));
+  const stickyCardPositionStyle = useAnimatedStyle(() => ({
+    top: interpolate(
+      progress.value,
+      [0, 1],
+      [
+        headerMaxHeight - stickyCardOverlap,
+        headerMinHeight - collapsedStickyCardOverlap,
+      ],
+      Extrapolation.CLAMP
+    ),
+  }));
+  const handleStickyCardLayout = (event: LayoutChangeEvent) => {
+    if (stickyCardMeasured.current) return;
+    const height = event.nativeEvent.layout.height;
+    if (height > 0) {
+      stickyCardMeasured.current = true;
+      setStickyCardHeight(height);
+    }
+  };
 
   // Short pages: guarantee enough scrollable extent (viewport + collapse
   // range) so the header can still collapse, by padding the bottom. The
@@ -302,6 +336,9 @@ export function CollapsingHeader({
       ? Math.max(0, viewportHeight + collapseRange - naturalContentHeight)
       : 0;
   extraBottomRef.current = extraBottom;
+  const contentPaddingTop = renderStickyCard
+    ? headerMaxHeight - stickyCardOverlap + stickyCardHeight + contentGap
+    : headerMaxHeight;
 
   const backHitSlop = Math.max(0, Math.ceil((MIN_TOUCH_TARGET - design.back.size) / 2));
   const backButtonStyle = {
@@ -404,12 +441,21 @@ export function CollapsingHeader({
         </View>
       </Animated.View>
 
+      {renderStickyCard ? (
+        <Animated.View
+          onLayout={handleStickyCardLayout}
+          style={[styles.stickyCardSlot, stickyCardPositionStyle]}
+        >
+          {renderStickyCard(progress)}
+        </Animated.View>
+      ) : null}
+
       <Animated.ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.scrollContent,
           contentStyle,
-          { paddingTop: headerMaxHeight, gap: contentGap },
+          { paddingTop: contentPaddingTop, gap: contentGap },
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -445,6 +491,13 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
+  },
+  stickyCardSlot: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    zIndex: 3,
+    elevation: 3,
   },
   headerEyebrow: {
     fontFamily: fonts.nunitoSemibold,
