@@ -71,7 +71,6 @@ export type CollapsingHeaderDesign = {
   shadowOnCollapse: boolean;
   titleSize: number;
   titleLineHeight: number;
-  titleWeight: "bold" | "semibold";
   /** Title scale at full collapse (collapsed size / expanded size). */
   collapsedTitleScale: number;
   eyebrowSize: number;
@@ -104,7 +103,6 @@ export const SETTINGS_HEADER_DESIGN: CollapsingHeaderDesign = {
   shadowOnCollapse: true,
   titleSize: 32,
   titleLineHeight: 40,
-  titleWeight: "semibold",
   collapsedTitleScale: 22 / 32,
   eyebrowSize: 9,
   eyebrowMaxHeight: 13,
@@ -134,7 +132,6 @@ export const PROFILE_HEADER_DESIGN: CollapsingHeaderDesign = {
   shadowOnCollapse: false,
   titleSize: 34,
   titleLineHeight: 40,
-  titleWeight: "bold",
   collapsedTitleScale: 22 / 34,
   eyebrowSize: 11,
   eyebrowMaxHeight: 15,
@@ -363,7 +360,12 @@ export function CollapsingHeader({
           <View style={styles.headerText}>
             {eyebrow ? (
               <Animated.View style={[eyebrowStyle, { overflow: "hidden" }]}>
-                <Txt size={design.eyebrowSize} weight="semibold" color="rgba(255,255,255,0.76)">
+                <Txt
+                  size={design.eyebrowSize}
+                  weight="semibold"
+                  color="rgba(255,255,255,0.76)"
+                  style={styles.headerEyebrow}
+                >
                   {eyebrow}
                 </Txt>
               </Animated.View>
@@ -374,7 +376,7 @@ export function CollapsingHeader({
                 styles.headerTitle,
                 {
                   color: "#FFFFFF",
-                  fontFamily: fonts[design.titleWeight],
+                  fontFamily: fonts.workSansBold,
                   fontSize: design.titleSize,
                   lineHeight: design.titleLineHeight,
                 },
@@ -389,7 +391,11 @@ export function CollapsingHeader({
 
             {subtitle ? (
               <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
-                <Txt size={design.subtitleSize} color="rgba(255,255,255,0.9)">
+                <Txt
+                  size={design.subtitleSize}
+                  color="rgba(255,255,255,0.9)"
+                  style={styles.headerSubtitle}
+                >
                   {subtitle}
                 </Txt>
               </Animated.View>
@@ -440,9 +446,15 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
   },
+  headerEyebrow: {
+    fontFamily: fonts.nunitoSemibold,
+  },
   headerTitle: {
     flexShrink: 1,
     textAlignVertical: "center",
+  },
+  headerSubtitle: {
+    fontFamily: fonts.nunitoRegular,
   },
   pressed: {
     opacity: 0.75,
