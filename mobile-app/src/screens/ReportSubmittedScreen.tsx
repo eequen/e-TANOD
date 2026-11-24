@@ -40,7 +40,7 @@ export default function ReportSubmittedScreen({ navigation, route }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.headerShadow, { height: 228 + insets.top }]}>
+        <View style={[styles.headerShadow, { minHeight: 228 + insets.top }]}>
           <LinearGradient
             colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
             locations={[0, 0.15385, 0.70571, 0.90504, 1]}

@@ -37,7 +37,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
         <View
           style={[
             styles.header,
-            { height: 105 + insets.top, paddingTop: insets.top },
+            { minHeight: 105 + insets.top, paddingTop: insets.top },
           ]}
         >
           <LinearGradient

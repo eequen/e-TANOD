@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import {
-  Dimensions,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -27,15 +26,16 @@ import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage } from "../services/api";
+import { useResponsive } from "../hooks/useResponsive";
 import { fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Login">;
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const backgroundImage = require("../assets/images/landing_tanodbg.png");
 
 export default function LoginScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const { width } = useResponsive();
   const { login } = useAuth();
   const passwordRef = useRef<TextInput>(null);
 
@@ -111,7 +111,7 @@ export default function LoginScreen({ navigation }: Props) {
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Image
               source={backgroundImage}
-              style={styles.heroImage}
+              style={[styles.heroImage, { left: (width - 929) / 2 }]}
               resizeMode="cover"
             />
           </View>
@@ -284,7 +284,6 @@ const styles = StyleSheet.create({
   heroImage: {
     position: "absolute",
     top: -101,
-    left: (SCREEN_WIDTH - 929) / 2,
     width: 929,
     height: 929,
     opacity: 0.18,

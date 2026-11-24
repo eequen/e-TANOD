@@ -25,15 +25,34 @@ const locationMarkSource = require("../assets/icons/dashicons_location.svg");
 const welcomeBg = require("../assets/images/landing_tanodbg.png");
 
 const PIN_SIZE = 88;
-const PIN_TIP_OVERLAP = 20;
+const PIN_TIP_OVERLAP = 32;
+/** Minimum gap kept between the hero block (logo + tagline) and the pin. */
+const PIN_CLEARANCE = 16;
 
 export default function WelcomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [sheetTop, setSheetTop] = useState(0);
+  const [heroBlockH, setHeroBlockH] = useState(0);
 
   const onSheetLayout = (e: LayoutChangeEvent) => {
     setSheetTop(e.nativeEvent.layout.y);
   };
+
+  const onHeroBlockLayout = (e: LayoutChangeEvent) => {
+    setHeroBlockH(e.nativeEvent.layout.height);
+  };
+
+  // Keep the logo + tagline block clear of the location pin: the pin hangs
+  // PIN_SIZE - PIN_TIP_OVERLAP px above the sheet, so the block must end
+  // above that. Falls back to the classic padding before layout is measured.
+  const pinTop = sheetTop - PIN_SIZE + PIN_TIP_OVERLAP;
+  const heroPadTop =
+    sheetTop > 0 && heroBlockH > 0
+      ? Math.min(
+          Math.max(insets.top + 40, pinTop - PIN_CLEARANCE - heroBlockH),
+          insets.top + 160
+        )
+      : insets.top + 160;
 
   return (
     <View style={styles.screen}>
@@ -92,16 +111,19 @@ export default function WelcomeScreen({ navigation }: Props) {
       <View style={styles.content}>
         <ScrollView
           contentContainerStyle={styles.heroContent}
+          style={styles.heroScroll}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          <View style={[styles.hero, { paddingTop: insets.top + 160 }]}>
-            <BrandLogo height={72} variant="light" />
+          <View style={[styles.hero, { paddingTop: heroPadTop }]}>
+            <View style={styles.heroBlock} onLayout={onHeroBlockLayout}>
+              <BrandLogo height={72} variant="light" />
 
-            <Txt size={14} weight="semibold" color="#F5F4F2" style={styles.tagline}>
-              Every-home Tracking and Alert Network for{"\n"}
-              Disaster Casualty Reporting App
-            </Txt>
+              <Txt size={14} weight="semibold" color="#F5F4F2" style={styles.tagline}>
+                Every-home Tracking and Alert Network for{"\n"}
+                Disaster Casualty Reporting App
+              </Txt>
+            </View>
           </View>
         </ScrollView>
 
@@ -139,10 +161,7 @@ export default function WelcomeScreen({ navigation }: Props) {
 
         <View
           pointerEvents="none"
-          style={[
-            styles.locationMark,
-            { top: sheetTop - PIN_SIZE + PIN_TIP_OVERLAP },
-          ]}
+          style={[styles.locationMark, { top: pinTop }]}
         >
           <SvgUri
             uri={Image.resolveAssetSource(locationMarkSource).uri}
@@ -166,11 +185,17 @@ const styles = StyleSheet.create({
   heroContent: {
     flexGrow: 1,
   },
+  heroScroll: {
+    flexShrink: 1,
+  },
   hero: {
     minHeight: 420,
     alignItems: "center",
     paddingHorizontal: 24,
-    paddingBottom: 88,
+    paddingBottom: 120,
+  },
+  heroBlock: {
+    alignItems: "center",
   },
   tagline: {
     maxWidth: 340,

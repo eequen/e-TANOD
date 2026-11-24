@@ -79,7 +79,7 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerShadow}>
-          <View style={[styles.header, { height: 160 + insets.top, paddingTop: insets.top }]}>
+          <View style={[styles.header, { minHeight: 160 + insets.top, paddingTop: insets.top }]}>
             <LinearGradient
               colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
               locations={[0, 0.15385, 0.70571, 0.90504, 1]}
