@@ -1,28 +1,51 @@
-import React from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Info,
-  MessageSquareText,
-  PhoneCall,
-  Siren,
-  TriangleAlert,
-} from "lucide-react-native";
+import { ChevronDown, CircleHelp, Info, TriangleAlert } from "lucide-react-native";
 import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
-import { contactByKey, dial } from "../data/emergencyContacts";
 import { RootStackParamList } from "../navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "HelpSupport">;
 
-const HELP_KEYS = ["tabangao-ambulong", "cdrrmo", "bfp", "pnp"];
-
-const TIPS = [
-  "To report a casualty, open Report Casualty on the Home screen, pick the disaster type, describe what happened, then send your location and a photo.",
-  "Track your submission under Status Tracking — you'll see it move from Submitted to Verified to Resolved.",
-  "For census details, household linking, or account recovery, visit the Barangay Hall with your valid ID.",
+const FAQS: { question: string; answer: string }[] = [
+  {
+    question: "How do I report a casualty?",
+    answer:
+      "Open Report Casualty on the Home screen, pick the disaster type (Fire, Typhoon, Landslide, or Flood), describe what happened, then send your location and a photo. Add any injuries or people involved so responders get the full picture.",
+  },
+  {
+    question: "How do I track my report?",
+    answer:
+      "Go to Status Tracking to follow your submission. It moves from Submitted, to Verified once an admin confirms it, to Resolved when it has been addressed. You can also open the report to see its current status and cluster.",
+  },
+  {
+    question: "Why was my report rejected?",
+    answer:
+      "Reports whose incident location falls outside the Barangay Tabangao Ambulong boundary are rejected automatically. Check the pin on the map and make sure it is inside the barangay, then submit again.",
+  },
+  {
+    question: "What do the priority colors mean?",
+    answer:
+      "Red is the highest priority, Orange is elevated, and Green is the default. Priority helps admins sort responses — always give accurate details so the report is categorized correctly.",
+  },
+  {
+    question: "How do I link my household or fix my account details?",
+    answer:
+      "For census details, household linking, or account recovery, visit the Barangay Hall with your valid ID. Staff will verify and update your record.",
+  },
+  {
+    question: "How do I get emergency help fast?",
+    answer:
+      "In an emergency, call 911 first — it is free and answered 24/7 from any mobile phone. For barangay concerns, use the numbers in the Phonebook tab or visit the Barangay Hall.",
+  },
+  {
+    question: "Does this app send my report to rescuers automatically?",
+    answer:
+      "No. Reports are recorded for the barangay to review, and broadcasts are read in-app. The app supplements — it does not replace — calling 911 or going to the Barangay Hall for official assistance.",
+  },
 ];
 
 const ui = {
@@ -37,12 +60,12 @@ const ui = {
 
 export default function HelpSupportScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const contacts = HELP_KEYS.map(contactByKey).filter((contact) => contact !== undefined);
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <CollapsingHeader
       title="Help & Support"
-      subtitle="Get help or contact the barangay"
+      subtitle="Frequently asked questions"
       onBack={() => navigation.goBack()}
       centerHeaderContent
       contentStyle={{ paddingHorizontal: 24, paddingBottom: 32 + insets.bottom }}
@@ -57,102 +80,54 @@ export default function HelpSupportScreen({ navigation }: Props) {
           <Info size={18} color={ui.white} />
         </View>
         <Txt size={14} color={ui.text} style={styles.introText}>
-          In an emergency, call 911 first — it is free and answered 24/7 from any mobile phone.
-          For barangay concerns, tap any number below to open your dialer.
+          Answers to the most common questions about reporting, tracking, and getting
+          help. Tap a question to expand it.
         </Txt>
-      </View>
-
-      <View style={styles.emergencyCard}>
-        <View style={styles.emergencyHeader}>
-          <View style={styles.emergencyIcon}>
-            <Siren size={22} color={ui.white} />
-          </View>
-          <View style={styles.emergencyText}>
-            <Txt size={18} weight="bold" color={ui.white}>911</Txt>
-            <Txt size={13} color={ui.white}>National Emergency Hotline</Txt>
-            <Txt size={11} color="#d5d3d4">24/7 · Free from any mobile phone</Txt>
-          </View>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Call 911"
-          style={({ pressed }) => [styles.emergencyCall, pressed && styles.pressed]}
-          onPress={() => dial("911")}
-        >
-          <PhoneCall size={18} color={ui.white} />
-          <Txt size={14} weight="bold" color={ui.white}>Call 911</Txt>
-        </Pressable>
       </View>
 
       <View style={styles.sectionHeader}>
-        <PhoneCall size={20} color={ui.red} />
+        <CircleHelp size={20} color={ui.red} />
         <Txt size={16} weight="bold" color={ui.text}>
-          Barangay & rescue contacts
+          Frequently asked questions
         </Txt>
       </View>
 
-      {contacts.map((contact) => {
-        const ContactIcon = contact.icon;
-        return (
-          <View key={contact.key} style={styles.contactCard}>
-            <View style={styles.contactHeader}>
-              <View style={styles.contactIcon}>
-                <ContactIcon size={20} color={ui.white} />
-              </View>
-              <View style={styles.contactText}>
-                <Txt size={14} weight="semibold" color={ui.text}>
-                  {contact.name}
-                </Txt>
-                {contact.detail ? (
-                  <Txt size={12} color={ui.muted} style={styles.detailText}>
-                    {contact.detail}
-                  </Txt>
-                ) : null}
-              </View>
-            </View>
-            {contact.numbers.map((number) => (
+      <View style={styles.faqCard}>
+        {FAQS.map((faq, index) => {
+          const open = openIndex === index;
+          return (
+            <View key={faq.question} style={index > 0 ? styles.faqDivider : undefined}>
               <Pressable
-                key={number}
                 accessibilityRole="button"
-                accessibilityLabel={`Call ${contact.name} at ${number}`}
-                style={({ pressed }) => [styles.numberRow, pressed && styles.rowPressed]}
-                onPress={() => dial(number)}
+                accessibilityState={{ expanded: open }}
+                accessibilityLabel={faq.question}
+                style={({ pressed }) => [styles.faqRow, pressed && styles.rowPressed]}
+                onPress={() => setOpenIndex(open ? null : index)}
               >
-                <PhoneCall size={16} color={ui.red} />
-                <Txt size={13} weight="semibold" color={ui.text} style={styles.numberText}>
-                  {number}
+                <Txt size={14} weight="semibold" color={ui.text} style={styles.faqQuestion}>
+                  {faq.question}
                 </Txt>
-                <View style={styles.callButton}>
-                  <Txt size={12} weight="bold" color={ui.white}>Call</Txt>
-                </View>
+                <ChevronDown
+                  size={18}
+                  color={ui.muted}
+                  style={open ? styles.chevronOpen : undefined}
+                />
               </Pressable>
-            ))}
-          </View>
-        );
-      })}
-
-      <View style={styles.sectionHeader}>
-        <MessageSquareText size={20} color={ui.red} />
-        <Txt size={16} weight="bold" color={ui.text}>
-          How this app works
-        </Txt>
-      </View>
-      <View style={styles.tipsCard}>
-        {TIPS.map((tip, index) => (
-          <View key={tip} style={styles.tipRow}>
-            <View style={styles.tipNumber}>
-              <Txt size={12} weight="bold" color={ui.white}>{index + 1}</Txt>
+              {open ? (
+                <Txt size={13} color={ui.muted} style={styles.faqAnswer}>
+                  {faq.answer}
+                </Txt>
+              ) : null}
             </View>
-            <Txt size={13} color={ui.muted} style={styles.tipText}>{tip}</Txt>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       <View style={styles.footerCard}>
         <TriangleAlert size={18} color={ui.red} />
         <Txt size={13} color={ui.muted} style={styles.footerText}>
-          This app supplements — it does not replace — calling 911 or going to the Barangay Hall
-          for official assistance.
+          Still need help? Call 911 in an emergency, or visit the Barangay Hall for
+          official assistance. This app does not replace emergency hotlines.
         </Txt>
       </View>
     </CollapsingHeader>
@@ -187,42 +162,6 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 20,
   },
-  emergencyCard: {
-    gap: 16,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: ui.text,
-  },
-  emergencyHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  emergencyIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: ui.red,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emergencyText: {
-    flex: 1,
-    gap: 2,
-  },
-  emergencyCall: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    width: "100%",
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: ui.red,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,83 +169,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     marginTop: 4,
   },
-  contactCard: {
+  faqCard: {
     borderRadius: 16,
     backgroundColor: ui.white,
     borderWidth: 1,
     borderColor: ui.border,
     overflow: "hidden",
   },
-  contactHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 16,
-  },
-  contactIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: ui.dark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  contactText: {
-    flex: 1,
-    gap: 3,
-  },
-  detailText: {
-    lineHeight: 16,
-  },
-  numberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minHeight: 58,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  faqDivider: {
     borderTopWidth: 1,
     borderTopColor: ui.border,
+  },
+  faqRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
   },
   rowPressed: {
     backgroundColor: ui.background,
   },
-  numberText: {
+  faqQuestion: {
     flex: 1,
+    lineHeight: 19,
   },
-  callButton: {
-    minWidth: 64,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: ui.red,
+  chevronOpen: {
+    transform: [{ rotate: "180deg" }],
   },
-  tipsCard: {
-    gap: 14,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: ui.white,
-    borderWidth: 1,
-    borderColor: ui.border,
-  },
-  tipRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  tipNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ui.dark,
-    marginTop: 1,
-  },
-  tipText: {
-    flex: 1,
+  faqAnswer: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
     lineHeight: 19,
   },
   footerCard: {
