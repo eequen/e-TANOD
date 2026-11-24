@@ -9,6 +9,8 @@ export type MapPoint = {
   detail: string;
   /** Permanent label drawn above the marker (used for the resident's own house). */
   label?: string;
+  /** Renders a teardrop pin icon (inline SVG) instead of a circle marker. */
+  shape?: "pin";
 };
 
 export function esc(value: string): string {
@@ -45,8 +47,11 @@ export function buildMapHtml(
     + `var map=L.map('m',${mapOptions}).setView([${center.latitude},${center.longitude}],${zoom});`
     + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
     + `var PTS=${JSON.stringify(points)};`
-    + `PTS.forEach(function(p){var m=L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map);`
-    + `if(p.label){m.bindTooltip(p.label,{permanent:true,direction:'top',offset:[0,-p.radius-3],className:'own-label'});}`
+    + `PTS.forEach(function(p){var m;var tipOffset=-p.radius-3;`
+    + `if(p.shape==='pin'){var w=Math.max(22,Math.round(p.radius*2.4));var h=Math.round(w*1.28);tipOffset=-(h+4);`
+    + `m=L.marker([p.latitude,p.longitude],{icon:L.divIcon({className:'',html:'<svg width="'+w+'" height="'+h+'" viewBox="0 0 28 36" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 21 12 21s12-11.8 12-21C26 6.4 20.6 1 14 1z" fill="'+p.color+'" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="13" r="4.5" fill="#ffffff"/></svg>',iconSize:[w,h],iconAnchor:[w/2,h-1],popupAnchor:[0,-h]})}).addTo(map);`
+    + `}else{m=L.circleMarker([p.latitude,p.longitude],{radius:p.radius,color:'#ffffff',weight:2,fillColor:p.color,fillOpacity:0.95}).addTo(map);}`
+    + `if(p.label){m.bindTooltip(p.label,{permanent:true,direction:'top',offset:[0,tipOffset],className:'own-label'});}`
     + bind
     + `});`
     + `</script></body></html>`;
