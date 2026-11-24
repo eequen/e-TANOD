@@ -45,11 +45,29 @@ const ui = {
 
 const round6 = (value: number) => Number(value.toFixed(6));
 
+/** Best-effort reverse geocode to name the place/barangay at the fix. Null when unavailable. */
+async function reversePlaceLabel(fix: LiveFix): Promise<string | null> {
+  try {
+    const [address] = await Location.reverseGeocodeAsync(fix);
+    if (!address) return null;
+    const place = address.district ?? address.subregion ?? address.city ?? address.name;
+    if (!place) return null;
+    const locality = address.city ?? address.region;
+    return locality && locality.toLowerCase() !== place.toLowerCase()
+      ? `${place}, ${locality}`
+      : place;
+  } catch {
+    return null;
+  }
+}
+
 export default function ReportCasualtyScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [locationSource, setLocationSource] = useState<LocationSource | null>(null);
   const [liveFix, setLiveFix] = useState<LiveFix | null>(null);
+  const [livePlace, setLivePlace] = useState<string | null>(null);
+  const placeRun = useRef(0);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
   const locateRun = useRef<Promise<LiveFix | null> | null>(null);
@@ -63,6 +81,8 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
     if (locateRun.current) return locateRun.current;
     setLocating(true);
     setLocError(null);
+    setLivePlace(null);
+    const placeId = ++placeRun.current;
     const run = (async (): Promise<LiveFix | null> => {
       try {
         const permission = await Location.requestForegroundPermissionsAsync();
@@ -80,6 +100,9 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         }
         const fix = { latitude: position.coords.latitude, longitude: position.coords.longitude };
         setLiveFix(fix);
+        void reversePlaceLabel(fix).then((label) => {
+          if (label && placeRun.current === placeId) setLivePlace(label);
+        });
         return fix;
       } catch {
         setLocError(GPS_FAILURE);
@@ -271,10 +294,10 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
               <CircleCheck size={15} color={ui.green} />
               <View style={styles.locNoteBody}>
                 <Txt size={12} color={ui.green} style={[styles.locNoteLead, styles.bodyText]}>
-                  Live location ready — the report will be pinned where you are standing.
+                  LIVE LOCATION READY — YOU ARE AT
                 </Txt>
                 <Txt size={11} color={ui.muted} style={[styles.locAddr, styles.bodyText]}>
-                  Barangay Tabangao Ambulong, Batangas City
+                  {livePlace ?? "Barangay Tabangao Ambulong, Batangas City"}
                 </Txt>
               </View>
             </View>
