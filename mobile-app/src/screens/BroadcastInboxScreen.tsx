@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { CircleAlert, Info, Megaphone } from "lucide-react-native";
+import { ChevronRight, CircleAlert, Info, Megaphone } from "lucide-react-native";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Txt } from "../components/Txt";
@@ -30,7 +30,6 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
   const { session } = useAuth();
   const [items, setItems] = useState<BroadcastFeedItem[]>([]);
   const [readIds, setReadIds] = useState<number[]>([]);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,12 +50,13 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
   // Purok-targeted bulletins only appear inside the recipient's own purok.
   const visible = useMemo(() => items.filter((item) => bulletinVisibleToPurok(item, myPurok)), [items, myPurok]);
 
-  function toggle(id: number) {
-    setExpandedId((current) => (current === id ? null : id));
-    if (readIds.includes(id)) return;
-    const next = [...readIds, id];
-    setReadIds(next);
-    AsyncStorage.setItem(BROADCAST_READ_KEY, JSON.stringify(next)).catch(() => { /* device-only preference */ });
+  function openBulletin(item: BroadcastFeedItem) {
+    if (!readIds.includes(item.broadcastId)) {
+      const next = [...readIds, item.broadcastId];
+      setReadIds(next);
+      AsyncStorage.setItem(BROADCAST_READ_KEY, JSON.stringify(next)).catch(() => { /* device-only preference */ });
+    }
+    navigation.navigate("BulletinDetail", { item });
   }
 
   const unread = visible.filter((item) => !readIds.includes(item.broadcastId)).length;
@@ -73,9 +73,8 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
         {!loading && visible.map((item) => {
           const tone = kindTone(item.kind);
           const isRead = readIds.includes(item.broadcastId);
-          const expanded = expandedId === item.broadcastId;
           return (
-            <Pressable key={item.broadcastId} onPress={() => toggle(item.broadcastId)} style={styles.bulletin}>
+            <Pressable key={item.broadcastId} onPress={() => openBulletin(item)} style={styles.bulletin}>
               <View style={styles.bulletinTop}>
                 <View style={[styles.kindPill, { backgroundColor: tone.bg }]}><Txt size={9} weight="bold" color={tone.fg}>{item.kind.toUpperCase()}</Txt></View>
                 {!isRead && <View style={styles.newPill}><Txt size={9} weight="bold" color={colors.white}>NEW</Txt></View>}
@@ -84,10 +83,9 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
               <View style={styles.titleRow}>
                 {!isRead && <View style={styles.dot} />}
                 <Txt size={13} weight="bold" style={styles.titleText}>{item.title}</Txt>
+                <ChevronRight size={16} color={colors.muted} />
               </View>
               {item.zoneName && <Txt size={10} weight="bold" color={colors.maroon}>For Purok {item.zoneName} only</Txt>}
-              <Txt size={11} color={colors.muted} style={styles.message} numberOfLines={expanded ? undefined : 2}>{item.message}</Txt>
-              <Txt size={10} color={colors.maroonDark} style={styles.expandHint}>{expanded ? "Tap to collapse" : "Tap to read more"}</Txt>
             </Pressable>
           );
         })}
@@ -112,7 +110,5 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.red },
   titleText: { flex: 1 },
-  message: { lineHeight: 16 },
-  expandHint: { textAlign: "right" },
   empty: { alignItems: "center", padding: 20, gap: 9 },
 });

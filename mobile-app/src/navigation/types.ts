@@ -1,3 +1,5 @@
+import type { BroadcastFeedItem } from "../services/api";
+
 export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
@@ -14,6 +16,7 @@ export type RootStackParamList = {
   HouseholdInfo: undefined;
   NotificationSettings: undefined;
   BroadcastInbox: undefined;
+  BulletinDetail: { item: BroadcastFeedItem };
   SecuritySettings: undefined;
   HelpSupport: undefined;
   ReportCasualty: undefined;
