@@ -297,7 +297,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
                   LIVE LOCATION READY — YOU ARE AT
                 </Txt>
                 <Txt size={11} color={ui.muted} style={[styles.locAddr, styles.bodyText]}>
-                  {livePlace ?? "Barangay Tabangao Ambulong, Batangas City"}
+                  {livePlace ?? `${round6(liveFix.latitude)}, ${round6(liveFix.longitude)}`}
                 </Txt>
               </View>
             </View>
