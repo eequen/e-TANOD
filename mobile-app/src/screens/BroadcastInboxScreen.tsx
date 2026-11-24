@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ChevronRight, CircleAlert, Info, Megaphone } from "lucide-react-native";
+import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { ScreenHeader } from "../components/ScreenHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { BROADCAST_READ_KEY, bulletinVisibleToPurok } from "../hooks/useUnreadBulletins";
@@ -62,46 +61,48 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
   const unread = visible.filter((item) => !readIds.includes(item.broadcastId)).length;
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <ScreenHeader title="Barangay bulletins" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.note}><Info size={16} color={colors.maroon} /><Txt size={11} color={colors.maroonDark} style={styles.noteText}>Bulletins appear here once the barangay publishes them. SMS and push delivery are not yet available.</Txt></View>
-        {unread > 0 && <View style={styles.unreadRow}><Megaphone size={16} color={colors.maroon} /><Txt size={12} weight="bold" color={colors.maroon}>{unread} unread bulletin{unread === 1 ? "" : "s"}</Txt></View>}
-        {error && <ErrorBanner message={error} />}
-        {loading && <ActivityIndicator color={colors.maroon} />}
-        {!loading && visible.map((item) => {
-          const tone = kindTone(item.kind);
-          const isRead = readIds.includes(item.broadcastId);
-          return (
-            <Pressable key={item.broadcastId} onPress={() => openBulletin(item)} style={styles.bulletin}>
-              <View style={styles.bulletinTop}>
-                <View style={styles.bulletinTopLeft}>
-                  <View style={[styles.kindPill, { backgroundColor: tone.bg }]}><Txt size={9} weight="bold" color={tone.fg}>{item.kind.toUpperCase()}</Txt></View>
-                  {!isRead && <View style={styles.newPill}><Txt size={9} weight="bold" color={colors.white}>NEW</Txt></View>}
-                </View>
-                <Txt size={11} color={colors.muted}>{formatDate(item.sentAt ?? item.createdAt)}</Txt>
+    <CollapsingHeader
+      eyebrow="STAY INFORMED"
+      title="Barangay bulletins"
+      subtitle="Updates from your barangay"
+      onBack={() => navigation.goBack()}
+      centerHeaderContent
+      contentGap={11}
+      contentStyle={{ paddingHorizontal: 17, paddingBottom: 40 }}
+    >
+      <View style={styles.note}><Info size={16} color={colors.maroon} /><Txt size={11} color={colors.maroonDark} style={styles.noteText}>Bulletins appear here once the barangay publishes them. SMS and push delivery are not yet available.</Txt></View>
+      {unread > 0 && <View style={styles.unreadRow}><Megaphone size={16} color={colors.maroon} /><Txt size={12} weight="bold" color={colors.maroon}>{unread} unread bulletin{unread === 1 ? "" : "s"}</Txt></View>}
+      {error && <ErrorBanner message={error} />}
+      {loading && <ActivityIndicator color={colors.maroon} />}
+      {!loading && visible.map((item) => {
+        const tone = kindTone(item.kind);
+        const isRead = readIds.includes(item.broadcastId);
+        return (
+          <Pressable key={item.broadcastId} onPress={() => openBulletin(item)} style={styles.bulletin}>
+            <View style={styles.bulletinTop}>
+              <View style={styles.bulletinTopLeft}>
+                <View style={[styles.kindPill, { backgroundColor: tone.bg }]}><Txt size={9} weight="bold" color={tone.fg}>{item.kind.toUpperCase()}</Txt></View>
+                {!isRead && <View style={styles.newPill}><Txt size={9} weight="bold" color={colors.white}>NEW</Txt></View>}
               </View>
-              <View style={styles.titleRow}>
-                {!isRead && <View style={styles.dot} />}
-                <Txt size={14} weight="bold" style={styles.titleText}>{item.title}</Txt>
-                <ChevronRight size={16} color={colors.muted} />
-              </View>
-              {item.zoneName && <Txt size={10} weight="bold" color={colors.maroon}>For Purok {item.zoneName} only</Txt>}
-            </Pressable>
-          );
-        })}
-        {!loading && !error && visible.length === 0 && (
-          <View style={styles.empty}><CircleAlert size={22} color={colors.goldBorder} /><Txt size={12} color={colors.muted}>No bulletins yet from the barangay.</Txt></View>
-        )}
-      </ScrollView>
-    </View>
+              <Txt size={11} color={colors.muted}>{formatDate(item.sentAt ?? item.createdAt)}</Txt>
+            </View>
+            <View style={styles.titleRow}>
+              {!isRead && <View style={styles.dot} />}
+              <Txt size={14} weight="bold" style={styles.titleText}>{item.title}</Txt>
+              <ChevronRight size={16} color={colors.muted} />
+            </View>
+            {item.zoneName && <Txt size={10} weight="bold" color={colors.maroon}>For Purok {item.zoneName} only</Txt>}
+          </Pressable>
+        );
+      })}
+      {!loading && !error && visible.length === 0 && (
+        <View style={styles.empty}><CircleAlert size={22} color={colors.goldBorder} /><Txt size={12} color={colors.muted}>No bulletins yet from the barangay.</Txt></View>
+      )}
+    </CollapsingHeader>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
-  body: { padding: 17, gap: 11 },
   note: { flexDirection: "row", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
   noteText: { flex: 1, lineHeight: 16 },
   unreadRow: { flexDirection: "row", alignItems: "center", gap: 7 },
