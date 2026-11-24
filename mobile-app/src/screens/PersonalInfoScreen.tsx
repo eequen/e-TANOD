@@ -1,6 +1,16 @@
 import { StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Hash,
+  Home,
+  Info,
+  KeyRound,
+  Phone,
+  ShieldCheck,
+  User,
+  type LucideIcon,
+} from "lucide-react-native";
 import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -27,11 +37,11 @@ export default function PersonalInfoScreen({ navigation }: Props) {
   const household = session?.household;
   const name = member ? `${member.firstName} ${member.lastName}` : "Resident";
 
-  const details = [
-    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked" },
-    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file" },
-    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable" },
-    { key: "address", label: "Household address", value: household?.address ?? "Not linked" },
+  const details: { key: string; label: string; value: string; icon: LucideIcon }[] = [
+    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked", icon: Hash },
+    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file", icon: Phone },
+    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable", icon: KeyRound },
+    { key: "address", label: "Household address", value: household?.address ?? "Not linked", icon: Home },
   ];
 
   return (
@@ -65,9 +75,11 @@ export default function PersonalInfoScreen({ navigation }: Props) {
         </Txt>
       </View>
       <View style={styles.card}>
-        {details.map(({ key, label, value }, index) => (
+        {details.map(({ key, label, value, icon: DetailIcon }, index) => (
           <View key={key} style={[styles.row, index > 0 && styles.rowBorder]}>
-            <IconPlaceholder name={key} />
+            <View style={styles.rowIcon} accessible accessibilityLabel={`${label} icon`}>
+              <DetailIcon size={19} color={design.ink} />
+            </View>
             <View style={styles.rowText}>
               <Txt size={12} color={design.muted}>
                 {label}
@@ -81,7 +93,9 @@ export default function PersonalInfoScreen({ navigation }: Props) {
 
         {/* Account status */}
         <View style={[styles.row, styles.rowBorder]}>
-          <IconPlaceholder name="account-status" />
+          <View style={styles.rowIcon} accessible accessibilityLabel="Account status icon">
+            <ShieldCheck size={19} color={design.ink} />
+          </View>
           <View style={styles.rowText}>
             <Txt size={12} color={design.muted}>
               Account status
@@ -108,7 +122,9 @@ export default function PersonalInfoScreen({ navigation }: Props) {
 
       {/* Info note */}
       <View style={styles.note}>
-        <IconPlaceholder name="information" />
+        <View style={styles.rowIcon} accessible accessibilityLabel="Information icon">
+          <Info size={19} color={design.ink} />
+        </View>
         <Txt size={14} color={design.muted} style={styles.noteText}>
           These details come from the barangay census record matched when you registered. Visit the Barangay Hall to correct or update them.
         </Txt>
@@ -127,7 +143,9 @@ function IdentityCard({ name, censusLine }: { name: string; censusLine: string }
       accessible
       accessibilityLabel="Resident identity"
     >
-      <View style={styles.avatar} />
+      <View style={styles.avatar}>
+        <User size={28} color={design.ink} />
+      </View>
       <View style={styles.identityText}>
         <Txt size={20} weight="bold" color={design.ink} numberOfLines={1}>
           {name}
@@ -137,16 +155,6 @@ function IdentityCard({ name, censusLine }: { name: string; censusLine: string }
         </Txt>
       </View>
     </View>
-  );
-}
-
-function IconPlaceholder({ name }: { name: string }) {
-  return (
-    <View
-      style={styles.rowIcon}
-      accessible
-      accessibilityLabel={`${name} icon placeholder`}
-    />
   );
 }
 
@@ -212,6 +220,8 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: "#D8B9A2",
     backgroundColor: "#FFF9F3",
+    alignItems: "center",
+    justifyContent: "center",
   },
   rowText: { flex: 1, gap: 4 },
 
