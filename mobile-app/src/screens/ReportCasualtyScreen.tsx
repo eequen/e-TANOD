@@ -116,16 +116,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
     if (!result.canceled) setPhoto(result.assets[0]);
   };
 
-  const chooseFromGallery = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6 });
-    if (!result.canceled) setPhoto(result.assets[0]);
-  };
-
-  const pickPhoto = () => Alert.alert("Add Photo", undefined, [
-    { text: "Take Photo", onPress: takePhoto },
-    { text: "Choose from Gallery", onPress: chooseFromGallery },
-    { text: "Cancel", style: "cancel" },
-  ]);
+  const pickPhoto = () => void takePhoto();
 
   const onSubmit = async () => {
     if (!session?.member || !session.household) {
@@ -348,7 +339,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             <>
               <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" />
               <Txt size={13} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
-                Tap to change photo
+                Tap to retake photo
               </Txt>
             </>
           ) : (
