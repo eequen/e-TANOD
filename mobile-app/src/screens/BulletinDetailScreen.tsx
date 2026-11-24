@@ -52,12 +52,11 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
   }, []);
 
   const changeSize = (delta: number) => {
-    setFontSize((current) => {
-      const next = Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, current + delta));
-      AsyncStorage.setItem(TEXT_SIZE_KEY, String(next)).catch(() => {
-        /* device-only preference */
-      });
-      return next;
+    const next = Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, fontSize + delta));
+    if (next === fontSize) return;
+    setFontSize(next);
+    AsyncStorage.setItem(TEXT_SIZE_KEY, String(next)).catch(() => {
+      /* device-only preference */
     });
   };
 
@@ -65,84 +64,78 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
   const atMax = fontSize >= MAX_TEXT_SIZE;
 
   return (
-    <View style={styles.screen}>
-      <CollapsingHeader
-        eyebrow="BARANGAY BULLETINS"
-        title="Bulletin"
-        subtitle={item.kind}
-        onBack={() => navigation.goBack()}
-        centerHeaderContent
-        contentStyle={{ paddingHorizontal: 17, paddingBottom: 110 + insets.bottom }}
-      >
-        <View style={styles.noteCard}>
-          <View style={styles.metaRow}>
-            <View style={[styles.kindPill, { backgroundColor: tone.bg }]}>
-              <Txt size={10} weight="bold" color={tone.fg}>
-                {item.kind.toUpperCase()}
-              </Txt>
-            </View>
-            <Txt size={11} color={colors.muted}>
-              {formatDate(item.sentAt ?? item.createdAt)}
+    <CollapsingHeader
+      eyebrow="BARANGAY BULLETINS"
+      title="Bulletin"
+      subtitle={item.kind}
+      onBack={() => navigation.goBack()}
+      centerHeaderContent
+      contentStyle={{ paddingHorizontal: 17, paddingBottom: 32 }}
+      footer={
+        <View style={[styles.zoomFooter, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+          <View style={styles.zoomBar}>
+            <Pressable
+              onPress={() => changeSize(-TEXT_SIZE_STEP)}
+              disabled={atMin}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Decrease text size"
+              style={({ pressed }) => [styles.zoomButton, pressed && styles.zoomPressed, atMin && styles.zoomDisabled]}
+            >
+              <Txt size={15} weight="bold" color={colors.text}>A−</Txt>
+            </Pressable>
+            <View style={styles.zoomDivider} />
+            <Txt size={11} weight="semibold" color={colors.muted} style={styles.zoomValue}>
+              {fontSize}
+            </Txt>
+            <View style={styles.zoomDivider} />
+            <Pressable
+              onPress={() => changeSize(TEXT_SIZE_STEP)}
+              disabled={atMax}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Increase text size"
+              style={({ pressed }) => [styles.zoomButton, pressed && styles.zoomPressed, atMax && styles.zoomDisabled]}
+            >
+              <Txt size={15} weight="bold" color={colors.text}>A+</Txt>
+            </Pressable>
+          </View>
+        </View>
+      }
+    >
+      <View style={styles.noteCard}>
+        <View style={styles.metaRow}>
+          <View style={[styles.kindPill, { backgroundColor: tone.bg }]}>
+            <Txt size={10} weight="bold" color={tone.fg}>
+              {item.kind.toUpperCase()}
             </Txt>
           </View>
-
-          <Txt size={24} weight="bold" color={colors.text} style={styles.title}>
-            {item.title}
-          </Txt>
-
-          {item.zoneName ? (
-            <Txt size={12} weight="bold" color={colors.maroon}>
-              For Purok {item.zoneName} only
-            </Txt>
-          ) : null}
-
-          <View style={styles.divider} />
-
-          <Txt size={fontSize} color={colors.text} style={[styles.message, { lineHeight: Math.round(fontSize * 1.55) }]}>
-            {item.message}
+          <Txt size={11} color={colors.muted}>
+            {formatDate(item.sentAt ?? item.createdAt)}
           </Txt>
         </View>
-      </CollapsingHeader>
 
-      {/* Text size controls */}
-      <View
-        pointerEvents="box-none"
-        style={[styles.zoomBarWrap, { bottom: Math.max(insets.bottom, 16) + 12 }]}
-      >
-        <View style={styles.zoomBar}>
-          <Pressable
-            onPress={() => changeSize(-TEXT_SIZE_STEP)}
-            disabled={atMin}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Decrease text size"
-            style={({ pressed }) => [styles.zoomButton, pressed && styles.zoomPressed, atMin && styles.zoomDisabled]}
-          >
-            <Txt size={15} weight="bold" color={colors.text}>A−</Txt>
-          </Pressable>
-          <View style={styles.zoomDivider} />
-          <Txt size={11} weight="semibold" color={colors.muted} style={styles.zoomValue}>
-            {fontSize}
+        <Txt size={24} weight="bold" color={colors.text} style={styles.title}>
+          {item.title}
+        </Txt>
+
+        {item.zoneName ? (
+          <Txt size={12} weight="bold" color={colors.maroon}>
+            For Purok {item.zoneName} only
           </Txt>
-          <View style={styles.zoomDivider} />
-          <Pressable
-            onPress={() => changeSize(TEXT_SIZE_STEP)}
-            disabled={atMax}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Increase text size"
-            style={({ pressed }) => [styles.zoomButton, pressed && styles.zoomPressed, atMax && styles.zoomDisabled]}
-          >
-            <Txt size={15} weight="bold" color={colors.text}>A+</Txt>
-          </Pressable>
-        </View>
+        ) : null}
+
+        <View style={styles.divider} />
+
+        <Txt size={fontSize} color={colors.text} style={[styles.message, { fontSize, lineHeight: Math.round(fontSize * 1.55) }]}>
+          {item.message}
+        </Txt>
       </View>
-    </View>
+    </CollapsingHeader>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
   noteCard: {
     gap: 12,
     padding: 18,
@@ -162,7 +155,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.border },
   message: { color: colors.text },
 
-  zoomBarWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  zoomFooter: { alignItems: "center" },
   zoomBar: {
     flexDirection: "row",
     alignItems: "center",
