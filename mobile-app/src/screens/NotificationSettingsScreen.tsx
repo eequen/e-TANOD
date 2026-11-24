@@ -1,30 +1,13 @@
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Switch,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  CircleAlert,
-  CloudSun,
-  Info,
-  Megaphone,
-} from "lucide-react-native";
+import { AlertTriangle, CheckCircle2, CloudSun, Info } from "lucide-react-native";
 import { CollapsingHeader } from "../components/CollapsingHeader";
-import { ErrorBanner } from "../components/ErrorBanner";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
-import { broadcastsApi, BroadcastFeedItem, getErrorMessage } from "../services/api";
-import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "NotificationSettings">;
 
@@ -58,29 +41,9 @@ const PREF_ROWS: {
   },
 ];
 
-const KIND_TO_PREF: Record<string, keyof AlertPrefs> = {
-  Evacuate: "evacuate",
-  Advisory: "advisory",
-  "All clear": "allClear",
-};
-
-function kindTone(kind: string): { bg: string; fg: string } {
-  if (kind === "Evacuate") return { bg: colors.red, fg: colors.white };
-  if (kind === "All clear") return { bg: colors.white, fg: colors.green };
-  return { bg: colors.gold, fg: colors.maroonDark };
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
-}
-
 export default function NotificationSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [prefs, setPrefs] = useState<AlertPrefs>(DEFAULT_PREFS);
-  const [bulletins, setBulletins] = useState<BroadcastFeedItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,24 +54,6 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
       .catch(() => {
         /* keep defaults */
       });
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    broadcastsApi
-      .list(20)
-      .then((rows) => {
-        if (active) setBulletins(rows);
-      })
-      .catch((cause) => {
-        if (active) setError(getErrorMessage(cause));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
   }, []);
 
   useEffect(() => {
@@ -125,12 +70,6 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
       /* device-only preference */
     });
   };
-
-  const visible = bulletins.filter((item) => {
-    const prefKey = KIND_TO_PREF[item.kind];
-    return prefKey ? prefs[prefKey] : true;
-  });
-  const allOff = !prefs.evacuate && !prefs.advisory && !prefs.allClear;
 
   return (
     <>
@@ -153,14 +92,13 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
             <Info size={18} color="#FFFFFF" />
           </View>
           <Txt size={14} color="#69666A" style={styles.noticeText}>
-            Preferences are saved on this device. Bulletins are delivered inside this app — SMS and
-            push delivery are not yet available.
+            Preferences are saved on this device. SMS and push delivery are not yet
+            available.
           </Txt>
         </View>
 
         {/* Alert preferences */}
         <View style={styles.sectionHeader}>
-          <Bell size={22} color="#262626" />
           <Txt size={20} weight="bold" color="#262626">
             Alert preferences
           </Txt>
@@ -200,82 +138,6 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
             </View>
           ))}
         </View>
-
-        {/* Barangay bulletins */}
-        <View style={styles.sectionHeader}>
-          <Megaphone size={22} color="#262626" />
-          <Txt size={20} weight="bold" color="#262626">
-            Barangay bulletins
-          </Txt>
-          <Pressable
-            onPress={() => navigation.navigate("BroadcastInbox")}
-            hitSlop={8}
-            style={styles.viewAll}
-            accessibilityRole="button"
-            accessibilityLabel="View all barangay bulletins"
-          >
-            <Txt size={13} weight="bold" color="#8A260D">
-              View all
-            </Txt>
-          </Pressable>
-        </View>
-
-        {error && <ErrorBanner message={error} />}
-
-        {loading && (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator color={colors.maroon} size="large" />
-          </View>
-        )}
-
-        {!loading &&
-          visible.map((item) => {
-            const tone = kindTone(item.kind);
-            return (
-              <View key={item.broadcastId} style={styles.bulletin}>
-                <View style={styles.bulletinTop}>
-                  <View style={[styles.kindPill, { backgroundColor: tone.bg }]}>
-                    <Txt size={10} weight="bold" color={tone.fg}>
-                      {item.kind.toUpperCase()}
-                    </Txt>
-                  </View>
-                  <Txt size={11} color="#69666A">
-                    {formatDate(item.createdAt)}
-                  </Txt>
-                </View>
-                <Txt size={14} weight="bold" color="#262626">
-                  {item.title}
-                </Txt>
-                <Txt size={13} color="#69666A" style={styles.message}>
-                  {item.message}
-                </Txt>
-              </View>
-            );
-          })}
-
-        {!loading && !error && bulletins.length === 0 && (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIcon}>
-              <CircleAlert size={26} color="#69666A" />
-            </View>
-            <Txt size={14} color="#69666A" style={styles.emptyText}>
-              No bulletins yet from the barangay.
-            </Txt>
-          </View>
-        )}
-
-        {!loading && !error && bulletins.length > 0 && visible.length === 0 && (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIcon}>
-              <CircleAlert size={26} color="#69666A" />
-            </View>
-            <Txt size={14} color="#69666A" style={styles.emptyText}>
-              {allOff
-                ? "All alert types are turned off."
-                : "No bulletins match your alert preferences."}
-            </Txt>
-          </View>
-        )}
       </CollapsingHeader>
 
       {/* Status toast */}
@@ -333,7 +195,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     marginTop: 4,
   },
-  viewAll: { marginLeft: "auto" },
 
   /* Preferences card */
   card: {
@@ -370,68 +231,6 @@ const styles = StyleSheet.create({
   prefText: {
     flex: 1,
     gap: 3,
-  },
-
-  /* Bulletins */
-  bulletin: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#DDD9D5",
-    padding: 16,
-    gap: 6,
-    shadowColor: "#1F140F",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  bulletinTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    marginBottom: 2,
-  },
-  kindPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  message: {
-    lineHeight: 18,
-  },
-
-  /* Empty / Loading */
-  emptyCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#DDD9D5",
-    padding: 24,
-    alignItems: "center",
-    gap: 14,
-    shadowColor: "#1F140F",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    elevation: 2,
-  },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#F5F4F2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyText: {
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  loadingBox: {
-    paddingVertical: 40,
-    alignItems: "center",
   },
 
   /* Toast */

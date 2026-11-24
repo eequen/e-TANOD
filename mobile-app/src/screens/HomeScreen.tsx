@@ -14,7 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { WebView } from "react-native-webview";
-import { Bell, MapPin, Search } from "lucide-react-native";
+import { ChevronRight, MapPin, Megaphone, Search } from "lucide-react-native";
 import Svg, {
   Defs,
   LinearGradient as SvgLinearGradient,
@@ -218,25 +218,6 @@ export default function HomeScreen() {
                 {firstName}
               </Txt>
             </View>
-            <Pressable
-              style={styles.bell}
-              onPress={() => navigation.navigate("BroadcastInbox")}
-              accessibilityRole="button"
-              accessibilityLabel={
-                unreadBulletins > 0
-                  ? `Notifications, ${unreadBulletins} unread bulletin${unreadBulletins === 1 ? "" : "s"}`
-                  : "Notifications"
-              }
-            >
-              <Bell size={18} color={colors.white} />
-              {unreadBulletins > 0 && (
-                <View style={styles.badge}>
-                  <Txt size={9} weight="bold" color={colors.white}>
-                    {unreadBulletins > 9 ? "9+" : unreadBulletins}
-                  </Txt>
-                </View>
-              )}
-            </Pressable>
           </View>
 
           <View style={styles.searchBar}>
@@ -282,6 +263,38 @@ export default function HomeScreen() {
               View Resident Map
             </Txt>
           </View>
+        </Pressable>
+
+        {/* Barangay bulletins entry */}
+        <Pressable
+          style={({ pressed }) => [styles.bulletinCard, pressed && styles.pressed]}
+          onPress={() => navigation.navigate("BroadcastInbox")}
+          accessibilityRole="button"
+          accessibilityLabel={
+            unreadBulletins > 0
+              ? `Barangay bulletins, ${unreadBulletins} unread bulletin${unreadBulletins === 1 ? "" : "s"}`
+              : "Barangay bulletins"
+          }
+        >
+          <View style={styles.bulletinIcon}>
+            <Megaphone size={22} color={colors.white} />
+          </View>
+          <View style={styles.bulletinText}>
+            <Txt size={14} weight="bold" color={colors.text}>
+              Barangay bulletins
+            </Txt>
+            <Txt size={12} color={colors.muted}>
+              View community updates
+            </Txt>
+          </View>
+          {unreadBulletins > 0 && (
+            <View style={styles.bulletinBadge}>
+              <Txt size={11} weight="bold" color={colors.white}>
+                {unreadBulletins > 99 ? "99+" : unreadBulletins}
+              </Txt>
+            </View>
+          )}
+          <ChevronRight size={18} color={colors.muted} />
         </Pressable>
 
         <Txt size={20} weight="bold" style={styles.servicesTitle}>
@@ -371,23 +384,43 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  bell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.16)",
+  bulletinCard: {
+    position: "relative",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    height: 72,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 2,
+    shadowColor: colors.maroonDark,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  bulletinIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.maroonDark,
     alignItems: "center",
     justifyContent: "center",
   },
-  badge: {
+  bulletinText: { flex: 1, gap: 2 },
+  bulletinBadge: {
     position: "absolute",
-    top: -3,
-    right: -3,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 3,
-    borderRadius: 8,
+    top: -8,
+    right: -8,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: 11,
     backgroundColor: colors.red,
+    borderWidth: 2,
+    borderColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
