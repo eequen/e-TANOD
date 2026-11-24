@@ -76,13 +76,15 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
           return (
             <Pressable key={item.broadcastId} onPress={() => openBulletin(item)} style={styles.bulletin}>
               <View style={styles.bulletinTop}>
-                <View style={[styles.kindPill, { backgroundColor: tone.bg }]}><Txt size={9} weight="bold" color={tone.fg}>{item.kind.toUpperCase()}</Txt></View>
-                {!isRead && <View style={styles.newPill}><Txt size={9} weight="bold" color={colors.white}>NEW</Txt></View>}
-                <Txt size={9} color={colors.muted}>{formatDate(item.sentAt ?? item.createdAt)}</Txt>
+                <View style={styles.bulletinTopLeft}>
+                  <View style={[styles.kindPill, { backgroundColor: tone.bg }]}><Txt size={9} weight="bold" color={tone.fg}>{item.kind.toUpperCase()}</Txt></View>
+                  {!isRead && <View style={styles.newPill}><Txt size={9} weight="bold" color={colors.white}>NEW</Txt></View>}
+                </View>
+                <Txt size={11} color={colors.muted}>{formatDate(item.sentAt ?? item.createdAt)}</Txt>
               </View>
               <View style={styles.titleRow}>
                 {!isRead && <View style={styles.dot} />}
-                <Txt size={13} weight="bold" style={styles.titleText}>{item.title}</Txt>
+                <Txt size={14} weight="bold" style={styles.titleText}>{item.title}</Txt>
                 <ChevronRight size={16} color={colors.muted} />
               </View>
               {item.zoneName && <Txt size={10} weight="bold" color={colors.maroon}>For Purok {item.zoneName} only</Txt>}
@@ -103,9 +105,10 @@ const styles = StyleSheet.create({
   note: { flexDirection: "row", gap: 8, padding: 11, borderRadius: 9, backgroundColor: colors.blush },
   noteText: { flex: 1, lineHeight: 16 },
   unreadRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  bulletin: { gap: 5, padding: 12, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
-  bulletinTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  kindPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  bulletin: { gap: 6, padding: 16, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, shadowColor: "#1F140F", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 2 },
+  bulletinTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 2 },
+  bulletinTopLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
+  kindPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
   newPill: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.red },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.red },

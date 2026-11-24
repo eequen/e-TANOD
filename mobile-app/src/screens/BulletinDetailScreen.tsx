@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
+import { Pressable, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenHeader } from "../components/ScreenHeader";
+import { CollapsingHeader } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme";
@@ -67,10 +66,14 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <ScreenHeader title="Bulletin" onBack={() => navigation.goBack()} />
-
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 110 + insets.bottom }]}>
+      <CollapsingHeader
+        eyebrow="BARANGAY BULLETINS"
+        title="Bulletin"
+        subtitle={item.kind}
+        onBack={() => navigation.goBack()}
+        centerHeaderContent
+        contentStyle={{ paddingHorizontal: 17, paddingBottom: 110 + insets.bottom }}
+      >
         <View style={styles.noteCard}>
           <View style={styles.metaRow}>
             <View style={[styles.kindPill, { backgroundColor: tone.bg }]}>
@@ -99,7 +102,7 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
             {item.message}
           </Txt>
         </View>
-      </ScrollView>
+      </CollapsingHeader>
 
       {/* Text size controls */}
       <View
@@ -140,7 +143,6 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  body: { padding: 17 },
   noteCard: {
     gap: 12,
     padding: 18,
