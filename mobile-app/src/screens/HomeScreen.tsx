@@ -265,38 +265,6 @@ export default function HomeScreen() {
           </View>
         </Pressable>
 
-        {/* Barangay bulletins entry */}
-        <Pressable
-          style={({ pressed }) => [styles.bulletinCard, pressed && styles.pressed]}
-          onPress={() => navigation.navigate("BroadcastInbox")}
-          accessibilityRole="button"
-          accessibilityLabel={
-            unreadBulletins > 0
-              ? `Barangay bulletins, ${unreadBulletins} unread bulletin${unreadBulletins === 1 ? "" : "s"}`
-              : "Barangay bulletins"
-          }
-        >
-          <View style={styles.bulletinIcon}>
-            <Megaphone size={22} color={colors.white} />
-          </View>
-          <View style={styles.bulletinText}>
-            <Txt size={14} weight="bold" color={colors.text}>
-              Barangay bulletins
-            </Txt>
-            <Txt size={12} color={colors.muted}>
-              View community updates
-            </Txt>
-          </View>
-          {unreadBulletins > 0 && (
-            <View style={styles.bulletinBadge}>
-              <Txt size={11} weight="bold" color={colors.white}>
-                {unreadBulletins > 99 ? "99+" : unreadBulletins}
-              </Txt>
-            </View>
-          )}
-          <ChevronRight size={18} color={colors.muted} />
-        </Pressable>
-
         <Txt size={20} weight="bold" style={styles.servicesTitle}>
           Services
         </Txt>
@@ -350,6 +318,38 @@ export default function HomeScreen() {
             No services match “{search.trim()}”.
           </Txt>
         )}
+
+        {/* Barangay bulletins entry */}
+        <Pressable
+          style={({ pressed }) => [styles.bulletinCard, pressed && styles.pressed]}
+          onPress={() => navigation.navigate("BroadcastInbox")}
+          accessibilityRole="button"
+          accessibilityLabel={
+            unreadBulletins > 0
+              ? `Barangay bulletins, ${unreadBulletins} unread bulletin${unreadBulletins === 1 ? "" : "s"}`
+              : "Barangay bulletins"
+          }
+        >
+          <View style={styles.bulletinIcon}>
+            <Megaphone size={22} color={colors.white} />
+          </View>
+          <View style={styles.bulletinText}>
+            <Txt size={14} weight="bold" color={colors.text}>
+              Barangay bulletins
+            </Txt>
+            <Txt size={12} color={colors.muted}>
+              View community updates
+            </Txt>
+          </View>
+          {unreadBulletins > 0 && (
+            <View style={styles.bulletinBadge}>
+              <Txt size={11} weight="bold" color={colors.white}>
+                {unreadBulletins > 99 ? "99+" : unreadBulletins}
+              </Txt>
+            </View>
+          )}
+          <ChevronRight size={18} color={colors.muted} />
+        </Pressable>
       </ScrollView>
 
       <ResponderIncomingModal />
