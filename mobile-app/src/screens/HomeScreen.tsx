@@ -1,19 +1,21 @@
 import React from "react";
 import {
   Image,
-  ImageBackground,
   Pressable,
-  ScrollView,
   StyleProp,
   StyleSheet,
   TextInput,
   View,
   ViewStyle,
 } from "react-native";
-import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { WebView } from "react-native-webview";
+import Animated, {
+  DerivedValue,
+  interpolate,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { ChevronRight, MapPin, Megaphone, Search } from "lucide-react-native";
 import Svg, {
   Defs,
@@ -23,6 +25,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CollapsingHeader, CollapsingHeaderDesign, SETTINGS_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ResponderIncomingModal } from "../components/ResponderIncomingModal";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -118,6 +121,58 @@ const SERVICES: Service[] = [
 
 const DEFAULT_MAP_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 
+/**
+ * Home keeps its photo header: the settings metrics with a translucent maroon
+ * tint instead of the opaque orange gradient, so homescreenbg.png shows through.
+ */
+const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
+  ...SETTINGS_HEADER_DESIGN,
+  gradient: {
+    colors: ["rgba(23,23,25,0.35)", "rgba(38,38,38,0.35)"],
+    locations: [0, 1],
+  },
+  pageBackground: colors.surface,
+};
+
+/**
+ * Sticky search bar that stays pinned under the collapsing header and shrinks
+ * proportionally with the collapse progress (same pattern as ProfileCard).
+ */
+function StickySearchBar({
+  progress,
+  value,
+  onChange,
+}: {
+  progress: DerivedValue<number>;
+  value: string;
+  onChange: (text: string) => void;
+}) {
+  const barStyle = useAnimatedStyle(() => ({
+    height: interpolate(progress.value, [0, 1], [48, 40]),
+    marginHorizontal: interpolate(progress.value, [0, 1], [4, 14]),
+  }));
+  const innerStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.9]) }],
+  }));
+
+  return (
+    <Animated.View style={[styles.searchBar, barStyle]}>
+      <Animated.View style={[styles.searchInner, innerStyle]}>
+        <Search size={17} color={colors.muted} />
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder="How can we help you?"
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          accessibilityLabel="Search services"
+        />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 function GradientBackground({
   id,
   stops,
@@ -190,58 +245,23 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-
-      <View style={styles.headerWrap}>
-        <ImageBackground
-          source={require("../assets/images/homescreenbg.png")}
-          resizeMode="cover"
-          style={StyleSheet.absoluteFill}
-        />
-        <GradientBackground
-          id="homeHeaderGradient"
-          stops={[
-            { offset: "0%", color: colors.maroonDark },
-            { offset: "100%", color: colors.maroon },
-          ]}
-          style={StyleSheet.absoluteFill}
-          opacity={0.35}
-        />
-
-        <View style={[styles.headerContent, { paddingTop: insets.top + 12 }]}>
-          <View style={styles.headerRow}>
-            <View>
-              <Txt size={13} color={colors.white}>
-                Welcome,
-              </Txt>
-              <Txt size={26} weight="bold" color={colors.white}>
-                {firstName}
-              </Txt>
-            </View>
-          </View>
-
-          <View style={styles.searchBar}>
-            <Search size={17} color={colors.muted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="How can we help you?"
-              placeholderTextColor={colors.muted}
-              style={styles.searchInput}
-              returnKeyType="search"
-              accessibilityLabel="Search services"
-            />
-          </View>
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.body,
-          { paddingBottom: 108 + Math.max(insets.bottom, 16) },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <CollapsingHeader
+        eyebrow="WELCOME"
+        title={firstName}
+        design={HOME_HEADER_DESIGN}
+        backgroundImage={require("../assets/images/homescreenbg.png")}
+        contentGap={20}
+        contentStyle={styles.body}
         keyboardShouldPersistTaps="handled"
+        estimatedStickyContentHeight={48}
+        renderStickyContent={(progress) => (
+          <StickySearchBar progress={progress} value={search} onChange={setSearch} />
+        )}
+        footer={
+          <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
+            <ResidentBottomBar />
+          </View>
+        }
       >
         <Pressable
           style={styles.mapCard}
@@ -350,40 +370,15 @@ export default function HomeScreen() {
           )}
           <ChevronRight size={18} color={colors.muted} />
         </Pressable>
-      </ScrollView>
+      </CollapsingHeader>
 
       <ResponderIncomingModal />
-      <View
-        style={[
-          styles.floatingNav,
-          { bottom: Math.max(insets.bottom, 16) - 12 },
-        ]}
-      >
-        <ResidentBottomBar />
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  headerWrap: {
-    minHeight: 200,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-    shadowColor: colors.maroonDark,
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  headerContent: { flex: 1, paddingHorizontal: 24 },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
   bulletinCard: {
     position: "relative",
     flexDirection: "row",
@@ -425,20 +420,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   searchBar: {
-    position: "absolute",
-    left: 24,
-    right: 24,
-    bottom: 16,
-    height: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
     paddingHorizontal: 16,
     backgroundColor: colors.white,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
+  searchInner: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%" },
   searchInput: {
     flex: 1,
     color: colors.text,
@@ -491,19 +481,4 @@ const styles = StyleSheet.create({
   cardArt: { flex: 1, alignItems: "center", justifyContent: "center" },
   cardLabel: { textAlign: "center" },
   pressed: { opacity: 0.85 },
-  floatingNav: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 98,
-    maxWidth: 392,
-    alignSelf: "center",
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: colors.maroonDark,
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
 });

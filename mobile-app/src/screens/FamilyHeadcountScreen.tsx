@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CircleAlert, CircleCheck, User } from "lucide-react-native";
 import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -70,43 +69,12 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={[
-          styles.body,
-          { paddingBottom: 24 + insets.bottom },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <CollapsingHeader
+        title="Family Headcount"
+        onBack={() => navigation.goBack()}
+        design={PROFILE_HEADER_DESIGN}
+        contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
       >
-        <View style={styles.headerShadow}>
-          <View style={[styles.header, { minHeight: 160 + insets.top, paddingTop: insets.top }]}>
-            <LinearGradient
-              colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
-              locations={[0, 0.15385, 0.70571, 0.90504, 1]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-            >
-              <Txt size={28} color={ui.white} style={styles.backArrow}>←</Txt>
-            </Pressable>
-            <Txt
-              size={24}
-              weight="bold"
-              color={ui.white}
-              accessibilityRole="header"
-              style={styles.headerTitle}
-            >
-              Family Headcount
-            </Txt>
-          </View>
-        </View>
-
         <View style={styles.householdOuter}>
           <View style={styles.householdCard}>
             <View style={styles.householdIcon}>
@@ -200,7 +168,7 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
             )}
           </View>
         </View>
-      </ScrollView>
+      </CollapsingHeader>
     </View>
   );
 }
@@ -208,41 +176,11 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.background },
   body: { flexGrow: 1, alignItems: "center" },
-  headerShadow: {
-    width: "100%",
-    backgroundColor: ui.dark,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    shadowColor: "#000000",
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 20,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
-  },
-  backArrow: { lineHeight: 32, marginTop: -3 },
-  headerTitle: { flex: 1, fontFamily: fonts.workSansBold, lineHeight: 32 },
   householdOuter: {
     width: "100%",
     maxWidth: 560,
     paddingHorizontal: 20,
-    marginTop: -34,
+    marginTop: 0,
   },
   householdCard: {
     flexDirection: "row",

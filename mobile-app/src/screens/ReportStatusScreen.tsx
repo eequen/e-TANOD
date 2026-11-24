@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, CircleCheck, UserCheck } from "lucide-react-native";
 import { Button } from "../components/Button";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -103,41 +102,11 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <View style={styles.headerShadow}>
-        <View style={[styles.header, { minHeight: 105 + insets.top, paddingTop: insets.top }]}>
-          <LinearGradient
-            colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
-            locations={[0, 0.15385, 0.70571, 0.90504, 1]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <Pressable
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-          >
-            <Txt size={28} color={ui.white} style={styles.backArrow}>←</Txt>
-          </Pressable>
-          <Txt
-            size={24}
-            weight="bold"
-            color={ui.white}
-            accessibilityRole="header"
-            style={styles.headerTitle}
-          >
-            Report Status
-          </Txt>
-        </View>
-      </View>
-      <ScrollView
-        contentContainerStyle={[
-          styles.body,
-          { paddingBottom: 24 + insets.bottom },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <CollapsingHeader
+        title="Report Status"
+        onBack={() => navigation.goBack()}
+        design={PROFILE_HEADER_DESIGN}
+        contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
       >
         {loading ? <ActivityIndicator size="large" color={ui.dark} /> : error ? <ErrorBanner message={error} /> : !report ? (
           <View style={styles.empty}>
@@ -266,42 +235,13 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
             </View>
           </>
         )}
-      </ScrollView>
+      </CollapsingHeader>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.background },
-  headerShadow: {
-    backgroundColor: ui.dark,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    shadowColor: "#000000",
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 24,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
-  },
-  backArrow: { lineHeight: 32, marginTop: -3 },
-  headerTitle: { flex: 1, fontFamily: fonts.workSansBold, lineHeight: 32 },
   body: {
     padding: 20,
     gap: 16,

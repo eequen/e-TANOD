@@ -1,13 +1,12 @@
 import React, { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CircleCheck, House, LocateFixed, MapPin, RefreshCw, Waves } from "lucide-react-native";
 import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -191,47 +190,13 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <StatusBar style="light" />
-      <View style={styles.headerShadow}>
-        <View style={[styles.header, { minHeight: 160 + insets.top, paddingTop: insets.top }]}>
-          <LinearGradient
-            colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
-            locations={[0, 0.15385, 0.70571, 0.90504, 1]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.headerContent}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-            >
-              <Txt size={28} color={ui.white} style={styles.backArrow}>←</Txt>
-            </Pressable>
-            <View style={styles.headerText}>
-              <Txt
-                size={24}
-                weight="bold"
-                color={ui.white}
-                accessibilityRole="header"
-                style={styles.workSansText}
-              >
-                Report Casualty
-              </Txt>
-              <Txt size={13} color={ui.white} style={styles.bodyText}>
-                Help us respond faster. Provide accurate information about the incident.
-              </Txt>
-            </View>
-          </View>
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
+      <CollapsingHeader
+        title="Report Casualty"
+        subtitle="Help us respond faster. Provide accurate information about the incident."
+        onBack={() => navigation.goBack()}
+        design={PROFILE_HEADER_DESIGN}
+        contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
       >
         <View style={styles.sectionHeading}>
           <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
@@ -415,41 +380,13 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             </Txt>
           )}
         </Pressable>
-      </ScrollView>
+      </CollapsingHeader>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.background },
-  headerShadow: {
-    backgroundColor: ui.dark,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    shadowColor: "#000000",
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  header: {
-    justifyContent: "center",
-    paddingHorizontal: 20,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    overflow: "hidden",
-  },
-  headerContent: { flexDirection: "row", alignItems: "center", gap: 14 },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
-  },
-  backArrow: { lineHeight: 32, marginTop: -3 },
-  headerText: { flex: 1, gap: 4 },
   workSansText: { fontFamily: fonts.workSansBold },
   bodyText: { fontFamily: fonts.nunitoRegular, lineHeight: 20 },
   nunitoSemibold: { fontFamily: fonts.nunitoSemibold },

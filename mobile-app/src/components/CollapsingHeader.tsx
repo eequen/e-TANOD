@@ -1,5 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
+  ImageBackground,
+  ImageSourcePropType,
   LayoutChangeEvent,
   Pressable,
   StyleProp,
@@ -147,11 +149,14 @@ export type CollapsingHeaderProps = {
   eyebrow?: string;
   title: string;
   subtitle?: string;
-  onBack: () => void;
+  /** Omit on root screens that have nothing to go back to (e.g. Home). */
+  onBack?: () => void;
   /** Centers the header text column in the gradient while expanded. */
   centerHeaderContent?: boolean;
   /** Visual preset; defaults to the settings sub-pages spec. */
   design?: CollapsingHeaderDesign;
+  /** Photo drawn behind the header gradient (pass a translucent design gradient to reveal it). */
+  backgroundImage?: ImageSourcePropType;
   contentGap?: number;
   contentStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
@@ -174,6 +179,7 @@ export function CollapsingHeader({
   onBack,
   centerHeaderContent = false,
   design: designProp,
+  backgroundImage,
   contentGap = 16,
   contentStyle,
   keyboardShouldPersistTaps,
@@ -386,6 +392,15 @@ export function CollapsingHeader({
           headerStyle,
         ]}
       >
+        {backgroundImage ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <ImageBackground
+              source={backgroundImage}
+              resizeMode="cover"
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+        ) : null}
         <LinearGradient
           colors={[...design.gradient.colors]}
           locations={[...design.gradient.locations]}
@@ -399,15 +414,17 @@ export function CollapsingHeader({
           style={[styles.headerRow, { minHeight: design.rowMinHeight, gap: design.rowGap }]}
           pointerEvents="box-none"
         >
-          <Pressable
-            onPress={onBack}
-            hitSlop={backHitSlop}
-            style={({ pressed }) => [backButtonStyle, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <ChevronLeft size={design.back.iconSize} color="#FFFFFF" />
-          </Pressable>
+          {onBack ? (
+            <Pressable
+              onPress={onBack}
+              hitSlop={backHitSlop}
+              style={({ pressed }) => [backButtonStyle, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <ChevronLeft size={design.back.iconSize} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
 
           <View style={styles.headerText}>
             {eyebrow ? (
