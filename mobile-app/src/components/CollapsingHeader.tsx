@@ -251,6 +251,7 @@ export function CollapsingHeader({
   const stickyContentMeasured = useRef(false);
 
   const onScroll = useAnimatedScrollHandler((event) => {
+    "worklet";
     scrollY.value = event.contentOffset.y;
   });
 
