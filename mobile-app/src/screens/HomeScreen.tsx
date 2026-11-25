@@ -294,7 +294,7 @@ export default function HomeScreen() {
         backgroundImage={require("../assets/images/homescreenbg.png")}
         contentGap={20}
         contentTopGap={14}
-        contentStyle={[styles.body, { paddingBottom: 108 + Math.max(insets.bottom, 16) }]}
+        contentStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         renderHeaderContent={(progress) => (
           <HomeHeaderContent
@@ -304,6 +304,16 @@ export default function HomeScreen() {
             onChange={setSearch}
           />
         )}
+        footer={
+          <View
+            style={[
+              styles.floatingNav,
+              { marginBottom: Math.max(insets.bottom, 16) - 12 },
+            ]}
+          >
+            <ResidentBottomBar />
+          </View>
+        }
       >
         <Pressable
           style={styles.mapCard}
@@ -415,14 +425,6 @@ export default function HomeScreen() {
       </CollapsingHeader>
 
       <ResponderIncomingModal />
-      <View
-        style={[
-          styles.floatingNav,
-          { bottom: Math.max(insets.bottom, 16) - 12 },
-        ]}
-      >
-        <ResidentBottomBar />
-      </View>
     </View>
   );
 }
@@ -532,11 +534,15 @@ const styles = StyleSheet.create({
   cardArt: { flex: 1, alignItems: "center", justifyContent: "center" },
   cardLabel: { textAlign: "center" },
   pressed: { opacity: 0.85 },
+  /**
+   * Floating bottom bar: rendered in the header's footer band (so scroll
+   * content stops above it and taps always reach it) with the original
+   * floating look — 98px rounded pill, maroon shadow, bottom inset applied
+   * via marginBottom by the caller.
+   */
   floatingNav: {
-    position: "absolute",
-    left: 0,
-    right: 0,
     height: 98,
+    width: "100%",
     maxWidth: 392,
     alignSelf: "center",
     borderRadius: 16,
