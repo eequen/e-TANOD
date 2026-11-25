@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import DisasterIcon from "@/components/DisasterIcon";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { longDate, priorityTone, statusLabel, statusTone, typeIcon } from "@/lib/format";
+import { longDate, priorityTone, statusLabel, statusTone } from "@/lib/format";
 import type { Cluster, ReportStatus, Summary } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -73,7 +74,7 @@ export default function LiveMapPage() {
             {visible.length === 0 && !clusters.loading && <p className="muted">{legend ? "No clusters match this filter." : "No active clusters."}</p>}
             {visible.map((cluster) => <button key={cluster.clusterId} className={`cluster-card ${cluster.clusterId === selectedId ? "selected" : ""}`} onClick={() => setPicked(cluster.clusterId)}>
               <Pill tone={priorityTone(cluster.priority)}>{cluster.clusterId}</Pill>
-              <strong>{typeIcon(cluster.disasterType)} {cluster.disasterType ?? "Other"}</strong>
+              <strong><DisasterIcon type={cluster.disasterType} /> {cluster.disasterType ?? "Other"}</strong>
               <Pill tone={statusTone(cluster.status)}>{statusLabel(cluster.status)}</Pill>
               <small>{cluster.zone ?? "—"} · {cluster.reportCount} {cluster.reportCount === 1 ? "report" : "reports"}</small>
             </button>)}

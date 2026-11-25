@@ -109,6 +109,7 @@ textarea.field { resize: vertical; }
 .pill-yellow { background: var(--yellow); color: var(--red-dark); }
 
 .logo-img { display: block; }
+
 .app { display: grid; grid-template-columns: 270px minmax(0, 1fr); height: 100vh; overflow: hidden; transition: grid-template-columns .22s ease; }
 /* Sidebar backdrop: flood photo under a red tint (matches navbar mockup). */
 .sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; overflow-y: auto; text-shadow: 0 1px 3px rgba(0,0,0,.4); background: linear-gradient(rgba(158,32,33,.58), rgba(104,20,22,.7)), url("/flood-bg.png") center / cover no-repeat, var(--red); color: #fff; transition: padding .22s ease; }
@@ -123,8 +124,19 @@ textarea.field { resize: vertical; }
 .signout-short { display: none; }
 .sidebar .user-meta small { color: rgba(255,255,255,.8); }
 .sidebar-version { color: rgba(255,255,255,.8); }
+
+.app { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
+.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 20px; padding: 26px 20px; background: linear-gradient(180deg, #320508 0%, #8a260d 35%, #fe9000 100%); color: #fff; transition: padding .22s ease; }
+.sidebar-logo p { max-width: 220px; margin-top: 10px; color: rgba(255,255,255,.85); font-size: 11px; }
+.sidebar nav { display: flex; flex-direction: column; gap: 9px; }
+.nav-item { display: flex; align-items: center; gap: 12px; border-radius: 10px; padding: 13px 15px; background: #fff; color: var(--ink); font-weight: 600; }
+.nav-item:hover { background: #fbeaea; }
+.nav-item.active { color: var(--red); box-shadow: inset 4px 0 0 var(--yellow); }
+.sidebar-card { display: flex; min-height: 120px; flex-direction: column; justify-content: space-between; margin-top: auto; border-radius: 12px; padding: 18px; background: rgba(50,5,8,.45); }
+.sidebar-version { color: #fff; text-shadow: 0 1px 2px rgba(50,5,8,.6); }
+
 .sidebar-brand { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; overflow: hidden; }
-.sidebar-toggle { display: inline-flex; flex: none; border: 0; border-radius: 7px; padding: 5px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+.sidebar-toggle { display: inline-flex; flex: none; border: 0; border-radius: 7px; padding: 5px; background: rgba(50,5,8,.35); color: #fff; cursor: pointer; }
 .sidebar-toggle:hover { background: rgba(255,255,255,.26); }
 /* Collapsed sidebar: icon-only logo + centred icons, applied only on layouts
    where the sidebar is a vertical column (stacked/print layouts ignore it). */
@@ -175,7 +187,7 @@ textarea.field { resize: vertical; }
 .btn-quick { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 72px; margin-top: 0; border-radius: 8px; padding: 5px 13px; font-size: 12px; white-space: nowrap; }
 .login { display: grid; min-height: 100vh; grid-template-columns: 1.1fr 1fr; background: #fff; }
 /* Login hero: flood photo under the brand red tint (matches login mockup). */
-.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.38); background: linear-gradient(145deg, rgba(158,32,33,.52), rgba(104,20,22,.66)), url("/flood-bg.png") center / cover no-repeat, #681416; }
+.login-hero { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 44px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.38); background: linear-gradient(180deg, rgba(50,5,8,.78) 0%, rgba(138,38,13,.68) 45%, rgba(254,144,0,.56) 100%), url("/flood-bg.png") center / cover no-repeat, #681416; }
 .login-hero-inner { display: flex; max-width: 560px; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 .login-hero .logo-img { width: min(430px, 92%) !important; height: auto !important; filter: drop-shadow(0 3px 12px rgba(0,0,0,.4)); }
 .login-tagline { max-width: 480px; color: rgba(255,255,255,.95); font-size: 17px; font-weight: 500; line-height: 1.6; letter-spacing: .01em; text-wrap: balance; }
@@ -360,7 +372,7 @@ td:last-child { white-space: nowrap; }
   .login-form-wrap { padding: 25px; }
   .photo-row { grid-template-columns: repeat(2,1fr); }
 }
-/* Phones */
+
 @media (max-width: 600px) {
   .main { padding: 12px 10px 24px; }
   .shell { padding: 12px; }
@@ -401,3 +413,194 @@ td:last-child { white-space: nowrap; }
 /* Dark mode is intentionally NOT supported: the redesign mockups are light,
    so the dashboard always renders the light palette (matches "dati").
    Native controls stay light too via `color-scheme: light` in :root. */
+
+.sidebar {
+  position: sticky;
+  top: 14px;
+  height: calc(100vh - 28px);
+  margin: 14px 0 14px 14px;
+  padding: 22px 16px;
+  border-radius: 28px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: linear-gradient(180deg, rgba(50,5,8,.78) 0%, rgba(138,38,13,.68) 35%, rgba(254,144,0,.56) 100%), url("/flood-bg.png") center / cover no-repeat, #320508;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 18px 40px rgba(50,5,8,.25);
+  overflow: hidden;
+}
+
+.sidebar-brand { position: relative; }
+
+.sidebar-toggle {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+}
+.sidebar-toggle:hover { background: rgba(255,255,255,.28); }
+
+.sidebar nav { gap: 10px; }
+
+.nav-item {
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background .18s ease, color .18s ease;
+}
+.nav-item:hover { background: rgba(255,255,255,.24); }
+.nav-item.active {
+  background: #fff;
+  color: #8a260d;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(50,5,8,.25);
+}
+
+.sidebar-card {
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.sidebar-version { color: #fff; text-shadow: 0 1px 2px rgba(50,5,8,.6); }
+
+@media (min-width: 901px) {
+  html.sidebar-collapsed .app { grid-template-columns: 96px minmax(0,1fr); }
+  html.sidebar-collapsed .sidebar { padding: 20px 0; gap: 16px; align-items: center; }
+  html.sidebar-collapsed .sidebar-brand { justify-content: center; }
+  html.sidebar-collapsed .sidebar nav { align-items: center; }
+  html.sidebar-collapsed .nav-item {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    margin: 0;
+    top: 0;
+    height: auto;
+    border-radius: 0 0 24px 24px;
+  }
+  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+  .nav-item { padding: 10px 14px; }
+}
+
+.page-header {
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #3a0d0a 0%, #1f0605 100%);
+  box-shadow: 0 10px 28px rgba(11,3,4,.18);
+  color: #fff;
+}
+
+.page-title h1 { color: #fff; }
+.page-title p { color: rgba(255,255,255,.7); }
+
+.search input {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.14);
+}
+.search input::placeholder { color: rgba(255,255,255,.55); }
+.search input:focus-visible { outline-color: #fe9000; }
+
+.search-pop { color: var(--ink); }
+.search-pop .search-hit { color: var(--ink); }
+.search-pop .search-hit small,
+.search-pop .search-group,
+.search-pop .search-empty { color: var(--muted); }
+
+.header-signout { color: rgba(255,255,255,.85); }
+.header-signout:hover { color: #fff; }
+
+.user-meta strong { color: #fff; }
+.user-meta small { color: rgba(255,255,255,.6); }
+
+@media (max-width: 600px) {
+  .page-header { padding: 14px; border-radius: 14px; }
+}
+
+.main {
+  position: relative;
+}
+
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+
+  margin: 0 0 22px 0;
+
+  padding: 18px 30px;
+
+  border-radius: 18px;
+
+  background: linear-gradient(
+    180deg,
+    #3a0d0a 0%,
+    #1f0605 100%
+  );
+
+  box-shadow: 0 10px 24px rgba(31, 6, 5, 0.25);
+}
+
+.search-pop { z-index: 60; }
+
+@media (max-width: 900px) {
+  .page-header { position: static; margin: 0 0 16px; border-radius: 18px; padding: 18px; }
+}
+
+@media (max-width: 600px) {
+  .page-header { margin: 0 0 12px; padding: 14px; border-radius: 14px; }
+}
+
+.pill-red,
+.pill-orange,
+.pill-green,
+.pill-blue {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pill-red::before,
+.pill-orange::before,
+.pill-green::before,
+.pill-blue::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill-red    { background: rgba(239,68,68,.18);  color: #b91c1c; }
+.pill-orange { background: rgba(249,115,22,.18); color: #c2410c; }
+.pill-green  { background: rgba(34,197,94,.20);  color: #15803d; }
+.pill-blue   { background: rgba(59,130,246,.20); color: #1d4ed8; }
+
+.disaster-icon { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.disaster-icon img { display: block; flex: none; }

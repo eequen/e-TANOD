@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ErrorBanner from "@/components/ErrorBanner";
+import DisasterIcon from "@/components/DisasterIcon";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
 import { api, getSafeErrorMessage } from "@/lib/api";
-import { priorityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { priorityTone, statusLabel, statusTone, timeAgo } from "@/lib/format";
 import type { Cluster } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 
@@ -80,7 +81,7 @@ export default function ClustersPage() {
             title="Open this cluster"
           >
             <td><strong>{cluster.clusterId}</strong></td>
-            <td>{typeIcon(cluster.disasterType)} {cluster.disasterType ?? "Other"}</td>
+            <td><DisasterIcon type={cluster.disasterType} /> {cluster.disasterType ?? "Other"}</td>
             {showPriority && <td><Pill tone={priorityTone(cluster.priority)}>{cluster.priority}</Pill></td>}
             <td className="muted">{cluster.zone ?? cluster.address ?? "—"}</td>
             <td>{cluster.reportCount}{cluster.pendingCount > 0 && <span className="muted"> ({cluster.pendingCount} pending)</span>}</td>

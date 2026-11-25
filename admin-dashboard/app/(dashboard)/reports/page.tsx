@@ -2,9 +2,10 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ErrorBanner from "@/components/ErrorBanner";
+import DisasterIcon from "@/components/DisasterIcon";
 import PageHeader from "@/components/PageHeader";
 import Pill from "@/components/Pill";
-import { priorityTone, severityTone, statusLabel, statusTone, timeAgo, typeIcon } from "@/lib/format";
+import { priorityTone, severityTone, statusLabel, statusTone, timeAgo } from "@/lib/format";
 import { api, consumeDashboardSearch, getSafeErrorMessage } from "@/lib/api";
 import type { AdminReport, ReportStatus } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -114,7 +115,7 @@ function ReportsTable() {
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openCluster(); } }}
             title="Open this report's cluster"
           >
-            <td><strong>{report.ticket}</strong></td><td className="muted">{report.clusterId}</td><td>{typeIcon(report.disasterType)} {report.disasterType ?? "Other"}</td>
+            <td><strong>{report.ticket}</strong></td><td className="muted">{report.clusterId}</td><td><DisasterIcon type={report.disasterType} /> {report.disasterType ?? "Other"}</td>
             {showPriority && <td><Pill tone={priorityTone(report.priority)}>{report.priority}</Pill></td>}
             <td>{report.severity ? <Pill tone={severityTone(report.severity)}>{report.severity}</Pill> : <span className="muted">—</span>}</td>
             <td>{report.reporterName}</td><td className="muted">{report.zone ?? report.address ?? "—"}</td>

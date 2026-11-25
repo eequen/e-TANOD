@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import DisasterIcon, { disasterIconSrc } from "@/components/DisasterIcon";
 import type { AdminReport, Cluster } from "@/lib/types";
 import { PRIORITY_COLOR } from "@/lib/geo";
 import { typeIcon } from "@/lib/format";
@@ -18,9 +19,10 @@ type Props = {
 
 function reportIcon(report: AdminReport) {
   const color = PRIORITY_COLOR[report.priority];
+  const icon = disasterIconSrc(report.disasterType);
   return L.divIcon({
     className: "disaster-pin",
-    html: `<span style="border-color:${color}">${typeIcon(report.disasterType)}</span>`,
+    html: `<span style="border-color:${color}">${icon ? `<img src="${icon}" width="20" height="20" alt="">` : typeIcon(report.disasterType)}</span>`,
     iconSize: [34, 34],
     iconAnchor: [17, 17],
     popupAnchor: [0, -14],
@@ -89,7 +91,7 @@ export default function LeafletClusterMap({ clusters, selectedId, onSelect, show
             eventHandlers={{ click: () => onSelect?.(cluster.clusterId) }}
           >
             <Popup>
-              {typeIcon(report.disasterType)} {report.disasterType ?? "Other"} · {report.ticket}
+              <DisasterIcon type={report.disasterType} /> {report.disasterType ?? "Other"} · {report.ticket}
               <br />
               {cluster.clusterId} · {report.status}
               <br />
