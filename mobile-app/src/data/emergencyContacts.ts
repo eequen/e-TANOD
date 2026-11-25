@@ -16,9 +16,6 @@ export type Category = {
   contacts: Contact[];
 };
 
-// Public numbers from the Batangas City Government emergency directory
-// (batangascity.gov.ph, updated 19 May 2026) and the public barangay
-// officials listing. Landlines are shown with the 043 area code.
 export const CATEGORIES: Category[] = [
   {
     key: "barangay",

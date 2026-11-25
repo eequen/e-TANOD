@@ -26,7 +26,11 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CollapsingHeader, CollapsingHeaderDesign, SETTINGS_HEADER_DESIGN } from "../components/CollapsingHeader";
+import {
+  CollapsingHeader,
+  CollapsingHeaderDesign,
+  SETTINGS_HEADER_DESIGN,
+} from "../components/CollapsingHeader";
 import { ResponderIncomingModal } from "../components/ResponderIncomingModal";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -55,9 +59,10 @@ const SERVICE_ICONS = {
 
 const WARM_CARD_STOPS: GradientStop[] = [
   { offset: "0%", color: "#171719" },
-  { offset: "25%", color: "#8A260D" },
-  { offset: "85%", color: "#FE9000" },
-  { offset: "100%", color: "#D90718" },
+  { offset: "15%", color: "#8A260D" },
+  { offset: "71%", color: "#FE9000" },
+  { offset: "91%", color: "#ad4804" },
+  { offset: "100%", color: "#5c0007" },
 ];
 
 // Report Casualty card stays dark, per the design.
@@ -81,9 +86,10 @@ interface Service {
   onPress: (navigation: Nav) => void;
 }
 
+// Order and labels match the Figma design (2x2 grid).
 const SERVICES: Service[] = [
   {
-    label: "Report Casualty/Damage",
+    label: "Report Casualty",
     iconUri: SERVICE_ICONS.report,
     iconWidth: 79,
     iconHeight: 70,
@@ -92,7 +98,7 @@ const SERVICES: Service[] = [
     onPress: (nav) => nav.navigate("ReportCasualty"),
   },
   {
-    label: "Status Tracking",
+    label: "Track Status",
     iconUri: SERVICE_ICONS.status,
     iconWidth: 124,
     iconHeight: 35,
@@ -101,7 +107,7 @@ const SERVICES: Service[] = [
     onPress: (nav) => nav.navigate("ReportStatus"),
   },
   {
-    label: "Pre-Disaster Toolkit",
+    label: "View Toolkit",
     iconUri: SERVICE_ICONS.toolkit,
     iconWidth: 120,
     iconHeight: 90,
@@ -122,12 +128,6 @@ const SERVICES: Service[] = [
 
 const DEFAULT_MAP_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 
-/**
- * Home keeps its photo header: the original translucent maroon tint over
- * homescreenbg.png, sized to the original 200px expanded height (at a 44px
- * status-bar inset) and a compact 108px collapsed row. Centered content mode
- * keeps the greeting/search layout vertically balanced like the original.
- */
 const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
   ...SETTINGS_HEADER_DESIGN,
   gradient: {
@@ -145,12 +145,11 @@ const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
   shadowOnCollapse: true,
 };
 
-/**
- * Original photo-header content: "Welcome," + name above the search bar, all
- * inside the header. The greeting fades out and the name / search bar shrink
- * with the collapse progress (ProfileCard pattern), so the header compacts
- * while the sticky search bar stays visible.
- */
+interface GradientStop {
+  offset: string;
+  color: string;
+}
+
 function HomeHeaderContent({
   progress,
   name,
@@ -261,9 +260,6 @@ export default function HomeScreen() {
     service.label.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  // Static Leaflet preview: Expo Go ships an expired Google key, so the native
-  // MapView renders black tiles. pointerEvents="none" lets taps fall through
-  // to the card's Pressable (which opens the full resident map).
   const previewHtml = React.useMemo(() => {
     const points: MapPoint[] = [];
     if (session?.household) {
@@ -280,8 +276,11 @@ export default function HomeScreen() {
     const center = session?.household
       ? { latitude: session.household.latitude, longitude: session.household.longitude }
       : DEFAULT_MAP_CENTER;
-    return buildMapHtml(center, session?.household ? 15 : 13, points, { interactive: false });
+    return buildMapHtml(center, session?.household ? 15 : 13, points, {
+      interactive: false,
+    });
   }, [session?.household]);
+
   // Stable source identity so typing in the search box never reloads the WebView.
   const previewSource = React.useMemo(() => ({ html: previewHtml }), [previewHtml]);
 
@@ -305,93 +304,14 @@ export default function HomeScreen() {
           />
         )}
         footer={
-          <View
-            style={[
-              styles.floatingNav,
-              { marginBottom: Math.max(insets.bottom, 16) - 12 },
-            ]}
-          >
+          <View>
             <ResidentBottomBar />
           </View>
         }
       >
-        <Pressable
-          style={styles.mapCard}
-          onPress={() => navigation.navigate("ResidentMap")}
-          accessibilityRole="button"
-          accessibilityLabel="View Resident Map"
-        >
-          <WebView
-            source={previewSource}
-            style={styles.map}
-            pointerEvents="none"
-            javaScriptEnabled
-            domStorageEnabled
-            originWhitelist={["*"]}
-          />
-          <View style={styles.mapLabel}>
-            <MapPin size={15} color={colors.white} />
-            <Txt size={12} weight="bold" color={colors.white}>
-              View Resident Map
-            </Txt>
-          </View>
-        </Pressable>
-
-        <Txt size={20} weight="bold" style={styles.servicesTitle}>
-          Services
-        </Txt>
-        <View style={styles.grid}>
-          {visibleServices.map(
-            ({
-              label,
-              iconUri,
-              iconWidth,
-              iconHeight,
-              gradientId,
-              gradientStops,
-              onPress,
-            }) => (
-              <Pressable
-                key={label}
-                style={({ pressed }) => [
-                  styles.card,
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => onPress(navigation)}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-              >
-                <GradientBackground
-                  id={gradientId}
-                  stops={gradientStops}
-                  style={StyleSheet.absoluteFill}
-                />
-                <View style={styles.cardArt}>
-                  <SvgUri
-                    uri={iconUri}
-                    width={iconWidth}
-                    height={iconHeight}
-                  />
-                </View>
-                <Txt
-                  size={12}
-                  weight="semibold"
-                  color={colors.white}
-                  style={styles.cardLabel}
-                >
-                  {label}
-                </Txt>
-              </Pressable>
-            ),
-          )}
-        </View>
-        {visibleServices.length === 0 && (
-          <Txt size={14} color={colors.muted}>
-            No services match “{search.trim()}”.
-          </Txt>
-        )}
-
-        {/* Barangay bulletins entry */}
+        {
+          
+        }
         <Pressable
           style={({ pressed }) => [styles.bulletinCard, pressed && styles.pressed]}
           onPress={() => navigation.navigate("BroadcastInbox")}
@@ -422,6 +342,75 @@ export default function HomeScreen() {
           )}
           <ChevronRight size={18} color={colors.muted} />
         </Pressable>
+
+        <Txt size={20} weight="bold" style={styles.servicesTitle}>
+          Services
+        </Txt>
+        <View style={styles.grid}>
+          {visibleServices.map(
+            ({
+              label,
+              iconUri,
+              iconWidth,
+              iconHeight,
+              gradientId,
+              gradientStops,
+              onPress,
+            }) => (
+              <Pressable
+                key={label}
+                style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+                onPress={() => onPress(navigation)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+              >
+                <GradientBackground
+                  id={gradientId}
+                  stops={gradientStops}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.cardArt}>
+                  <SvgUri uri={iconUri} width={iconWidth} height={iconHeight} />
+                </View>
+                <Txt
+                  size={12}
+                  weight="semibold"
+                  color={colors.white}
+                  style={styles.cardLabel}
+                >
+                  {label}
+                </Txt>
+              </Pressable>
+            ),
+          )}
+        </View>
+        {visibleServices.length === 0 && (
+          <Txt size={14} color={colors.muted}>
+            No services match “{search.trim()}”.
+          </Txt>
+        )}
+
+        <Pressable
+          style={styles.mapCard}
+          onPress={() => navigation.navigate("ResidentMap")}
+          accessibilityRole="button"
+          accessibilityLabel="View Resident Map"
+        >
+          <WebView
+            source={previewSource}
+            style={styles.map}
+            pointerEvents="none"
+            javaScriptEnabled
+            domStorageEnabled
+            originWhitelist={["*"]}
+          />
+          <View style={styles.mapLabel}>
+            <MapPin size={15} color={colors.white} />
+            <Txt size={12} weight="bold" color={colors.white}>
+              View Resident Map
+            </Txt>
+          </View>
+        </Pressable>
       </CollapsingHeader>
 
       <ResponderIncomingModal />
@@ -431,6 +420,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
+  body: { paddingHorizontal: 24, paddingBottom: 110 }, // clears the floating nav
+
   bulletinCard: {
     position: "relative",
     flexDirection: "row",
@@ -471,16 +462,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     backgroundColor: colors.white,
-    borderRadius: 12,
+    borderRadius: 100,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  searchInner: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%" },
+  searchInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    width: "100%",
+  },
   searchInput: {
     flex: 1,
     color: colors.text,
@@ -488,8 +485,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 8,
   },
-  body: { paddingHorizontal: 24 },
   welcomeWrap: { overflow: "hidden" },
+
   mapCard: {
     height: 150,
     overflow: "hidden",
@@ -498,6 +495,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     elevation: 2,
+    marginTop: 16,
   },
   map: { flex: 1 },
   mapLabel: {
@@ -513,17 +511,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.maroonDark,
   },
-  servicesTitle: { color: colors.text, marginBottom: -8 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+
+  servicesTitle: { color: colors.text, marginTop: 8, marginBottom: 8},
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 12,
+    rowGap: 12,
+    marginBottom: 0,
+  },
   card: {
-    width: "48%",
-    flexGrow: 1,
-    minHeight: 140,
+    width: "45%",
+    height: 150,
     borderRadius: 16,
     overflow: "hidden",
-    padding: 16,
+    padding: 15,
     justifyContent: "space-between",
-    borderWidth: 1,
+    borderWidth: 0.3,
     borderColor: "rgba(255,255,255,0.22)",
     shadowColor: colors.maroonDark,
     shadowOpacity: 0.12,
@@ -531,26 +536,22 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
-  cardArt: { flex: 1, alignItems: "center", justifyContent: "center" },
-  cardLabel: { textAlign: "center" },
+  cardArt: { flex: 1, alignItems: "center", justifyContent: "space-around" },
+  cardLabel: { textAlign: "center", paddingBottom: 10 },
   pressed: { opacity: 0.85 },
-  /**
-   * Floating bottom bar: rendered in the header's footer band (so scroll
-   * content stops above it and taps always reach it) with the original
-   * floating look — 98px rounded pill, maroon shadow, bottom inset applied
-   * via marginBottom by the caller.
-   */
+
   floatingNav: {
-    height: 98,
-    width: "100%",
-    maxWidth: 392,
-    alignSelf: "center",
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: colors.maroonDark,
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
+  width: 342,
+  height: 94,
+  alignSelf: "center",
+  borderRadius: 100,
+  borderWidth: 0,         
+  backgroundColor: colors.charcoal,
+  overflow: "hidden",
+  elevation: 6,              
+  shadowColor: "#000",
+  shadowOpacity: 0.2,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 4 },
+},
 });

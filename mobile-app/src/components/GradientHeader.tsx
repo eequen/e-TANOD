@@ -18,12 +18,6 @@ type Props = {
   onBack: () => void;
 };
 
-/**
- * Static version of the CollapsingHeader's expanded look: same orange
- * gradient, rounded bottom corners, and typography, but with no scroll
- * animation. Used on screens whose content is not scrollable (e.g. the
- * resident map), where the gradient header must stay visible at all times.
- */
 export function GradientHeader({ eyebrow, title, subtitle, onBack }: Props) {
   const insets = useSafeAreaInsets();
   const design = SETTINGS_HEADER_DESIGN;
