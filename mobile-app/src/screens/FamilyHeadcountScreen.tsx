@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CircleAlert, CircleCheck, User } from "lucide-react-native";
 import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
+import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -72,7 +72,16 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
       <CollapsingHeader
         title="Family Headcount"
         onBack={() => navigation.goBack()}
-        design={PROFILE_HEADER_DESIGN}
+        design={serviceHeaderDesign(160, 20)}
+        centerHeaderContent
+        contentGap={0}
+        renderHeaderContent={(progress) => (
+          <ServiceHeaderContent
+            progress={progress}
+            title="Family Headcount"
+            onBack={() => navigation.goBack()}
+          />
+        )}
         contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
       >
         <View style={styles.householdOuter}>

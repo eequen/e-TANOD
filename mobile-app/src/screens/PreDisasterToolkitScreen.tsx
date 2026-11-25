@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Check } from "lucide-react-native";
 import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
+import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
@@ -65,7 +65,16 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
       <CollapsingHeader
         title="Pre-Disaster Toolkit"
         onBack={() => navigation.goBack()}
-        design={PROFILE_HEADER_DESIGN}
+        design={serviceHeaderDesign(105, 20)}
+        centerHeaderContent
+        contentTopGap={20}
+        renderHeaderContent={(progress) => (
+          <ServiceHeaderContent
+            progress={progress}
+            title="Pre-Disaster Toolkit"
+            onBack={() => navigation.goBack()}
+          />
+        )}
         contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
       >
         <View style={styles.card}>

@@ -145,6 +145,30 @@ export const PROFILE_HEADER_DESIGN: CollapsingHeaderDesign = {
   back: { size: 42, radius: 14, fillOpacity: 0.22, iconSize: 22 },
 };
 
+/**
+ * Original service-screen header metrics (Pre-Disaster Toolkit, Report Status,
+ * Report Casualty, Family Headcount): the ←/title row vertically centered in
+ * an `expandedHeight`-tall gradient body below the status bar, compacting to a
+ * 70px row at full collapse. `horizontalPadding` is the screen's original side
+ * padding (20 or 24).
+ */
+export function serviceHeaderDesign(
+  expandedHeight: number,
+  horizontalPadding: number,
+): CollapsingHeaderDesign {
+  return {
+    ...PROFILE_HEADER_DESIGN,
+    headerPaddingTop: 13,
+    headerPaddingBottom: 13,
+    expandedHeaderPaddingBottom: expandedHeight - 70,
+    headerPaddingHorizontal: horizontalPadding,
+    rowMinHeight: 44,
+    cornerRadiusExpanded: 24,
+    cornerRadiusCollapsed: 24,
+    shadowOnCollapse: true,
+  };
+}
+
 export type CollapsingHeaderProps = {
   eyebrow?: string;
   title: string;
@@ -158,10 +182,20 @@ export type CollapsingHeaderProps = {
   /** Photo drawn behind the header gradient (pass a translucent design gradient to reveal it). */
   backgroundImage?: ImageSourcePropType;
   contentGap?: number;
+  /** Extra space between the expanded header edge and the first content item. */
+  contentTopGap?: number;
   contentStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
   /** Optional screen-specific content that tracks scroll progress under the header. */
   renderStickyContent?: (progress: DerivedValue<number>) => React.ReactNode;
+  /**
+   * Full custom header content (own back button, typography, layout) rendered
+   * inside the same animated-height container. The node receives the collapse
+   * progress so the screen can fade/shrink its own parts; eyebrow/title/
+   * subtitle are ignored in this mode — size the collapse through the design
+   * metrics (rowMinHeight / expandedHeaderPaddingBottom) instead.
+   */
+  renderHeaderContent?: (progress: DerivedValue<number>) => React.ReactNode;
   /** Sticky content overlap at the expanded header edge. */
   stickyContentOverlap?: number;
   /** Sticky content overlap at the collapsed header edge. */
@@ -181,12 +215,14 @@ export function CollapsingHeader({
   design: designProp,
   backgroundImage,
   contentGap = 16,
+  contentTopGap = 0,
   contentStyle,
   keyboardShouldPersistTaps,
   renderStickyContent,
   stickyContentOverlap = 0,
   collapsedStickyContentOverlap = 0,
   estimatedStickyContentHeight = 0,
+  renderHeaderContent,
   footer,
   children,
 }: CollapsingHeaderProps) {
@@ -198,9 +234,10 @@ export function CollapsingHeader({
     design.headerPaddingTop +
     design.rowMinHeight +
     design.headerPaddingBottom;
-  const expandedLabelsHeight =
-    (eyebrow ? design.eyebrowMaxHeight + design.textGap : 0) +
-    (subtitle ? design.subtitleMaxHeight + design.textGap : 0);
+  const expandedLabelsHeight = renderHeaderContent
+    ? 0
+    : (eyebrow ? design.eyebrowMaxHeight + design.textGap : 0) +
+      (subtitle ? design.subtitleMaxHeight + design.textGap : 0);
   const headerMaxHeight =
     headerMinHeight + expandedLabelsHeight + design.expandedHeaderPaddingBottom;
   const collapseRange = Math.max(headerMaxHeight - headerMinHeight, 1);
@@ -357,8 +394,8 @@ export function CollapsingHeader({
       : 0;
   extraBottomRef.current = extraBottom;
   const contentPaddingTop = renderStickyContent
-    ? headerMaxHeight - stickyContentOverlap + stickyContentHeight + contentGap
-    : headerMaxHeight;
+    ? headerMaxHeight - stickyContentOverlap + stickyContentHeight + contentGap + contentTopGap
+    : headerMaxHeight + contentTopGap;
 
   const backHitSlop = Math.max(0, Math.ceil((MIN_TOUCH_TARGET - design.back.size) / 2));
   const backButtonStyle = {
@@ -410,67 +447,73 @@ export function CollapsingHeader({
           pointerEvents="none"
         />
 
-        <View
-          style={[styles.headerRow, { minHeight: design.rowMinHeight, gap: design.rowGap }]}
-          pointerEvents="box-none"
-        >
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              hitSlop={backHitSlop}
-              style={({ pressed }) => [backButtonStyle, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <ChevronLeft size={design.back.iconSize} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-
-          <View style={styles.headerText}>
-            {eyebrow ? (
-              <Animated.View style={[eyebrowStyle, { overflow: "hidden" }]}>
-                <Txt
-                  size={design.eyebrowSize}
-                  weight="semibold"
-                  color="rgba(255,255,255,0.76)"
-                  style={styles.headerEyebrow}
-                >
-                  {eyebrow}
-                </Txt>
-              </Animated.View>
-            ) : null}
-
-            <Animated.Text
-              style={[
-                styles.headerTitle,
-                {
-                  color: "#FFFFFF",
-                  fontFamily: fonts.workSansBold,
-                  fontSize: design.titleSize,
-                  lineHeight: design.titleLineHeight,
-                },
-                titleStyle,
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              {title}
-            </Animated.Text>
-
-            {subtitle ? (
-              <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
-                <Txt
-                  size={design.subtitleSize}
-                  color="rgba(255,255,255,0.9)"
-                  style={styles.headerSubtitle}
-                >
-                  {subtitle}
-                </Txt>
-              </Animated.View>
-            ) : null}
+        {renderHeaderContent ? (
+          <View style={{ minHeight: design.rowMinHeight }} pointerEvents="box-none">
+            {renderHeaderContent(progress)}
           </View>
-        </View>
+        ) : (
+          <View
+            style={[styles.headerRow, { minHeight: design.rowMinHeight, gap: design.rowGap }]}
+            pointerEvents="box-none"
+          >
+            {onBack ? (
+              <Pressable
+                onPress={onBack}
+                hitSlop={backHitSlop}
+                style={({ pressed }) => [backButtonStyle, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+              >
+                <ChevronLeft size={design.back.iconSize} color="#FFFFFF" />
+              </Pressable>
+            ) : null}
+
+            <View style={styles.headerText}>
+              {eyebrow ? (
+                <Animated.View style={[eyebrowStyle, { overflow: "hidden" }]}>
+                  <Txt
+                    size={design.eyebrowSize}
+                    weight="semibold"
+                    color="rgba(255,255,255,0.76)"
+                    style={styles.headerEyebrow}
+                  >
+                    {eyebrow}
+                  </Txt>
+                </Animated.View>
+              ) : null}
+
+              <Animated.Text
+                style={[
+                  styles.headerTitle,
+                  {
+                    color: "#FFFFFF",
+                    fontFamily: fonts.workSansBold,
+                    fontSize: design.titleSize,
+                    lineHeight: design.titleLineHeight,
+                  },
+                  titleStyle,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                {title}
+              </Animated.Text>
+
+              {subtitle ? (
+                <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
+                  <Txt
+                    size={design.subtitleSize}
+                    color="rgba(255,255,255,0.9)"
+                    style={styles.headerSubtitle}
+                  >
+                    {subtitle}
+                  </Txt>
+                </Animated.View>
+              ) : null}
+            </View>
+          </View>
+        )}
       </Animated.View>
 
       {renderStickyContent ? (
@@ -505,6 +548,72 @@ export function CollapsingHeader({
   );
 }
 
+/**
+ * Original service-screen header content: the ← text back button beside a
+ * 24px WorkSans title (and an optional 13px subtitle). The title scales down
+ * slightly and the subtitle fades out as the header collapses; the row itself
+ * keeps the original 44px back button and 14px gap.
+ */
+export function ServiceHeaderContent({
+  progress,
+  title,
+  subtitle,
+  onBack,
+}: {
+  progress: DerivedValue<number>;
+  title: string;
+  subtitle?: string;
+  onBack: () => void;
+}) {
+  const titleStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(progress.value, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+    ],
+  }));
+  const subtitleStyle = useAnimatedStyle(() => ({
+    // maxHeight (not height) so a wrapped subtitle keeps its natural height
+    // while expanded and only clips away as the header collapses.
+    maxHeight: interpolate(progress.value, [0, 0.45], [80, 0], Extrapolation.CLAMP),
+    opacity: interpolate(progress.value, [0, 0.45], [1, 0], Extrapolation.CLAMP),
+  }));
+
+  return (
+    <View style={styles.serviceRow}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        style={({ pressed }) => [styles.serviceBack, pressed && styles.pressed]}
+      >
+        <Txt size={28} color="#FFFFFF" style={styles.serviceBackArrow}>
+          ←
+        </Txt>
+      </Pressable>
+      <View style={styles.serviceText}>
+        <Animated.View style={titleStyle}>
+          <Txt
+            size={24}
+            weight="bold"
+            color="#FFFFFF"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={styles.serviceTitle}
+          >
+            {title}
+          </Txt>
+        </Animated.View>
+        {subtitle ? (
+          <Animated.View style={[subtitleStyle, { overflow: "hidden" }]}>
+            <Txt size={13} color="#FFFFFF" style={styles.serviceSubtitle}>
+              {subtitle}
+            </Txt>
+          </Animated.View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -520,6 +629,26 @@ const styles = StyleSheet.create({
   centeredHeaderContent: {
     justifyContent: "center",
   },
+  serviceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  serviceText: {
+    flex: 1,
+    gap: 4,
+  },
+  serviceBack: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.2)",
+  },
+  serviceBackArrow: { lineHeight: 32, marginTop: -3 },
+  serviceTitle: { fontFamily: fonts.workSansBold, lineHeight: 32 },
+  serviceSubtitle: { fontFamily: fonts.nunitoRegular, lineHeight: 20 },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",

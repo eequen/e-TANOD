@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { WebView } from "react-native-webview";
 import Animated, {
   DerivedValue,
+  Extrapolation,
   interpolate,
   useAnimatedStyle,
 } from "react-native-reanimated";
@@ -122,8 +123,10 @@ const SERVICES: Service[] = [
 const DEFAULT_MAP_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 
 /**
- * Home keeps its photo header: the settings metrics with a translucent maroon
- * tint instead of the opaque orange gradient, so homescreenbg.png shows through.
+ * Home keeps its photo header: the original translucent maroon tint over
+ * homescreenbg.png, sized to the original 200px expanded height (at a 44px
+ * status-bar inset) and a compact 108px collapsed row. Centered content mode
+ * keeps the greeting/search layout vertically balanced like the original.
  */
 const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
   ...SETTINGS_HEADER_DESIGN,
@@ -132,44 +135,83 @@ const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
     locations: [0, 1],
   },
   pageBackground: colors.surface,
+  headerPaddingTop: 12,
+  headerPaddingBottom: 16,
+  expandedHeaderPaddingBottom: 48,
+  headerPaddingHorizontal: 24,
+  rowMinHeight: 80,
+  cornerRadiusExpanded: 24,
+  cornerRadiusCollapsed: 24,
+  shadowOnCollapse: true,
 };
 
 /**
- * Sticky search bar that stays pinned under the collapsing header and shrinks
- * proportionally with the collapse progress (same pattern as ProfileCard).
+ * Original photo-header content: "Welcome," + name above the search bar, all
+ * inside the header. The greeting fades out and the name / search bar shrink
+ * with the collapse progress (ProfileCard pattern), so the header compacts
+ * while the sticky search bar stays visible.
  */
-function StickySearchBar({
+function HomeHeaderContent({
   progress,
+  name,
   value,
   onChange,
 }: {
   progress: DerivedValue<number>;
+  name: string;
   value: string;
   onChange: (text: string) => void;
 }) {
+  const welcomeStyle = useAnimatedStyle(() => ({
+    maxHeight: interpolate(progress.value, [0, 0.4], [20, 0], Extrapolation.CLAMP),
+    opacity: interpolate(progress.value, [0, 0.4], [1, 0], Extrapolation.CLAMP),
+  }));
+  const nameStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(progress.value, [0, 1], [1, 0.85], Extrapolation.CLAMP) },
+    ],
+  }));
+  const gapStyle = useAnimatedStyle(() => ({
+    height: interpolate(progress.value, [0, 1], [33, 6], Extrapolation.CLAMP),
+  }));
   const barStyle = useAnimatedStyle(() => ({
-    height: interpolate(progress.value, [0, 1], [48, 40]),
-    marginHorizontal: interpolate(progress.value, [0, 1], [4, 14]),
+    height: interpolate(progress.value, [0, 1], [48, 40], Extrapolation.CLAMP),
+    marginHorizontal: interpolate(progress.value, [0, 1], [0, 10], Extrapolation.CLAMP),
   }));
   const innerStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.value, [0, 1], [1, 0.9]) }],
+    transform: [
+      { scale: interpolate(progress.value, [0, 1], [1, 0.9], Extrapolation.CLAMP) },
+    ],
   }));
 
   return (
-    <Animated.View style={[styles.searchBar, barStyle]}>
-      <Animated.View style={[styles.searchInner, innerStyle]}>
-        <Search size={17} color={colors.muted} />
-        <TextInput
-          value={value}
-          onChangeText={onChange}
-          placeholder="How can we help you?"
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-          returnKeyType="search"
-          accessibilityLabel="Search services"
-        />
+    <View>
+      <Animated.View style={[styles.welcomeWrap, welcomeStyle]}>
+        <Txt size={13} color={colors.white}>
+          Welcome,
+        </Txt>
       </Animated.View>
-    </Animated.View>
+      <Animated.View style={nameStyle}>
+        <Txt size={26} weight="bold" color={colors.white} numberOfLines={1}>
+          {name}
+        </Txt>
+      </Animated.View>
+      <Animated.View style={gapStyle} />
+      <Animated.View style={[styles.searchBar, barStyle]}>
+        <Animated.View style={[styles.searchInner, innerStyle]}>
+          <Search size={17} color={colors.muted} />
+          <TextInput
+            value={value}
+            onChangeText={onChange}
+            placeholder="How can we help you?"
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            returnKeyType="search"
+            accessibilityLabel="Search services"
+          />
+        </Animated.View>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -246,22 +288,22 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <CollapsingHeader
-        eyebrow="WELCOME"
         title={firstName}
         design={HOME_HEADER_DESIGN}
+        centerHeaderContent
         backgroundImage={require("../assets/images/homescreenbg.png")}
         contentGap={20}
-        contentStyle={styles.body}
+        contentTopGap={14}
+        contentStyle={[styles.body, { paddingBottom: 108 + Math.max(insets.bottom, 16) }]}
         keyboardShouldPersistTaps="handled"
-        estimatedStickyContentHeight={48}
-        renderStickyContent={(progress) => (
-          <StickySearchBar progress={progress} value={search} onChange={setSearch} />
+        renderHeaderContent={(progress) => (
+          <HomeHeaderContent
+            progress={progress}
+            name={firstName}
+            value={search}
+            onChange={setSearch}
+          />
         )}
-        footer={
-          <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-            <ResidentBottomBar />
-          </View>
-        }
       >
         <Pressable
           style={styles.mapCard}
@@ -373,6 +415,14 @@ export default function HomeScreen() {
       </CollapsingHeader>
 
       <ResponderIncomingModal />
+      <View
+        style={[
+          styles.floatingNav,
+          { bottom: Math.max(insets.bottom, 16) - 12 },
+        ]}
+      >
+        <ResidentBottomBar />
+      </View>
     </View>
   );
 }
@@ -436,7 +486,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 8,
   },
-  body: { paddingHorizontal: 24, paddingTop: 14, gap: 20 },
+  body: { paddingHorizontal: 24 },
+  welcomeWrap: { overflow: "hidden" },
   mapCard: {
     height: 150,
     overflow: "hidden",
@@ -481,4 +532,19 @@ const styles = StyleSheet.create({
   cardArt: { flex: 1, alignItems: "center", justifyContent: "center" },
   cardLabel: { textAlign: "center" },
   pressed: { opacity: 0.85 },
+  floatingNav: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 98,
+    maxWidth: 392,
+    alignSelf: "center",
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: colors.maroonDark,
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
 });
