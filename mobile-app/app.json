@@ -16,7 +16,11 @@
     "adaptiveIcon": {
       "foregroundImage": "./assets/adaptive-icon.png",
       "backgroundColor": "#171719"
-    }
+    },
+    "permissions": [
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.ACCESS_FINE_LOCATION"
+    ]
   },
   "plugins": [
     "expo-secure-store",
@@ -33,5 +37,11 @@
         "locationWhenInUsePermission": "Allow e-TANOD to use your location to map reports and show nearby responders."
       }
     ]
-  ]
+  ],
+  "extra": {
+    "eas": {
+      "projectId": "8ecb3b73-92a8-4bd0-992e-0781be075e01"
+    }
+  },
+  "owner": "ikwiuzzz"
 }
