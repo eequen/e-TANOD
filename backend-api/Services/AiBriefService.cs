@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
@@ -25,10 +26,24 @@ public sealed class AiBriefException : Exception
 /// Posts contexts gathered by the API to the FastAPI ai-service
 /// (POST /brief for situation briefs, POST /broadcast for compose-alert
 /// drafts), which answer with model-written text or a data draft.
+/// On Render's free tier the ai-service sleeps after 15 minutes idle and
+/// needs about a minute to wake up, so unreachable connections and 502/503/504
+/// answers are retried briefly before giving up.
 /// </summary>
 public sealed class AiBriefService
 {
     public const string DefaultBaseUrl = "http://localhost:8000";
+
+    /// <summary>First try plus retries while a slept Render instance boots.</summary>
+    private const int MaxAttempts = 4;
+
+    /// <summary>Pause between attempts; a Render cold start takes about 60 seconds.</summary>
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
+
+    private const string UnavailableMessage =
+        "The AI service is unavailable right now — it may be waking up from sleep. Please try again in about a minute.";
+    private const string BriefFailureMessage = "The AI brief could not be generated. Please try again later.";
+    private const string DraftFailureMessage = "The broadcast message could not be generated. Please try again later.";
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
@@ -55,25 +70,23 @@ public sealed class AiBriefService
 
     public async Task<SituationReportDto> GenerateAsync(SituationContext context, CancellationToken cancellationToken = default)
     {
-        var client = _httpClientFactory.CreateClient("ai-brief");
-
         HttpResponseMessage response;
         try
         {
-            response = await client.PostAsJsonAsync($"{BaseUrl}/brief", context, cancellationToken);
+            response = await PostWithRetryAsync("/brief", context, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
             _logger.LogError(exception, "The AI service request failed.");
             throw new AiBriefException(
-                "The AI brief could not be generated. Please try again later.",
+                UnavailableMessage,
                 serviceUnavailable: true, exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(exception, "The AI service request timed out.");
             throw new AiBriefException(
-                "The AI brief could not be generated. Please try again later.",
+                UnavailableMessage,
                 serviceUnavailable: true, exception);
         }
 
@@ -82,9 +95,10 @@ public sealed class AiBriefService
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("The AI service returned status code {StatusCode}.", (int)response.StatusCode);
+                var unavailable = IsUnavailableStatus(response.StatusCode);
                 throw new AiBriefException(
-                    "The AI brief could not be generated. Please try again later.",
-                    serviceUnavailable: false);
+                    unavailable ? UnavailableMessage : BriefFailureMessage,
+                    serviceUnavailable: unavailable);
             }
 
             SituationReportDto? brief;
@@ -95,13 +109,13 @@ public sealed class AiBriefService
             catch (System.Text.Json.JsonException exception)
             {
                 _logger.LogError(exception, "The AI service returned an unreadable response.");
-                throw new AiBriefException("The AI brief could not be generated. Please try again later.", serviceUnavailable: false, exception);
+                throw new AiBriefException(BriefFailureMessage, serviceUnavailable: false, exception);
             }
 
             if (brief is null || string.IsNullOrWhiteSpace(brief.Brief))
             {
                 _logger.LogWarning("The AI service returned an empty brief.");
-                throw new AiBriefException("The AI brief could not be generated. Please try again later.", serviceUnavailable: false);
+                throw new AiBriefException(BriefFailureMessage, serviceUnavailable: false);
             }
 
             return brief;
@@ -110,23 +124,20 @@ public sealed class AiBriefService
 
     public async Task<BroadcastDraftDto> GenerateBroadcastDraftAsync(BroadcastContext context, CancellationToken cancellationToken = default)
     {
-        const string failure = "The broadcast message could not be generated. Please try again later.";
-        var client = _httpClientFactory.CreateClient("ai-brief");
-
         HttpResponseMessage response;
         try
         {
-            response = await client.PostAsJsonAsync($"{BaseUrl}/broadcast", context, cancellationToken);
+            response = await PostWithRetryAsync("/broadcast", context, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
             _logger.LogError(exception, "The AI service request failed.");
-            throw new AiBriefException(failure, serviceUnavailable: true, exception);
+            throw new AiBriefException(DraftFailureMessage, serviceUnavailable: true, exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(exception, "The AI service request timed out.");
-            throw new AiBriefException(failure, serviceUnavailable: true, exception);
+            throw new AiBriefException(DraftFailureMessage, serviceUnavailable: true, exception);
         }
 
         using (response)
@@ -134,7 +145,10 @@ public sealed class AiBriefService
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("The AI service returned status code {StatusCode}.", (int)response.StatusCode);
-                throw new AiBriefException(failure, serviceUnavailable: false);
+                var unavailable = IsUnavailableStatus(response.StatusCode);
+                throw new AiBriefException(
+                    unavailable ? UnavailableMessage : DraftFailureMessage,
+                    serviceUnavailable: unavailable);
             }
 
             BroadcastDraftDto? draft;
@@ -145,16 +159,65 @@ public sealed class AiBriefService
             catch (System.Text.Json.JsonException exception)
             {
                 _logger.LogError(exception, "The AI service returned an unreadable response.");
-                throw new AiBriefException(failure, serviceUnavailable: false, exception);
+                throw new AiBriefException(DraftFailureMessage, serviceUnavailable: false, exception);
             }
 
             if (draft is null || string.IsNullOrWhiteSpace(draft.Title) || string.IsNullOrWhiteSpace(draft.Message))
             {
                 _logger.LogWarning("The AI service returned an empty broadcast draft.");
-                throw new AiBriefException(failure, serviceUnavailable: false);
+                throw new AiBriefException(DraftFailureMessage, serviceUnavailable: false);
             }
 
             return draft;
         }
     }
+
+    /// <summary>
+    /// POSTs once, retrying while the ai-service is unreachable or answers a
+    /// gateway error — the signature of a Render free instance still booting
+    /// from sleep. The final attempt's result (or exception) is returned as-is
+    /// for the caller to interpret.
+    /// </summary>
+    private async Task<HttpResponseMessage> PostWithRetryAsync<TBody>(string path, TBody body, CancellationToken cancellationToken)
+        where TBody : class
+    {
+        var client = _httpClientFactory.CreateClient("ai-brief");
+
+        for (var attempt = 1; ; attempt++)
+        {
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.PostAsJsonAsync($"{BaseUrl}{path}", body, cancellationToken);
+            }
+            catch (HttpRequestException exception) when (attempt < MaxAttempts)
+            {
+                _logger.LogWarning(exception, "AI service unreachable (attempt {Attempt}/{MaxAttempts}); retrying.", attempt, MaxAttempts);
+                await Task.Delay(RetryDelay, cancellationToken);
+                continue;
+            }
+            catch (TaskCanceledException exception) when (attempt < MaxAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning(exception, "AI service request timed out (attempt {Attempt}/{MaxAttempts}); retrying.", attempt, MaxAttempts);
+                await Task.Delay(RetryDelay, cancellationToken);
+                continue;
+            }
+
+            if (response.IsSuccessStatusCode || attempt >= MaxAttempts || !IsUnavailableStatus(response.StatusCode))
+            {
+                return response;
+            }
+
+            _logger.LogWarning(
+                "AI service returned status code {StatusCode} (attempt {Attempt}/{MaxAttempts}); waiting for it to wake up.",
+                (int)response.StatusCode, attempt, MaxAttempts);
+            response.Dispose();
+            await Task.Delay(RetryDelay, cancellationToken);
+        }
+    }
+
+    private static bool IsUnavailableStatus(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout;
 }
