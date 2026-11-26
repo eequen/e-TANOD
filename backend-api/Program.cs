@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.RateLimiting;
 using BackendApi.Data;
 using BackendApi.Services;
@@ -65,6 +66,55 @@ builder.Services.AddSingleton<BarangayBoundary>();
 builder.Services.AddHostedService<BroadcastPublishWorker>();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
+    // Supabase's dashboard copies a postgresql:// URI, but Npgsql only parses
+    // keyword pairs ("Host=...;Port=..."). Convert URIs so pasting the URI
+    // straight from Supabase works; keyword strings pass through untouched.
+    static string NormalizePostgresUri(string value)
+    {
+        if (!value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+            !value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            return value; // already keyword format
+        }
+
+        var uri = new Uri(value);
+        var parts = new List<string> { $"Host={uri.Host}" };
+        if (uri.Port > 0) parts.Add($"Port={uri.Port}");
+        var database = uri.AbsolutePath.Trim('/');
+        if (database.Length > 0) parts.Add($"Database={database}");
+
+        var userInfo = uri.UserInfo;
+        var colonIndex = userInfo.IndexOf(':');
+        if (colonIndex >= 0)
+        {
+            parts.Add($"Username={Uri.UnescapeDataString(userInfo[..colonIndex])}");
+            parts.Add($"Password={Uri.UnescapeDataString(userInfo[(colonIndex + 1)..])}");
+        }
+        else if (userInfo.Length > 0)
+        {
+            parts.Add($"Username={Uri.UnescapeDataString(userInfo)}");
+        }
+
+        foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split('=', 2);
+            if (kv.Length != 2 || !kv[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase)) continue;
+            var sslMode = kv[1].Replace("-", "").ToLowerInvariant() switch
+            {
+                "disable" => "Disable",
+                "allow" => "Allow",
+                "prefer" => "Prefer",
+                "require" => "Require",
+                "verifyca" => "VerifyCA",
+                "verifyfull" => "VerifyFull",
+                _ => null,
+            };
+            if (sslMode != null) parts.Add($"SSL Mode={sslMode}");
+        }
+
+        return string.Join(";", parts) + ";";
+    }
+
     var connectionString = builder.Configuration.GetConnectionString("Default");
 
     if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("REPLACE_WITH", StringComparison.OrdinalIgnoreCase))
@@ -92,6 +142,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             connectionString = $"Host={host};Port={port};Database={database};Username={user};Password={password};SSL Mode=Require;Trust Server Certificate=true;";
         }
     }
+
+    connectionString = NormalizePostgresUri(connectionString);
 
     if (!connectionString.Contains("Timeout", StringComparison.OrdinalIgnoreCase))
         connectionString += ";Timeout=60;Command Timeout=60";
