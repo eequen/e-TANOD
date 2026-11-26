@@ -1,5 +1,8 @@
-fastapi==0.111.0
-uvicorn==0.30.0
-scikit-learn==1.5.0
-pandas==2.2.0
-mysql-connector-python==8.4.0
+# Runtime dependencies for the e-TANOD AI service (port 8000).
+# fastapi brings pydantic with it; llm.py uses only the Python standard
+# library (urllib), so no OpenAI SDK is required.
+# Legacy scaffold deps removed: mysql-connector-python (the service never
+# touches a database - the backend posts context over HTTP) and
+# scikit-learn/pandas (only referenced by the unused clustering placeholder).
+fastapi>=0.110
+uvicorn>=0.29

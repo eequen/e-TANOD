@@ -1,5 +1,37 @@
 {
+  "name": "e-TANOD",
+  "slug": "etanod",
+  "version": "1.0.0",
+  "orientation": "portrait",
+  "icon": "./assets/icon.png",
+  "splash": {
+    "image": "./assets/splash.png",
+    "resizeMode": "contain",
+    "backgroundColor": "#171719"
+  },
+  "android": {
+    "package": "ph.batstateu.etanod",
+    "versionCode": 1,
+    "usesCleartextTraffic": true,
+    "adaptiveIcon": {
+      "foregroundImage": "./assets/adaptive-icon.png",
+      "backgroundColor": "#171719"
+    }
+  },
   "plugins": [
-    "expo-secure-store"
+    "expo-secure-store",
+    [
+      "expo-image-picker",
+      {
+        "cameraPermission": "Allow e-TANOD to take photos of casualties and damage for your report.",
+        "photosPermission": "Allow e-TANOD to attach photos to your report."
+      }
+    ],
+    [
+      "expo-location",
+      {
+        "locationWhenInUsePermission": "Allow e-TANOD to use your location to map reports and show nearby responders."
+      }
+    ]
   ]
 }
