@@ -264,7 +264,7 @@ export default function LoginScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#F5F4F2",
+    backgroundColor: "#FFFFFF",
   },
   scrollContent: {
     flexGrow: 1,
@@ -313,6 +313,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 44,
     gap: 20,
+
+    // White card with rounded top
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
   },
   field: {
     gap: 8,
@@ -334,7 +339,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   passwordInput: {
-    paddingRight: 48, 
+    paddingRight: 48,
   },
   eyeButton: {
     position: "absolute",

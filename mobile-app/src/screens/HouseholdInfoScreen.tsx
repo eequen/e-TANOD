@@ -137,6 +137,7 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   card: {
+    marginTop: 20,
     gap: 16,
     padding: 16,
     borderRadius: 16,

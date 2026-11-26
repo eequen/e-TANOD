@@ -19,23 +19,24 @@ type LocationSource = "household" | "live";
 type LiveFix = { latitude: number; longitude: number };
 
 const DISASTERS: { type: DisasterType; icon: number | null }[] = [
+  { type: "Flood", icon: null },
   { type: "Fire", icon: require("../assets/icons/icon-fire.svg") },
   { type: "Typhoon", icon: require("../assets/icons/icon-typhoon.svg") },
   { type: "Landslide", icon: require("../assets/icons/icon-landslide.svg") },
-  { type: "Flood", icon: null },
 ];
 const photoIcon = require("../assets/icons/icon-photo.svg");
 const LOCATION_TIMEOUT_MS = 8000;
 const GPS_FAILURE = "Couldn't get your GPS location. Try again, or choose My household.";
+const ORANGE = "#ff8c00";
 
 const ui = {
   background: "#f5f4f2",
   text: "#262626",
   muted: "#69666a",
-  border: "#ddd9d5",
+  border: "#e4e0dc",
   white: "#ffffff",
   peach: "#fff1df",
-  orange: "#ff8c00",
+  orange: ORANGE,
   red: "#d9081b",
   dark: "#171719",
   green: "#2d6a3a",
@@ -138,8 +139,6 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
     if (!result.canceled) setPhoto(result.assets[0]);
   };
 
-  const pickPhoto = () => void takePhoto();
-
   const onSubmit = async () => {
     if (!session?.member || !session.household) {
       setError("Your account isn't linked to a household, so a report can't be filed.");
@@ -155,7 +154,6 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
       const household = session.household;
       let location: LiveFix;
       if (locationSource === "household") {
-        // Report from anywhere using the registered household coordinates.
         location = { latitude: household.latitude, longitude: household.longitude };
       } else {
         let fix = liveFix;
@@ -207,169 +205,183 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.sectionHeading}>
-          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
-            Where Is the Incident?
-          </Txt>
-          <Txt size={14} color={ui.muted} style={styles.bodyText}>
-            Choose where the incident happened
-          </Txt>
-        </View>
-        <View style={styles.locationGrid}>
-          <Pressable
-            onPress={() => chooseLocation("household")}
-            style={[styles.locCard, locationSource === "household" && styles.locCardSelected]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: locationSource === "household" }}
-          >
-            <House size={24} color={ui.iconGray} />
-            <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
-              My household
+        {/* Location */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeading}>
+            <Txt size={16} weight="bold" color={ui.text} style={styles.workSansText}>
+              Where is the Incident?
             </Txt>
-            <Txt size={12} color={ui.muted} style={[styles.locCardHint, styles.bodyText]}>
-              The incident is at my home — I can be anywhere
-            </Txt>
-          </Pressable>
-          <Pressable
-            onPress={() => chooseLocation("live")}
-            style={[styles.locCard, locationSource === "live" && styles.locCardSelected]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: locationSource === "live" }}
-          >
-            <View style={styles.liveLocationIcon}>
-              <LocateFixed size={24} color={ui.iconGray} />
-            </View>
-            <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
-              Live location
-            </Txt>
-            <Txt size={12} color={ui.muted} style={[styles.locCardHint, styles.bodyText]}>
-              I'm at the scene right now
-            </Txt>
-          </Pressable>
-        </View>
-        {locationSource === "household" && (
-          <View style={styles.locNote}>
-            <House size={15} color={ui.red} />
-            <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
-              Reporting at your household address: {session?.household?.address ?? "not linked to a household"}
+            <Txt size={13} color={ui.muted} style={styles.bodyText}>
+              Choose where the incident happened
             </Txt>
           </View>
-        )}
-        {locationSource === "live" && (
-          locating ? (
+
+          <View style={styles.locationGrid}>
+            <Pressable
+              onPress={() => chooseLocation("household")}
+              style={[styles.locCard, locationSource === "household" && styles.cardSelected]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: locationSource === "household" }}
+            >
+              <House size={28} color={ORANGE} />
+              <Txt size={14} weight="semibold" color={ui.text} style={[styles.centerText, styles.nunitoSemibold]}>
+                My Household
+              </Txt>
+              <Txt size={11} color={ui.muted} style={[styles.centerText, styles.bodyText]}>
+                The incident is at my home
+              </Txt>
+            </Pressable>
+
+            <Pressable
+              onPress={() => chooseLocation("live")}
+              style={[styles.locCard, locationSource === "live" && styles.cardSelected]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: locationSource === "live" }}
+            >
+              <LocateFixed size={28} color={ORANGE} />
+              <Txt size={14} weight="semibold" color={ui.text} style={[styles.centerText, styles.nunitoSemibold]}>
+                Live Location
+              </Txt>
+              <Txt size={11} color={ui.muted} style={[styles.centerText, styles.bodyText]}>
+                I'm at the scene right now
+              </Txt>
+            </Pressable>
+          </View>
+
+          {locationSource === "household" && (
             <View style={styles.locNote}>
-              <ActivityIndicator size="small" color={ui.red} />
+              <House size={15} color={ui.red} />
               <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
-                Getting your GPS location…
+                Reporting at your household address: {session?.household?.address ?? "not linked to a household"}
               </Txt>
             </View>
-          ) : liveFix ? (
-            <View style={[styles.locNote, styles.locNoteReady]}>
-              <CircleCheck size={15} color={ui.green} />
-              <View style={styles.locNoteBody}>
-                <Txt size={12} color={ui.green} style={[styles.locNoteLead, styles.bodyText]}>
-                  LIVE LOCATION READY — YOU ARE AT
-                </Txt>
-                <Txt size={11} color={ui.muted} style={[styles.locAddr, styles.bodyText]}>
-                  {livePlace ?? `${round6(liveFix.latitude)}, ${round6(liveFix.longitude)}`}
+          )}
+          {locationSource === "live" && (
+            locating ? (
+              <View style={styles.locNote}>
+                <ActivityIndicator size="small" color={ui.red} />
+                <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
+                  Getting your GPS location…
                 </Txt>
               </View>
-            </View>
-          ) : locError ? (
-            <View style={[styles.locNote, styles.locNoteError]}>
-              <MapPin size={15} color={ui.red} />
-              <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
-                {locError}
-              </Txt>
-              <Pressable onPress={retryLocate} style={styles.retry} accessibilityRole="button">
-                <RefreshCw size={13} color={ui.red} />
-                <Txt size={12} weight="semibold" color={ui.red} style={styles.nunitoSemibold}>
-                  Retry
+            ) : liveFix ? (
+              <View style={[styles.locNote, styles.locNoteReady]}>
+                <CircleCheck size={15} color={ui.green} />
+                <View style={styles.locNoteBody}>
+                  <Txt size={12} color={ui.green} style={[styles.locNoteLead, styles.bodyText]}>
+                    LIVE LOCATION READY — YOU ARE AT
+                  </Txt>
+                  <Txt size={11} color={ui.muted} style={[styles.locAddr, styles.bodyText]}>
+                    {livePlace ?? `${round6(liveFix.latitude)}, ${round6(liveFix.longitude)}`}
+                  </Txt>
+                </View>
+              </View>
+            ) : locError ? (
+              <View style={[styles.locNote, styles.locNoteError]}>
+                <MapPin size={15} color={ui.red} />
+                <Txt size={12} color={ui.text} style={[styles.locNoteText, styles.bodyText]}>
+                  {locError}
                 </Txt>
-              </Pressable>
-            </View>
-          ) : null
-        )}
-
-        <View style={styles.sectionHeading}>
-          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
-            Select Disaster Type
-          </Txt>
-          <Txt size={14} color={ui.muted} style={styles.bodyText}>
-            Choose the type of disaster you are reporting
-          </Txt>
-        </View>
-        <View style={styles.disasterGrid}>
-          {DISASTERS.map(({ type, icon }) => {
-            const selected = disaster === type;
-            return (
-              <Pressable
-                key={type}
-                onPress={() => setDisaster(type)}
-                style={[styles.disaster, selected && styles.disasterSelected]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-              >
-                {icon ? (
-                  <SvgUri uri={Image.resolveAssetSource(icon).uri} width={32} height={32} />
-                ) : (
-                  <Waves size={32} color={ui.iconGray} />
-                )}
-                <Txt size={14} weight="semibold" color={ui.text} style={[styles.disasterLabel, styles.nunitoSemibold]}>
-                  {type}
-                </Txt>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.sectionHeading}>
-          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
-            Capture Photo
-          </Txt>
-          <Txt size={14} color={ui.muted} style={styles.bodyText}>
-            Take a photo of your situation
-          </Txt>
-        </View>
-        <Pressable style={styles.photoBox} onPress={pickPhoto} accessibilityRole="button">
-          {photo ? (
-            <>
-              <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" />
-              <Txt size={13} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
-                Tap to retake photo
-              </Txt>
-            </>
-          ) : (
-            <>
-              <SvgUri uri={Image.resolveAssetSource(photoIcon).uri} width={40} height={40} />
-              <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
-                Tap to Take Photo
-              </Txt>
-            </>
+                <Pressable onPress={retryLocate} style={styles.retry} accessibilityRole="button">
+                  <RefreshCw size={13} color={ui.red} />
+                  <Txt size={12} weight="semibold" color={ui.red} style={styles.nunitoSemibold}>
+                    Retry
+                  </Txt>
+                </Pressable>
+              </View>
+            ) : null
           )}
-        </Pressable>
-        <Txt size={11} color={ui.muted} style={styles.bodyText}>
-          Only attach a photo needed for this report; avoid including bystanders or unnecessary personal details.
-        </Txt>
+        </View>
 
-        <View style={styles.sectionHeading}>
-          <Txt size={18} weight="bold" color={ui.text} style={styles.workSansText}>
-            Description
-          </Txt>
-          <Txt size={14} color={ui.muted} style={styles.bodyText}>
-            Provide details about the casualty and the situation
+        {/* Disaster type */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeading}>
+            <Txt size={16} weight="bold" color={ui.text} style={styles.workSansText}>
+              Select Disaster Type
+            </Txt>
+            <Txt size={13} color={ui.muted} style={styles.bodyText}>
+              Choose the type of disaster you are reporting
+            </Txt>
+          </View>
+          <View style={styles.disasterGrid}>
+            {DISASTERS.map(({ type, icon }) => {
+              const selected = disaster === type;
+              return (
+                <Pressable
+                  key={type}
+                  onPress={() => setDisaster(type)}
+                  style={[styles.disaster, selected && styles.cardSelected]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                >
+                  {icon ? (
+                    <SvgUri uri={Image.resolveAssetSource(icon).uri} width={26} height={26} />
+                  ) : (
+                    <Waves size={26} color={ORANGE} />
+                  )}
+                  <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
+                    {type}
+                  </Txt>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Photo */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeading}>
+            <Txt size={16} weight="bold" color={ui.text} style={styles.workSansText}>
+              Capture Photo
+            </Txt>
+            <Txt size={13} color={ui.muted} style={styles.bodyText}>
+              Take a photo of your situation
+            </Txt>
+          </View>
+          <Pressable style={styles.photoBox} onPress={() => void takePhoto()} accessibilityRole="button">
+            {photo ? (
+              <>
+                <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" />
+                <Txt size={12} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
+                  Tap to retake photo
+                </Txt>
+              </>
+            ) : (
+              <>
+                <SvgUri uri={Image.resolveAssetSource(photoIcon).uri} width={36} height={36} />
+                <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
+                  Tap to Take Photo
+                </Txt>
+              </>
+            )}
+          </Pressable>
+          <Txt size={11} color={ui.muted} style={styles.bodyText}>
+            Only attach a photo needed for this report; avoid including bystanders or unnecessary personal details.
           </Txt>
         </View>
-        <TextInput
-          style={styles.description}
-          placeholder="Type here"
-          placeholderTextColor={ui.muted}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          textAlignVertical="top"
-          maxLength={1000}
-        />
+
+        {/* Description */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeading}>
+            <Txt size={16} weight="bold" color={ui.text} style={styles.workSansText}>
+              Description
+            </Txt>
+            <Txt size={13} color={ui.muted} style={styles.bodyText}>
+              Provide details about the casualty and the situation
+            </Txt>
+          </View>
+          <TextInput
+            style={styles.description}
+            placeholder="Type here"
+            placeholderTextColor={ui.muted}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            textAlignVertical="top"
+            maxLength={1000}
+          />
+        </View>
+
         <ErrorBanner message={error} />
         <Pressable
           onPress={onSubmit}
@@ -397,45 +409,48 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.background },
   workSansText: { fontFamily: fonts.workSansBold },
-  bodyText: { fontFamily: fonts.nunitoRegular, lineHeight: 20 },
+  bodyText: { fontFamily: fonts.nunitoRegular, lineHeight: 16 },
   nunitoSemibold: { fontFamily: fonts.nunitoSemibold },
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
-  sectionHeading: { gap: 3 },
+  centerText: { textAlign: "center" },
+  body: { paddingHorizontal: 20, paddingTop: 20, gap: 22 },
+  section: { gap: 10 },
+  sectionHeading: { gap: 2 },
+
   locationGrid: { flexDirection: "row", gap: 12 },
   locCard: {
     flex: 1,
-    minHeight: 152,
-    alignItems: "flex-start",
+    minHeight: 120,
+    alignItems: "center",
     justifyContent: "center",
-    gap: 9,
-    padding: 16,
+    gap: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
     backgroundColor: ui.white,
     borderWidth: 1,
     borderColor: ui.border,
-    borderRadius: 16,
+    borderRadius: 14,
     shadowColor: "#1f140f",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  locCardSelected: { backgroundColor: ui.peach, borderWidth: 1.5, borderColor: ui.orange },
-  locCardHint: { lineHeight: 17 },
-  liveLocationIcon: { marginTop: -2 },
+  cardSelected: { backgroundColor: ui.peach, borderWidth: 1.5, borderColor: ui.orange },
+
   locNote: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    padding: 12,
-    borderRadius: 12,
+    padding: 10,
+    borderRadius: 10,
     backgroundColor: ui.white,
     borderWidth: 1,
     borderColor: ui.border,
   },
-  locNoteText: { flex: 1, lineHeight: 18 },
-  locNoteBody: { flex: 1, gap: 3 },
-  locNoteLead: { lineHeight: 18 },
-  locAddr: { lineHeight: 16 },
+  locNoteText: { flex: 1, lineHeight: 16 },
+  locNoteBody: { flex: 1, gap: 2 },
+  locNoteLead: { lineHeight: 16 },
+  locAddr: { lineHeight: 15 },
   locNoteReady: { backgroundColor: "#e6f3ea", borderColor: ui.green },
   locNoteError: { backgroundColor: ui.peach, borderColor: ui.red },
   retry: {
@@ -443,49 +458,51 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: ui.white,
     borderWidth: 1,
     borderColor: ui.red,
   },
-  disasterGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+
+  disasterGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   disaster: {
     width: "48%",
     flexGrow: 1,
-    minHeight: 68,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ui.border,
     backgroundColor: ui.white,
     shadowColor: "#1f140f",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  disasterSelected: { backgroundColor: ui.peach, borderWidth: 1.5, borderColor: ui.orange },
-  disasterLabel: { flex: 1, color: ui.text },
+
   photoBox: {
-    minHeight: 150,
+    minHeight: 130,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    padding: 16,
-    borderRadius: 16,
+    gap: 8,
+    padding: 14,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ui.border,
     backgroundColor: ui.white,
   },
-  photo: { width: "100%", height: 180, borderRadius: 12 },
+  photo: { width: "100%", height: 170, borderRadius: 10 },
+
   description: {
-    minHeight: 140,
-    padding: 16,
-    borderRadius: 16,
+    minHeight: 120,
+    padding: 14,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ui.border,
     backgroundColor: ui.white,
@@ -496,7 +513,7 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     width: "100%",
-    height: 52,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
