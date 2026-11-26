@@ -3,7 +3,17 @@ import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Check } from "lucide-react-native";
-import { SvgUri } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
+import WaterIcon from "../assets/icons/Water.svg";
+import RteFoodIcon from "../assets/icons/RTE-Food.svg";
+import FirstAidIcon from "../assets/icons/icon-firstaid.svg";
+import FlashlightIcon from "../assets/icons/icon-flashlight.svg";
+import BatteriesIcon from "../assets/icons/icon-batteries.svg";
+import DocumentsIcon from "../assets/icons/icon-documents.svg";
+import MedicinesIcon from "../assets/icons/Medicines.svg";
+import ClothesIcon from "../assets/icons/icon-clothes.svg";
+import HygieneIcon from "../assets/icons/icon-hygiene.svg";
+import EvacuationCenterIcon from "../assets/icons/icon-evacuation.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
@@ -12,19 +22,18 @@ import { RootStackParamList } from "../navigation/types";
 import { fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PreDisasterToolkit">;
-const GO_BAG: { key: string; label: string; icon: number }[] = [
-  { key: "water", label: "Water (at least 3 days)", icon: require("../assets/icons/Water.svg") },
-  { key: "food", label: "Ready-to-eat food", icon: require("../assets/icons/RTE-Food.svg") },
-  { key: "first-aid", label: "First-aid kit", icon: require("../assets/icons/icon-firstaid.svg") },
-  { key: "flashlight", label: "Flashlight", icon: require("../assets/icons/icon-flashlight.svg") },
-  { key: "batteries", label: "Batteries / power bank", icon: require("../assets/icons/icon-batteries.svg") },
-  { key: "documents", label: "Important documents", icon: require("../assets/icons/icon-documents.svg") },
-  { key: "medicines", label: "Medicines", icon: require("../assets/icons/Medicines.svg") },
-  { key: "clothes", label: "Clothes", icon: require("../assets/icons/icon-clothes.svg") },
-  { key: "hygiene", label: "Hygiene supplies", icon: require("../assets/icons/icon-hygiene.svg") },
+const GO_BAG: { key: string; label: string; icon: React.ComponentType<SvgProps> }[] = [
+  { key: "water", label: "Water (at least 3 days)", icon: WaterIcon },
+  { key: "food", label: "Ready-to-eat food", icon: RteFoodIcon },
+  { key: "first-aid", label: "First-aid kit", icon: FirstAidIcon },
+  { key: "flashlight", label: "Flashlight", icon: FlashlightIcon },
+  { key: "batteries", label: "Batteries / power bank", icon: BatteriesIcon },
+  { key: "documents", label: "Important documents", icon: DocumentsIcon },
+  { key: "medicines", label: "Medicines", icon: MedicinesIcon },
+  { key: "clothes", label: "Clothes", icon: ClothesIcon },
+  { key: "hygiene", label: "Hygiene supplies", icon: HygieneIcon },
 ];
 const EVACUATION_CENTER = { name: "Batangas City Coliseum", distance: "Demo listing; confirm with barangay officials" };
-const evacuationCenterIcon = require("../assets/icons/icon-evacuation.svg");
 
 const ui = {
   background: "#f5f4f2",
@@ -98,7 +107,7 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
             <View style={[styles.progressFill, { width: `${(done / total) * 100}%` }]} />
           </View>
           <View style={styles.list}>
-            {GO_BAG.map(({ key, label, icon }) => {
+            {GO_BAG.map(({ key, label, icon: Icon }) => {
               const isChecked = checked.includes(key);
               return (
                 <Pressable
@@ -108,7 +117,7 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: isChecked }}
                 >
-                  <SvgUri uri={Image.resolveAssetSource(icon).uri} width={24} height={24} />
+                  <Icon width={24} height={24} />
                   <Txt size={15} color={ui.text} style={[styles.itemLabel, styles.bodyText]}>
                     {label}
                   </Txt>
@@ -134,11 +143,7 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
             Find the nearest active evacuation center in your area
           </Txt>
           <View style={styles.center}>
-            <SvgUri
-              uri={Image.resolveAssetSource(evacuationCenterIcon).uri}
-              width={32}
-              height={32}
-            />
+            <EvacuationCenterIcon width={32} height={32} />
             <View style={styles.centerText}>
               <Txt size={15} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
                 {EVACUATION_CENTER.name}

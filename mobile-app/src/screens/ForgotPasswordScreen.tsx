@@ -3,16 +3,14 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { SvgUri } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
 import { colors, fonts } from "../theme";
+import ForgotPasswordIcon from "../assets/icons/icon-forgot-password.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ForgotPassword">;
-
-const forgotPasswordIconSource = require("../assets/icons/icon-forgot-password.svg");
 
 const ui = {
   bg: "#f5f4f2",
@@ -71,11 +69,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
           accessible
           accessibilityLabel="Account recovery identification"
         >
-          <SvgUri
-            uri={Image.resolveAssetSource(forgotPasswordIconSource).uri}
-            width={82}
-            height={118}
-          />
+          <ForgotPasswordIcon width={82} height={118} />
         </View>
 
         <View style={styles.card}>

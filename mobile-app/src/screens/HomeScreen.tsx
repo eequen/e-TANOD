@@ -22,9 +22,13 @@ import Svg, {
   Defs,
   LinearGradient as SvgLinearGradient,
   Rect,
-  SvgUri,
   Stop,
 } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
+import BrokenHouseIcon from "../assets/icons/homescreen_brokenhouse.svg";
+import HeadcountIcon from "../assets/icons/homescreen_headcount.svg";
+import StatusTrackIcon from "../assets/icons/homescreen_statustrack.svg";
+import ToolkitIcon from "../assets/icons/homescreen_toolkit.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CollapsingHeader,
@@ -43,18 +47,10 @@ import { colors, fonts } from "../theme";
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 const SERVICE_ICONS = {
-  report: Image.resolveAssetSource(
-    require("../assets/icons/homescreen_brokenhouse.svg"),
-  ).uri,
-  headcount: Image.resolveAssetSource(
-    require("../assets/icons/homescreen_headcount.svg"),
-  ).uri,
-  status: Image.resolveAssetSource(
-    require("../assets/icons/homescreen_statustrack.svg"),
-  ).uri,
-  toolkit: Image.resolveAssetSource(
-    require("../assets/icons/homescreen_toolkit.svg"),
-  ).uri,
+  report: BrokenHouseIcon,
+  headcount: HeadcountIcon,
+  status: StatusTrackIcon,
+  toolkit: ToolkitIcon,
 };
 
 const WARM_CARD_STOPS: GradientStop[] = [
@@ -78,7 +74,7 @@ interface GradientStop {
 
 interface Service {
   label: string;
-  iconUri: string;
+  icon: React.ComponentType<SvgProps>;
   iconWidth: number;
   iconHeight: number;
   gradientId: string;
@@ -90,7 +86,7 @@ interface Service {
 const SERVICES: Service[] = [
   {
     label: "Report Casualty",
-    iconUri: SERVICE_ICONS.report,
+    icon: SERVICE_ICONS.report,
     iconWidth: 79,
     iconHeight: 70,
     gradientId: "homeReportGradient",
@@ -99,7 +95,7 @@ const SERVICES: Service[] = [
   },
   {
     label: "Track Status",
-    iconUri: SERVICE_ICONS.status,
+    icon: SERVICE_ICONS.status,
     iconWidth: 124,
     iconHeight: 35,
     gradientId: "homeStatusGradient",
@@ -108,7 +104,7 @@ const SERVICES: Service[] = [
   },
   {
     label: "View Toolkit",
-    iconUri: SERVICE_ICONS.toolkit,
+    icon: SERVICE_ICONS.toolkit,
     iconWidth: 120,
     iconHeight: 90,
     gradientId: "homeToolkitGradient",
@@ -117,7 +113,7 @@ const SERVICES: Service[] = [
   },
   {
     label: "Family Headcount",
-    iconUri: SERVICE_ICONS.headcount,
+    icon: SERVICE_ICONS.headcount,
     iconWidth: 89,
     iconHeight: 80,
     gradientId: "homeFamilyGradient",
@@ -350,7 +346,7 @@ export default function HomeScreen() {
           {visibleServices.map(
             ({
               label,
-              iconUri,
+              icon: Icon,
               iconWidth,
               iconHeight,
               gradientId,
@@ -370,7 +366,7 @@ export default function HomeScreen() {
                   style={StyleSheet.absoluteFill}
                 />
                 <View style={styles.cardArt}>
-                  <SvgUri uri={iconUri} width={iconWidth} height={iconHeight} />
+                  <Icon width={iconWidth} height={iconHeight} />
                 </View>
                 <Txt
                   size={12}

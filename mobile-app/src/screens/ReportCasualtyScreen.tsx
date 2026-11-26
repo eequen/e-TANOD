@@ -4,7 +4,11 @@ import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CircleCheck, House, LocateFixed, MapPin, RefreshCw, Waves } from "lucide-react-native";
-import { SvgUri } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
+import FireIcon from "../assets/icons/icon-fire.svg";
+import TyphoonIcon from "../assets/icons/icon-typhoon.svg";
+import LandslideIcon from "../assets/icons/icon-landslide.svg";
+import PhotoIcon from "../assets/icons/icon-photo.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -18,13 +22,12 @@ type Props = NativeStackScreenProps<RootStackParamList, "ReportCasualty">;
 type LocationSource = "household" | "live";
 type LiveFix = { latitude: number; longitude: number };
 
-const DISASTERS: { type: DisasterType; icon: number | null }[] = [
+const DISASTERS: { type: DisasterType; icon: React.ComponentType<SvgProps> | null }[] = [
   { type: "Flood", icon: null },
-  { type: "Fire", icon: require("../assets/icons/icon-fire.svg") },
-  { type: "Typhoon", icon: require("../assets/icons/icon-typhoon.svg") },
-  { type: "Landslide", icon: require("../assets/icons/icon-landslide.svg") },
+  { type: "Fire", icon: FireIcon },
+  { type: "Typhoon", icon: TyphoonIcon },
+  { type: "Landslide", icon: LandslideIcon },
 ];
-const photoIcon = require("../assets/icons/icon-photo.svg");
 const LOCATION_TIMEOUT_MS = 8000;
 const GPS_FAILURE = "Couldn't get your GPS location. Try again, or choose My household.";
 const ORANGE = "#ff8c00";
@@ -304,7 +307,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             </Txt>
           </View>
           <View style={styles.disasterGrid}>
-            {DISASTERS.map(({ type, icon }) => {
+            {DISASTERS.map(({ type, icon: Icon }) => {
               const selected = disaster === type;
               return (
                 <Pressable
@@ -314,8 +317,8 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                 >
-                  {icon ? (
-                    <SvgUri uri={Image.resolveAssetSource(icon).uri} width={26} height={26} />
+                  {Icon ? (
+                    <Icon width={26} height={26} />
                   ) : (
                     <Waves size={26} color={ORANGE} />
                   )}
@@ -348,7 +351,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
               </>
             ) : (
               <>
-                <SvgUri uri={Image.resolveAssetSource(photoIcon).uri} width={36} height={36} />
+                <PhotoIcon width={36} height={36} />
                 <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
                   Tap to Take Photo
                 </Txt>

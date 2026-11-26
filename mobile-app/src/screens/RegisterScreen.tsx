@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
-import { SvgUri } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
+import NameIcon from "../assets/icons/icon-name.svg";
+import NumberIcon from "../assets/icons/icon-number.svg";
+import UsernameIcon from "../assets/icons/icon-username.svg";
+import PasswordIcon from "../assets/icons/icon-password.svg";
+import ShieldCheckIcon from "../assets/icons/icon-shield-check.svg";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Check, Eye, EyeOff } from "lucide-react-native";
@@ -17,11 +22,11 @@ type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 const MIN_PASSWORD_LENGTH = 8;
 
 const registrationIcons = {
-  name: require("../assets/icons/icon-name.svg"),
-  number: require("../assets/icons/icon-number.svg"),
-  username: require("../assets/icons/icon-username.svg"),
-  password: require("../assets/icons/icon-password.svg"),
-  shieldCheck: require("../assets/icons/icon-shield-check.svg"),
+  name: NameIcon,
+  number: NumberIcon,
+  username: UsernameIcon,
+  password: PasswordIcon,
+  shieldCheck: ShieldCheckIcon,
 };
 
 const ui = {
@@ -34,18 +39,18 @@ const ui = {
 
 type RegistrationFieldProps = TextInputProps & {
   label: string;
-  icon: number;
+  icon: React.ComponentType<SvgProps>;
   password?: boolean;
 };
 
-function RegistrationField({ label, icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
+function RegistrationField({ label, icon: Icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
     <View style={styles.field}>
       <Txt size={12} weight="medium" color={ui.text}>{label}</Txt>
       <View style={styles.inputRow}>
-        <SvgUri uri={Image.resolveAssetSource(icon).uri} width={18} height={18} />
+        <Icon width={18} height={18} />
         <TextInput
           {...inputProps}
           style={[styles.input, style]}
@@ -128,7 +133,7 @@ export default function RegisterScreen({ navigation }: Props) {
           <RegistrationField label="Confirm Password" icon={registrationIcons.password} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
         </View>
         <View style={styles.verifiedCard}>
-          <SvgUri uri={Image.resolveAssetSource(registrationIcons.shieldCheck).uri} width={22} height={27} />
+          <ShieldCheckIcon width={22} height={27} />
           <View style={styles.verifiedText}>
             <Txt size={12} weight="bold" color={ui.text}>Census-Verified Account</Txt>
             <Txt size={10} color={ui.text} style={styles.verifiedDescription}>

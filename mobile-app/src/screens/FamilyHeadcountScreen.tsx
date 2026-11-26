@@ -2,7 +2,11 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CircleAlert, CircleCheck, User } from "lucide-react-native";
-import { SvgUri } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
+import BoyIcon from "../assets/icons/icon-boy.svg";
+import GirlIcon from "../assets/icons/icon-girl.svg";
+import GrandpaIcon from "../assets/icons/icon-grandpa.svg";
+import GrandmotherIcon from "../assets/icons/icon-grandmother.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -15,10 +19,10 @@ import { fonts } from "../theme";
 type Props = NativeStackScreenProps<RootStackParamList, "FamilyHeadcount">;
 
 const avatarIcons = {
-  boy: require("../assets/icons/icon-boy.svg"),
-  girl: require("../assets/icons/icon-girl.svg"),
-  grandpa: require("../assets/icons/icon-grandpa.svg"),
-  grandmother: require("../assets/icons/icon-grandmother.svg"),
+  boy: BoyIcon,
+  girl: GirlIcon,
+  grandpa: GrandpaIcon,
+  grandmother: GrandmotherIcon,
 };
 
 const ui = {
@@ -32,7 +36,7 @@ const ui = {
   greenBackground: "#e6f3ea",
 };
 
-function getAvatarSource(member: HouseholdMember): number | null {
+function getAvatarSource(member: HouseholdMember): React.ComponentType<SvgProps> | null {
   const relationship = member.relationshipToHead?.trim().toLowerCase();
   if (relationship === "son") return avatarIcons.boy;
   if (relationship === "daughter") return avatarIcons.girl;
@@ -138,18 +142,14 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
             ) : (
               <View style={styles.memberList}>
                 {members.map((member) => {
-                  const avatarSource = getAvatarSource(member);
+                  const AvatarIcon = getAvatarSource(member);
                   const initials = `${member.firstName.slice(0, 1)}${member.lastName.slice(0, 1)}`;
 
                   return (
                     <View key={member.memberId} style={styles.member}>
                       <View style={styles.avatar}>
-                        {avatarSource ? (
-                          <SvgUri
-                            uri={Image.resolveAssetSource(avatarSource).uri}
-                            width={48}
-                            height={48}
-                          />
+                        {AvatarIcon ? (
+                          <AvatarIcon width={48} height={48} />
                         ) : (
                           <Txt size={16} weight="bold" color={ui.text} style={styles.workSansText}>
                             {initials}

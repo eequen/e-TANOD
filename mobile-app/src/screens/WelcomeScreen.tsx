@@ -9,7 +9,6 @@ import Svg, {
   LinearGradient as SvgLinearGradient,
   Path,
   Rect,
-  SvgUri,
   Stop,
 } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,10 +17,10 @@ import { NotchedSheet } from "../components/NotchedSheet";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme";
+import LocationMarkIcon from "../assets/icons/dashicons_location.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Welcome">;
 
-const locationMarkSource = require("../assets/icons/dashicons_location.svg");
 const welcomeBg = require("../assets/images/landing_tanodbg.png");
 
 const PIN_SIZE = 88;
@@ -163,11 +162,7 @@ export default function WelcomeScreen({ navigation }: Props) {
           pointerEvents="none"
           style={[styles.locationMark, { top: pinTop }]}
         >
-          <SvgUri
-            uri={Image.resolveAssetSource(locationMarkSource).uri}
-            width={70}
-            height={70}
-          />
+          <LocationMarkIcon width={70} height={70} />
         </View>
       </View>
     </View>
