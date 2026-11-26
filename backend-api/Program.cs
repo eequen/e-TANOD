@@ -21,15 +21,33 @@ builder.Services.AddProblemDetails();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
+    options.AddPolicy("api", context =>
+    {
+        // Behind a hosting proxy (Render) every request shows the proxy's own
+        // IP, which would put ALL clients in one shared 120/min bucket. Use
+        // the rightmost X-Forwarded-For hop — the value the trusted proxy
+        // appended — so each real device gets its own budget. Direct local
+        // connections have no such header and keep using RemoteIpAddress.
+        var forwarded = context.Request.Headers["X-Forwarded-For"].ToString();
+        var client = context.Connection.RemoteIpAddress?.ToString();
+        if (!string.IsNullOrWhiteSpace(forwarded))
         {
-            PermitLimit = 120,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true,
-        }));
+            var hops = forwarded.Split(
+                ',',
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (hops.Length > 0) client = hops[^1];
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            client ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 120,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+    });
 });
 builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
 {
