@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
+import { usePolling } from "../hooks/usePolling";
 import { RootStackParamList } from "../navigation/types";
 import { CasualtyReport, getErrorMessage, reportsApi } from "../services/api";
 import { colors, fonts } from "../theme";
@@ -50,26 +51,37 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
   const [report, setReport] = useState<CasualtyReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestSeq = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
+  const load = useCallback(async (silent = false) => {
+    const seq = ++requestSeq.current;
+    if (!silent) {
       setLoading(true);
       setError(null);
-      try {
-        const found = route.params?.reportId
-          ? await reportsApi.get(route.params.reportId)
-          : (await reportsApi.list()).find((item) => item.accountId === session?.accountId) ?? null;
-        if (active) setReport(found);
-      } catch (cause) {
-        if (active) setError(getErrorMessage(cause));
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void load();
-    return () => { active = false; };
+    }
+    try {
+      const found = route.params?.reportId
+        ? await reportsApi.get(route.params.reportId)
+        : (await reportsApi.list()).find((item) => item.accountId === session?.accountId) ?? null;
+      if (seq !== requestSeq.current) return; // a newer refresh already landed
+      setReport(found);
+      if (silent) setError(null);
+    } catch (cause) {
+      if (seq !== requestSeq.current) return;
+      // Background refreshes keep the last good data instead of blanking the screen.
+      if (!silent) setError(getErrorMessage(cause));
+    } finally {
+      if (seq === requestSeq.current && !silent) setLoading(false);
+    }
   }, [route.params?.reportId, session?.accountId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Admin changes (verify, resolve, responder assignment) reflect here within
+  // a few seconds without the resident leaving and re-entering the screen.
+  usePolling(() => { void load(true); }, 5000);
 
   const currentStep = report?.status === "Resolved" ? 2 : report?.status === "Verified" ? 1 : 0;
   const reference = report ? `RPT-${String(report.reportId).padStart(5, "0")}` : null;

@@ -19,7 +19,8 @@
     },
     "permissions": [
       "android.permission.ACCESS_COARSE_LOCATION",
-      "android.permission.ACCESS_FINE_LOCATION"
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.POST_NOTIFICATIONS"
     ]
   },
   "plugins": [
@@ -28,13 +29,20 @@
       "expo-image-picker",
       {
         "cameraPermission": "Allow e-TANOD to take photos of casualties and damage for your report.",
-        "photosPermission": "Allow e-TANOD to attach photos to your report."
+        "photosPermission": "Allow e-TANOD to attach photos to your report.",
+        "microphonePermission": false
       }
     ],
     [
       "expo-location",
       {
         "locationWhenInUsePermission": "Allow e-TANOD to use your location to map reports and show nearby responders."
+      }
+    ],
+    [
+      "expo-notifications",
+      {
+        "color": "#5C0007"
       }
     ]
   ],

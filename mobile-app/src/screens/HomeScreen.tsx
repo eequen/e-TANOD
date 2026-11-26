@@ -30,6 +30,7 @@ import HeadcountIcon from "../assets/icons/homescreen_headcount.svg";
 import StatusTrackIcon from "../assets/icons/homescreen_statustrack.svg";
 import ToolkitIcon from "../assets/icons/homescreen_toolkit.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Notifications from "expo-notifications";
 import {
   CollapsingHeader,
   CollapsingHeaderDesign,
@@ -42,6 +43,7 @@ import { useAuth } from "../context/AuthContext";
 import { useUnreadBulletins } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
 import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
+import { pushPayloadOf } from "../services/push";
 import { colors, fonts } from "../theme";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -252,6 +254,36 @@ export default function HomeScreen() {
   const [search, setSearch] = React.useState("");
   const firstName = session?.member?.firstName ?? "Resident";
   const unreadBulletins = useUnreadBulletins();
+
+  // Tap a push notification → jump to the bulletin feed or the report it
+  // concerns. Covers both a warm tap (listener) and a cold start (last
+  // response), deduplicated by notification id and cleared once handled.
+  React.useEffect(() => {
+    const handled = new Set<string>();
+    const open = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const id = response.notification.request.identifier;
+      if (handled.has(id)) return;
+      handled.add(id);
+      Notifications.clearLastNotificationResponseAsync().catch(() => {
+        // Best-effort: a stale response would only re-open the same screen.
+      });
+      const payload = pushPayloadOf(response);
+      if (payload?.type === "report" && typeof payload.reportId === "number") {
+        navigation.navigate("ReportStatus", { reportId: payload.reportId });
+      } else if (payload?.type === "bulletin") {
+        navigation.navigate("BroadcastInbox");
+      }
+    };
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    Notifications.getLastNotificationResponseAsync()
+      .then(open)
+      .catch(() => {
+        // No pending tap.
+      });
+    return () => subscription.remove();
+  }, [navigation]);
+
   const visibleServices = SERVICES.filter((service) =>
     service.label.toLowerCase().includes(search.trim().toLowerCase()),
   );

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -6,6 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { UserCheck } from "lucide-react-native";
 import { Button } from "./Button";
 import { Txt } from "./Txt";
+import { usePolling } from "../hooks/usePolling";
 import { RootStackParamList } from "../navigation/types";
 import { CasualtyReport, reportsApi } from "../services/api";
 import { colors } from "../theme";
@@ -27,38 +28,44 @@ function parseAcks(raw: string | null): Record<string, string> {
 /**
  * In-app pop-up shown on Home when the barangay has assigned a responder to
  * one of this resident's reports and the resident has not acknowledged it yet.
- * (Push notifications are not available in this prototype — this is the
- * in-app equivalent and appears whenever the resident opens the app.)
+ * Checked on focus and then every few seconds while Home stays open, so it
+ * appears live while the app is open; with the app closed the backend's push
+ * notification is what reaches the resident.
  */
 export function ResponderIncomingModal() {
   const navigation = useNavigation<Nav>();
   const [pending, setPending] = useState<CasualtyReport | null>(null);
+  const inFlight = useRef(false);
+
+  const check = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      const reports = await reportsApi.list();
+      // Read the acknowledgements after the reports so a fresh ack is never
+      // overwritten by a check that started before it.
+      const acks = parseAcks(await AsyncStorage.getItem(ACK_KEY).catch(() => null));
+      const next = reports.find((report) => {
+        if (!report.responderName || !report.assignedAt) return false;
+        if (report.status !== "Submitted" && report.status !== "Verified") return false;
+        const ackedAt = acks[String(report.reportId)];
+        return !ackedAt || new Date(report.assignedAt).getTime() > new Date(ackedAt).getTime();
+      }) ?? null;
+      setPending((current) => current ?? next);
+    } catch {
+      // Feed unreachable: stay quiet rather than showing a stale alert.
+    } finally {
+      inFlight.current = false;
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      (async () => {
-        try {
-          const [rawAcks, reports] = await Promise.all([
-            AsyncStorage.getItem(ACK_KEY).catch(() => null),
-            reportsApi.list(),
-          ]);
-          if (!active) return;
-          const acks = parseAcks(rawAcks);
-          const next = reports.find((report) => {
-            if (!report.responderName || !report.assignedAt) return false;
-            if (report.status !== "Submitted" && report.status !== "Verified") return false;
-            const ackedAt = acks[String(report.reportId)];
-            return !ackedAt || new Date(report.assignedAt).getTime() > new Date(ackedAt).getTime();
-          }) ?? null;
-          if (next) setPending(next);
-        } catch {
-          // Feed unreachable: stay quiet rather than showing a stale alert.
-        }
-      })();
-      return () => { active = false; };
-    }, [])
+      void check();
+      return () => { /* keep the current popup until the next check */ };
+    }, [check])
   );
+  usePolling(check, 5000);
 
   async function acknowledge(openStatus: boolean) {
     if (!pending) return;

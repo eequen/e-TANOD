@@ -49,6 +49,12 @@ public sealed class BroadcastPublishWorker : BackgroundService
                     }
                     await db.SaveChangesAsync(stoppingToken);
                     _logger.LogInformation("Published {Count} scheduled broadcast(s).", due.Count);
+
+                    var push = scope.ServiceProvider.GetRequiredService<PushNotificationService>();
+                    foreach (var broadcast in due)
+                    {
+                        await push.PublishBroadcastAsync(broadcast, stoppingToken);
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -913,7 +913,8 @@ does not collect them. This is more honest and more useful than showing zero.
 
 **Functional**
 
-- Broadcasts are stored as `Queued`; no SMS, push, or in-app delivery worker exists.
+- Broadcasts publish to the in-app feed and to resident devices as push notifications; SMS
+  delivery is not implemented.
 - Responder assignment is disabled because there are no responder records.
 - Priority is stored and displayed but not automatically computed; new reports default to `Green`.
 - The resident app does not collect injury severity, number of casualties, evacuation status, or

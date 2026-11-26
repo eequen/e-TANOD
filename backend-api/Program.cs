@@ -61,7 +61,9 @@ builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
 }));
 builder.Services.AddSingleton(new AdminTokenService(builder.Configuration["Admin:TokenSecret"]));
 builder.Services.AddHttpClient("ai-brief", client => client.Timeout = TimeSpan.FromSeconds(45));
+builder.Services.AddHttpClient("expo-push", client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<AiBriefService>();
+builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddSingleton<BarangayBoundary>();
 builder.Services.AddHostedService<BroadcastPublishWorker>();
 builder.Services.AddDbContext<AppDbContext>(options =>

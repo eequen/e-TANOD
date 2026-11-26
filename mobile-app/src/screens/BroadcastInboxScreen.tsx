@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -8,6 +8,7 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { BROADCAST_READ_KEY, bulletinVisibleToPurok } from "../hooks/useUnreadBulletins";
+import { usePolling } from "../hooks/usePolling";
 import { RootStackParamList } from "../navigation/types";
 import { broadcastsApi, BroadcastFeedItem, getErrorMessage } from "../services/api";
 import { colors } from "../theme";
@@ -33,18 +34,45 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const myPurok = session?.household?.zone?.trim() ?? null;
+  const inFlight = useRef(false);
+
+  const load = useCallback(async (silent = false) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
+    try {
+      if (silent) {
+        // Refresh only the feed: read state lives in AsyncStorage and must not
+        // be overwritten by a poll that started before a bulletin was opened.
+        const rows = await broadcastsApi.list(50);
+        setItems(rows);
+        setError(null);
+      } else {
+        const [saved, rows] = await Promise.all([
+          AsyncStorage.getItem(BROADCAST_READ_KEY),
+          broadcastsApi.list(50),
+        ]);
+        if (saved) setReadIds(JSON.parse(saved) as number[]);
+        setItems(rows);
+      }
+    } catch (cause) {
+      // A failed background refresh keeps the last list on screen.
+      if (!silent) setError(getErrorMessage(cause));
+    } finally {
+      inFlight.current = false;
+      if (!silent) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(BROADCAST_READ_KEY)
-      .then((saved) => { if (active && saved) setReadIds(JSON.parse(saved) as number[]); })
-      .catch(() => { /* treat everything as unread */ });
-    broadcastsApi.list(50)
-      .then((rows) => { if (active) setItems(rows); })
-      .catch((cause) => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+    void load();
+  }, [load]);
+
+  // Pick up newly published bulletins while the inbox stays open.
+  usePolling(() => { void load(true); }, 5000);
 
   // Purok-targeted bulletins only appear inside the recipient's own purok.
   const visible = useMemo(() => items.filter((item) => bulletinVisibleToPurok(item, myPurok)), [items, myPurok]);
@@ -70,7 +98,7 @@ export default function BroadcastInboxScreen({ navigation }: Props) {
       contentGap={11}
       contentStyle={{ paddingHorizontal: 17, paddingBottom: 40 }}
     >
-      <View style={styles.note}><Info size={16} color={colors.maroon} /><Txt size={11} color={colors.maroonDark} style={styles.noteText}>Bulletins appear here once the barangay publishes them. SMS and push delivery are not yet available.</Txt></View>
+      <View style={styles.note}><Info size={16} color={colors.maroon} /><Txt size={11} color={colors.maroonDark} style={styles.noteText}>Bulletins appear here once the barangay publishes them, and are also pushed to your device. SMS is not available.</Txt></View>
       {unread > 0 && <View style={styles.unreadRow}><Megaphone size={16} color={colors.maroon} /><Txt size={12} weight="bold" color={colors.maroon}>{unread} unread bulletin{unread === 1 ? "" : "s"}</Txt></View>}
       {error && <ErrorBanner message={error} />}
       {loading && <ActivityIndicator color={colors.maroon} />}

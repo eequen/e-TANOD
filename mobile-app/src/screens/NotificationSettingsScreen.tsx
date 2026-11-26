@@ -92,8 +92,8 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
             <Info size={18} color="#FFFFFF" />
           </View>
           <Txt size={14} color="#69666A" style={styles.noticeText}>
-            Preferences are saved on this device. SMS and push delivery are not yet
-            available.
+            Preferences are saved on this device. Bulletins and report updates
+            are also pushed to your phone; SMS is not available.
           </Txt>
         </View>
 

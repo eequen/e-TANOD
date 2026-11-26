@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
@@ -12,6 +12,7 @@ import { NunitoSans_400Regular, NunitoSans_600SemiBold } from "@expo-google-font
 import { WorkSans_700Bold } from "@expo-google-fonts/work-sans";
 import { AuthProvider } from "./src/context/AuthContext";
 import RootNavigator from "./src/navigation/RootNavigator";
+import { configurePushNotifications } from "./src/services/push";
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -23,6 +24,10 @@ export default function App() {
     NunitoSans_400Regular,
     NunitoSans_600SemiBold,
   });
+
+  useEffect(() => {
+    configurePushNotifications();
+  }, []);
 
   if (!fontsLoaded) return null;
 

@@ -284,9 +284,11 @@ logo to `docs/` unless the user asks.
   so the prototype does not independently verify identity. Resident data APIs
   require account-scoped bearer authorization; photo uploads and reads require
   authorization and photos are not served as public static files.
-- Broadcasts are recorded as `Queued`; there is no SMS/push delivery worker. Residents
-  read them in-app through the public `GET /api/broadcasts` feed, and alert
-  preferences are stored per device in the mobile app.
+- Broadcasts are published to the in-app `GET /api/broadcasts` feed and pushed
+  to resident devices through Expo's push service (no API key involved). Push
+  covers published bulletins, responder assignments, and report status changes;
+  there is no SMS delivery. Alert preferences are stored per device in the
+  mobile app.
 - Chatbot/SOS dispatch are not implemented.
 - Never commit `.env` files, connection strings, passwords, admin hashes, or
   generated admin `UPDATE` statements.

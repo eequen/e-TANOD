@@ -6,6 +6,9 @@ public record RegisterRequest(string? FullName, string? MobileNumber, string? Us
 
 public record LoginRequest(string? CensusId, string? Password);
 
+/// <summary>Stores this device's Expo push token for push notifications.</summary>
+public record RegisterPushTokenRequest(string? PushToken);
+
 public record ChangePasswordRequest(int AccountId, string? CurrentPassword, string? NewPassword);
 
 public record MemberInfo(int MemberId, string FirstName, string LastName, string? ContactNumber);

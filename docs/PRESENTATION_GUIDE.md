@@ -91,7 +91,7 @@ address, how would you know it is one street or three?"
 - Resident: register → report → track.
 - Official: review → cluster → verify/resolve → print.
 - **Scope:** 4 disaster types, 50 m clustering, photo + GPS, official report.
-- **Not yet:** SMS/push delivery, responder dispatch, real census data.
+- **Not yet:** SMS delivery, responder dispatch, real census data.
 
 **Say**
 
@@ -521,11 +521,14 @@ The resident form does not collect those fields. Showing zero would be inaccurat
 report uses an em dash and explains the gap.
 
 **9. Is this real-time?**
-Near-real-time: the dashboard polls every 60 seconds. It is not WebSocket-based. Real-time updates
-are listed as future work.
+Near-real-time: the dashboard polls every 60 seconds, and the resident app re-fetches report status,
+bulletins, and responder alerts every 5 seconds while a screen is open. It is not WebSocket-based —
+live updates arrive by polling, plus push notifications when the app is closed.
 
 **10. Does the broadcast actually send messages?**
-No. It records a `Queued` alert with a zone snapshot. SMS/push delivery and delivery receipts are not
+It sends push notifications. Officials publish a `Queued` alert with a zone snapshot, immediately or
+on a schedule; residents who allowed notifications receive it as a phone notification even with the
+app closed, and it appears in the in-app feed. SMS delivery and delivery receipts are not
 implemented.
 
 **11. How are passwords stored?**

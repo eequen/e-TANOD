@@ -30,11 +30,13 @@ public class AdminController : ControllerBase
 
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly PushNotificationService _push;
 
-    public AdminController(AppDbContext db, IConfiguration configuration)
+    public AdminController(AppDbContext db, IConfiguration configuration, PushNotificationService push)
     {
         _db = db;
         _configuration = configuration;
+        _push = push;
     }
 
     [HttpGet("reports")]
@@ -54,9 +56,12 @@ public class AdminController : ControllerBase
         var report = await _db.CasualtyReports.FirstOrDefaultAsync(item => item.ReportId == id);
         if (report is null) return NotFound();
 
+        var previous = report.Status;
         report.Status = status;
         ApplyResolvedStamp(report, "admin");
         await _db.SaveChangesAsync();
+        if (previous != status)
+            await _push.NotifyReportStatusAsync(new[] { report }, status);
         return NoContent();
     }
 
@@ -96,13 +101,18 @@ public class AdminController : ControllerBase
         }
 
         var assignedAt = responderName is null ? (DateTime?)null : DateTime.UtcNow;
-        foreach (var report in reports.Where(report => group.Contains(report.ReportId) && report.Status is "Submitted" or "Verified"))
+        var affected = reports
+            .Where(report => group.Contains(report.ReportId) && report.Status is "Submitted" or "Verified")
+            .ToList();
+        foreach (var report in affected)
         {
             report.ResponderName = responderName;
             report.AssignedAt = assignedAt;
         }
 
         await _db.SaveChangesAsync();
+        if (responderName is not null && affected.Count > 0)
+            await _push.NotifyResponderAssignedAsync(affected, responderName);
         return NoContent();
     }
 
@@ -184,13 +194,18 @@ public class AdminController : ControllerBase
         if (group is null) return NotFound();
 
         var changeableStatuses = status == "Verified" ? new[] { "Submitted" } : new[] { "Submitted", "Verified" };
-        foreach (var report in reports.Where(report => group.Contains(report.ReportId) && changeableStatuses.Contains(report.Status)))
+        var changed = reports
+            .Where(report => group.Contains(report.ReportId) && changeableStatuses.Contains(report.Status))
+            .ToList();
+        foreach (var report in changed)
         {
             report.Status = status;
             ApplyResolvedStamp(report, "admin");
         }
 
         await _db.SaveChangesAsync();
+        if (changed.Count > 0)
+            await _push.NotifyReportStatusAsync(changed, status);
         return NoContent();
     }
 
@@ -452,6 +467,8 @@ public class AdminController : ControllerBase
         };
         _db.Broadcasts.Add(broadcast);
         await _db.SaveChangesAsync();
+        if (sendNow)
+            await _push.PublishBroadcastAsync(broadcast);
         return StatusCode(StatusCodes.Status201Created, ToBroadcastDto(broadcast));
     }
 
@@ -521,6 +538,7 @@ public class AdminController : ControllerBase
         broadcast.Status = "Sent";
         broadcast.SentAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        await _push.PublishBroadcastAsync(broadcast);
         return Ok(ToBroadcastDto(broadcast));
     }
 

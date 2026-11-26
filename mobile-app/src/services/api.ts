@@ -148,7 +148,7 @@ api.interceptors.response.use(
     const config = error.config as RetryableConfig | undefined;
     const isTimeout = error.code === "ECONNABORTED" && /timeout of/i.test(error.message);
     if (error.response?.status === 401 &&
-      ["/api/reports", "/api/members", "/api/households", "/api/uploads"].some((path) => config?.url?.startsWith(path))) {
+      ["/api/reports", "/api/members", "/api/households", "/api/uploads", "/api/notifications"].some((path) => config?.url?.startsWith(path))) {
       residentToken = null;
       DeviceEventEmitter.emit("resident-session-expired");
     }
@@ -249,6 +249,13 @@ export const authApi = {
   },
   async changePassword(accountId: number, currentPassword: string, newPassword: string): Promise<void> {
     await api.post("/api/auth/change-password", { accountId, currentPassword, newPassword });
+  },
+};
+
+export const notificationsApi = {
+  /** Uploads this device's Expo push token for the signed-in resident. */
+  async registerPushToken(pushToken: string): Promise<void> {
+    await api.post("/api/notifications/register", { pushToken });
   },
 };
 

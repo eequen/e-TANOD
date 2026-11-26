@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<CasualtyReport> CasualtyReports => Set<CasualtyReport>();
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
     public DbSet<Responder> Responders => Set<Responder>();
+    public DbSet<PushToken> PushTokens => Set<PushToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -82,6 +83,21 @@ public class AppDbContext : DbContext
             entity.HasKey(b => b.BroadcastId);
             entity.HasIndex(b => b.CreatedAt).HasDatabaseName("idx_broadcasts_created");
             entity.HasIndex(b => new { b.Status, b.ScheduledAt }).HasDatabaseName("idx_broadcasts_status_scheduled");
+        });
+
+        modelBuilder.Entity<PushToken>(entity =>
+        {
+            entity.ToTable("push_tokens");
+            entity.HasKey(p => p.PushTokenId);
+            entity.HasIndex(p => p.ExpoPushToken).IsUnique();
+            entity.HasIndex(p => p.AccountId).HasDatabaseName("idx_push_tokens_account");
+            entity.HasIndex(p => p.Purok).HasDatabaseName("idx_push_tokens_purok");
+            entity.Property(p => p.ExpoPushToken).HasMaxLength(300);
+            entity.Property(p => p.Purok).HasMaxLength(100);
+            entity.HasOne<Account>()
+                .WithMany()
+                .HasForeignKey(p => p.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         base.OnModelCreating(modelBuilder);
