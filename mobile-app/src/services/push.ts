@@ -35,18 +35,33 @@ export function configurePushNotifications(): void {
 }
 
 /**
- * Requests notification permission and uploads this device's Expo push token
- * to the API so bulletins and report updates reach the phone even when the
- * app is closed. Best-effort: a declined permission or offline device never
- * blocks sign-in — the in-app feed keeps working either way.
+ * Requests notification permission at app startup (before login).
+ * Shows the system prompt immediately on first launch so the user
+ * can grant permission even before signing in.
  */
-export async function registerDeviceForPush(): Promise<void> {
-  if (Platform.OS === "web") return;
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === "web") return false;
   try {
     const existing = await Notifications.getPermissionsAsync();
-    const granted =
-      existing.granted || (await Notifications.requestPermissionsAsync()).granted;
-    if (!granted) return;
+    if (existing.granted) return true;
+
+    const { granted } = await Notifications.requestPermissionsAsync();
+    return granted;
+  } catch {
+    console.warn("[push] permission request failed");
+    return false;
+  }
+}
+
+/**
+ * Gets the Expo push token and registers it with the backend.
+ * Called after login when we have a valid resident token.
+ */
+export async function registerPushTokenWithBackend(): Promise<void> {
+  if (Platform.OS === "web") return;
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== "granted") return;
 
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)
       ?.eas?.projectId;
@@ -55,8 +70,13 @@ export async function registerDeviceForPush(): Promise<void> {
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     await notificationsApi.registerPushToken(data);
   } catch {
-    console.warn("[push] device registration skipped");
+    console.warn("[push] backend token registration skipped");
   }
+}
+
+/** Legacy alias for backward compatibility. */
+export async function registerDeviceForPush(): Promise<void> {
+  await registerPushTokenWithBackend();
 }
 
 /** Payload the backend attaches to every push, used for tap navigation. */

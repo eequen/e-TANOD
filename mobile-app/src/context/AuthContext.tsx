@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { DeviceEventEmitter, Platform } from "react-native";
 import { authApi, Session, setResidentToken } from "../services/api";
-import { registerDeviceForPush } from "../services/push";
+import { registerPushTokenWithBackend } from "../services/push";
 
 const SESSION_KEY = "etanod.session";
 
@@ -99,7 +99,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   // Signed in (fresh login or restored session): register this device for
   // push so bulletins and report updates reach it with the app closed.
   useEffect(() => {
-    if (session) void registerDeviceForPush();
+    if (session) void registerPushTokenWithBackend();
   }, [session]);
 
   return <AuthContext.Provider value={{ session, loading, login, register, logout }}>{children}</AuthContext.Provider>;
