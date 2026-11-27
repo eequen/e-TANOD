@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CircleAlert, Hash, House, MapPin, Navigation, UsersRound } from "lucide-react-native";
+import { CircleAlert, Navigation, UsersRound } from "lucide-react-native";
+import { SvgUri } from "react-native-svg";
 import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
@@ -13,6 +14,21 @@ import { getErrorMessage, HouseholdMember, membersApi } from "../services/api";
 import { fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "HouseholdInfo">;
+
+const HOUSEHOLD_INFO_ICONS = {
+  householdId: Image.resolveAssetSource(
+    require("../assets/icons/householdinfo/icon-householdid.svg"),
+  ).uri,
+  address: Image.resolveAssetSource(
+    require("../assets/icons/householdinfo/icon-address.svg"),
+  ).uri,
+  purok: Image.resolveAssetSource(
+    require("../assets/icons/householdinfo/icon-purok.svg"),
+  ).uri,
+  mapLocation: Image.resolveAssetSource(
+    require("../assets/icons/householdinfo/icon-maplocation.svg"),
+  ).uri,
+};
 
 const ui = {
   background: "#f5f4f2",
@@ -51,10 +67,10 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
 
   const details = household
     ? [
-        { icon: Hash, label: "Household ID", value: String(household.householdId) },
-        { icon: House, label: "Address", value: household.address },
-        { icon: MapPin, label: "Purok / zone", value: household.zone ?? "No purok assigned" },
-        { icon: Navigation, label: "Map location", value: `${household.latitude.toFixed(5)}, ${household.longitude.toFixed(5)}` },
+        { iconUri: HOUSEHOLD_INFO_ICONS.householdId, label: "Household ID", value: String(household.householdId) },
+        { iconUri: HOUSEHOLD_INFO_ICONS.address, label: "Address", value: household.address },
+        { iconUri: HOUSEHOLD_INFO_ICONS.purok, label: "Purok / zone", value: household.zone ?? "No purok assigned" },
+        { iconUri: HOUSEHOLD_INFO_ICONS.mapLocation, label: "Map location", value: `${household.latitude.toFixed(5)}, ${household.longitude.toFixed(5)}` },
       ]
     : [];
 
@@ -82,9 +98,11 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
       {!household && <ErrorBanner message="Your account is not linked to a household. Visit the Barangay Hall to get linked." />}
       {household && (
         <View style={styles.card}>
-          {details.map(({ icon: Icon, label, value }) => (
+          {details.map(({ iconUri, label, value }) => (
             <View key={label} style={styles.row}>
-              <View style={styles.rowIcon}><Icon size={20} color={ui.white} /></View>
+              <View style={styles.rowIcon} accessible accessibilityLabel={`${label} icon`}>
+                <SvgUri uri={iconUri} width={26} height={27} />
+              </View>
               <View style={styles.rowText}>
                 <Txt size={12} color={ui.muted} style={styles.bodyText}>{label}</Txt>
                 <Txt size={14} color={ui.text} numberOfLines={2} style={styles.bodyText}>{value}</Txt>
@@ -156,8 +174,6 @@ const styles = StyleSheet.create({
     height: 42,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: ui.text,
   },
   rowText: { flex: 1, gap: 3 },
   mapButton: {
@@ -168,7 +184,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 52,
     borderRadius: 12,
-    backgroundColor: ui.orange,
+    backgroundColor: ui.dark,
   },
   pressed: { opacity: 0.8 },
   legend: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },

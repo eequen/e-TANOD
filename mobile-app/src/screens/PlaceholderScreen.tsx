@@ -12,7 +12,7 @@ export default function PlaceholderScreen({ navigation, route }: Props) {
   return (
     <View style={styles.screen}>
       <ScreenHeader title={route.params.title} onBack={() => navigation.goBack()} />
-      <View style={styles.body}><Txt size={14} color={colors.muted}>This section is not available yet.</Txt></View>
+      <View style={styles.body}><Txt size={12} color={colors.muted}>This section is not available yet.</Txt></View>
     </View>
   );
 }

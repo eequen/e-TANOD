@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { Alert, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SvgUri } from "react-native-svg";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -9,16 +10,11 @@ import Animated, {
 } from "react-native-reanimated";
 import type { DerivedValue } from "react-native-reanimated";
 import {
-  Bell,
   ChevronRight,
-  CircleHelp,
-  LockKeyhole,
   LogOut,
   MapPin,
   UserRound,
-  UsersRound,
 } from "lucide-react-native";
-import type { LucideIcon } from "lucide-react-native";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -27,23 +23,18 @@ import { RootStackParamList } from "../navigation/types";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ProfileSettings">;
-type SettingIconName =
-  | "personal"
-  | "household"
-  | "notifications"
-  | "security"
-  | "help";
 
 const PROFILE_CARD_OVERLAP = 28;
 const PROFILE_CARD_COLLAPSED_OVERLAP = 16;
 const ESTIMATED_PROFILE_CARD_HEIGHT = 126;
 
-const SETTINGS_ICON_PLACEHOLDERS: Record<SettingIconName, LucideIcon> = {
-  personal: UserRound,
-  household: UsersRound,
-  notifications: Bell,
-  security: LockKeyhole,
-  help: CircleHelp,
+
+const SETTINGS_ICONS = {
+  personal: Image.resolveAssetSource(require("../assets/icons/icon-personalinfo.svg")).uri,
+  household: Image.resolveAssetSource(require("../assets/icons/icon-householdinfo.svg")).uri,
+  notifications: Image.resolveAssetSource(require("../assets/icons/icon-notification.svg")).uri,
+  security: Image.resolveAssetSource(require("../assets/icons/icon-security.svg")).uri,
+  help: Image.resolveAssetSource(require("../assets/icons/icon-help.svg")).uri,
 };
 
 export default function ProfileSettingsScreen({ navigation }: Props) {
@@ -57,41 +48,47 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
   const memberId = session?.member?.memberId ?? "Not linked";
   const address = session?.household?.address;
 
-  const settings = [
+  const settings: {
+    key: string;
+    title: string;
+    subtitle: string;
+    iconUri: string;
+    route: "PersonalInfo" | "HouseholdInfo" | "NotificationSettings" | "SecuritySettings" | "HelpSupport";
+  }[] = [
     {
       key: "personal",
       title: "Personal Information",
       subtitle: "View and update your personal details",
-      icon: "personal" as const,
-      route: "PersonalInfo" as const,
+      iconUri: SETTINGS_ICONS.personal,
+      route: "PersonalInfo",
     },
     {
       key: "household",
       title: "Household Information",
       subtitle: "View your household and family members",
-      icon: "household" as const,
-      route: "HouseholdInfo" as const,
+      iconUri: SETTINGS_ICONS.household,
+      route: "HouseholdInfo",
     },
     {
       key: "notifications",
       title: "Notifications",
       subtitle: "Manage your alerts and message preferences",
-      icon: "notifications" as const,
-      route: "NotificationSettings" as const,
+      iconUri: SETTINGS_ICONS.notifications,
+      route: "NotificationSettings",
     },
     {
       key: "security",
       title: "Security",
       subtitle: "Change your password and security settings.",
-      icon: "security" as const,
-      route: "SecuritySettings" as const,
+      iconUri: SETTINGS_ICONS.security,
+      route: "SecuritySettings",
     },
     {
       key: "help",
       title: "Help & Support",
       subtitle: "Get help or contact the barangay.",
-      icon: "help" as const,
-      route: "HelpSupport" as const,
+      iconUri: SETTINGS_ICONS.help,
+      route: "HelpSupport",
     },
   ];
 
@@ -139,33 +136,41 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
           ACCOUNT & PREFERENCES
         </Txt>
         <View style={styles.list}>
-          {settings.map((item) => (
-            <Pressable
-              key={item.key}
-              style={({ pressed }) => [
-                styles.row,
-                item.key !== "personal" && styles.rowSeparated,
-                pressed && styles.rowPressed,
-              ]}
-              onPress={() => navigation.navigate(item.route)}
-              accessibilityRole="button"
-              accessibilityLabel={item.title}
-              accessibilityHint={`Opens ${item.title.toLowerCase()} settings`}
-            >
-              <SettingsIconPlaceholder name={item.icon} />
+          {settings.map((item) => {
+            return (
+              <Pressable
+                key={item.key}
+                style={({ pressed }) => [
+                  styles.row,
+                  item.key !== "personal" && styles.rowSeparated,
+                  pressed && styles.rowPressed,
+                ]}
+                onPress={() => navigation.navigate(item.route)}
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
+                accessibilityHint={`Opens ${item.title.toLowerCase()} settings`}
+              >
+                <View
+                  style={styles.rowIcon}
+                  accessible
+                  accessibilityLabel={`${item.title} icon`}
+                >
+                  <SvgUri uri={item.iconUri} width={30} height={50} />
+                </View>
 
-              <View style={styles.rowText}>
-                <Txt size={14} weight="semibold" color="#262626">
-                  {item.title}
-                </Txt>
-                <Txt size={13} color="#69666A">
-                  {item.subtitle}
-                </Txt>
-              </View>
+                <View style={styles.rowText}>
+                  <Txt size={15} weight="bold" color="#262626">
+                    {item.title}
+                  </Txt>
+                  <Txt size={12} color="#69666A">
+                    {item.subtitle}
+                  </Txt>
+                </View>
 
-              <ChevronRight size={22} color="#A8A29E" />
-            </Pressable>
-          ))}
+                <ChevronRight size={22} color="#A8A29E" />
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
@@ -284,16 +289,6 @@ function ProfileCard({
   );
 }
 
-function SettingsIconPlaceholder({ name }: { name: SettingIconName }) {
-  // Keep the icon slot isolated so each placeholder can be replaced by an SVG asset.
-  const Icon = SETTINGS_ICON_PLACEHOLDERS[name];
-  return (
-    <View style={styles.rowIcon}>
-      <Icon size={20} color={colors.maroonDark} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   /* Profile card */
   profileCard: {
@@ -377,10 +372,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF6F2",
   },
   rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: "#F8E9E9",
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
   },

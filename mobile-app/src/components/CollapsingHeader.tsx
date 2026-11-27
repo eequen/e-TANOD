@@ -90,8 +90,8 @@ export type CollapsingHeaderDesign = {
 /** Spec look used by the settings sub-pages (default). */
 export const SETTINGS_HEADER_DESIGN: CollapsingHeaderDesign = {
   gradient: {
-    colors: ["#171717", "#8E260C", "#AF4807", "#F68700", "#C95F02", "#A13C04"],
-    locations: [0, 0.17, 0.33, 0.67, 0.85, 1],
+    colors: ["#320508", "#8a260d", "#c45b06", "#fe9000", "#ad4804", "#5c0007"],
+    locations: [0, 0.11, 0.31, 0.84, 0.93, 1],
   },
   pageBackground: "#F6F1EE",
   headerPaddingTop: 10,
@@ -119,8 +119,8 @@ export const SETTINGS_HEADER_DESIGN: CollapsingHeaderDesign = {
 /** Original Profile Settings / SOS Phonebook gradient and typography. */
 export const PROFILE_HEADER_DESIGN: CollapsingHeaderDesign = {
   gradient: {
-    colors: ["#171719", "#8A260D", "#FE9000", "#AD4804", "#5C0007"],
-    locations: [0, 0.15385, 0.70571, 0.90504, 1],
+    colors: ["#320508", "#8a260d", "#c45b06", "#fe9000", "#ad4804", "#5c0007"],
+    locations: [0, 0.11, 0.31, 0.84, 0.93, 1],
   },
   pageBackground: "#F5F2F1",
   headerPaddingTop: 10,

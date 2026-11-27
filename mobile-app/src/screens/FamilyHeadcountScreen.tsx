@@ -194,6 +194,7 @@ const styles = StyleSheet.create({
   householdCard: {
     flexDirection: "row",
     alignItems: "center",
+    marginTop: 20,
     gap: 16,
     padding: 20,
     borderRadius: 16,

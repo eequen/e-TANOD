@@ -160,6 +160,7 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   /* Notice */
   noticeCard: {
+    marginTop: 16,
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 4,
-    marginTop: 4,
+    marginTop: 7,
   },
 
   /* Preferences card */

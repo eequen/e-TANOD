@@ -1,16 +1,7 @@
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Hash,
-  Home,
-  Info,
-  KeyRound,
-  Phone,
-  ShieldCheck,
-  User,
-  type LucideIcon,
-} from "lucide-react-native";
+import { SvgUri } from "react-native-svg";
 import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
@@ -30,6 +21,24 @@ const design = {
   pillBg: "#fff0e0",
 };
 
+const PROFILE_INFO_ICONS = {
+  memberId: Image.resolveAssetSource(
+    require("../assets/icons/profileinfo/icon-profileinfo-memberid.svg"),
+  ).uri,
+  contactNumber: Image.resolveAssetSource(
+    require("../assets/icons/profileinfo/icon-personalinfo-contactNumber.svg"),
+  ).uri,
+  accountId: Image.resolveAssetSource(
+    require("../assets/icons/profileinfo/icon-personalinfo-accountid.svg"),
+  ).uri,
+  location: Image.resolveAssetSource(
+    require("../assets/icons/profileinfo/icon-personalinfo-location.svg"),
+  ).uri,
+  accountStatus: Image.resolveAssetSource(
+    require("../assets/icons/profileinfo/icon-personalinfo-accountstatus.svg"),
+  ).uri,
+};
+
 export default function PersonalInfoScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -37,11 +46,11 @@ export default function PersonalInfoScreen({ navigation }: Props) {
   const household = session?.household;
   const name = member ? `${member.firstName} ${member.lastName}` : "Resident";
 
-  const details: { key: string; label: string; value: string; icon: LucideIcon }[] = [
-    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked", icon: Hash },
-    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file", icon: Phone },
-    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable", icon: KeyRound },
-    { key: "address", label: "Household address", value: household?.address ?? "Not linked", icon: Home },
+  const details: { key: string; label: string; value: string; iconUri: string }[] = [
+    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked", iconUri: PROFILE_INFO_ICONS.memberId },
+    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file", iconUri: PROFILE_INFO_ICONS.contactNumber },
+    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable", iconUri: PROFILE_INFO_ICONS.accountId },
+    { key: "address", label: "Household address", value: household?.address ?? "Not linked", iconUri: PROFILE_INFO_ICONS.location },
   ];
 
   return (
@@ -75,10 +84,10 @@ export default function PersonalInfoScreen({ navigation }: Props) {
         </Txt>
       </View>
       <View style={styles.card}>
-        {details.map(({ key, label, value, icon: DetailIcon }, index) => (
+        {details.map(({ key, label, value, iconUri }, index) => (
           <View key={key} style={[styles.row, index > 0 && styles.rowBorder]}>
             <View style={styles.rowIcon} accessible accessibilityLabel={`${label} icon`}>
-              <DetailIcon size={19} color={design.ink} />
+              <SvgUri uri={iconUri} width={26} height={26} />
             </View>
             <View style={styles.rowText}>
               <Txt size={12} color={design.muted}>
@@ -94,7 +103,7 @@ export default function PersonalInfoScreen({ navigation }: Props) {
         {/* Account status */}
         <View style={[styles.row, styles.rowBorder]}>
           <View style={styles.rowIcon} accessible accessibilityLabel="Account status icon">
-            <ShieldCheck size={19} color={design.ink} />
+            <SvgUri uri={PROFILE_INFO_ICONS.accountStatus} width={27} height={27} />
           </View>
           <View style={styles.rowText}>
             <Txt size={12} color={design.muted}>
@@ -122,9 +131,6 @@ export default function PersonalInfoScreen({ navigation }: Props) {
 
       {/* Info note */}
       <View style={styles.note}>
-        <View style={styles.rowIcon} accessible accessibilityLabel="Information icon">
-          <Info size={19} color={design.ink} />
-        </View>
         <Txt size={14} color={design.muted} style={styles.noteText}>
           These details come from the barangay census record matched when you registered. Visit the Barangay Hall to correct or update them.
         </Txt>
@@ -137,6 +143,14 @@ export default function PersonalInfoScreen({ navigation }: Props) {
  * The resident identity card in the normal scroll flow below the header.
  */
 function IdentityCard({ name, censusLine }: { name: string; censusLine: string }) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+
   return (
     <View
       style={styles.identity}
@@ -144,7 +158,9 @@ function IdentityCard({ name, censusLine }: { name: string; censusLine: string }
       accessibilityLabel="Resident identity"
     >
       <View style={styles.avatar}>
-        <User size={28} color={design.ink} />
+        <Txt size={18} weight="bold" color={design.ink}>
+          {initials}
+        </Txt>
       </View>
       <View style={styles.identityText}>
         <Txt size={20} weight="bold" color={design.ink} numberOfLines={1}>
@@ -160,6 +176,7 @@ function IdentityCard({ name, censusLine }: { name: string; censusLine: string }
 
 const styles = StyleSheet.create({
   identity: {
+    marginTop: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,

@@ -5,6 +5,7 @@ import {
   StyleProp,
   StyleSheet,
   TextInput,
+  type ImageSourcePropType,
   View,
   ViewStyle,
 } from "react-native";
@@ -79,6 +80,7 @@ interface Service {
   icon: React.ComponentType<SvgProps>;
   iconWidth: number;
   iconHeight: number;
+  overlayImage?: ImageSourcePropType;
   gradientId: string;
   gradientStops: GradientStop[];
   onPress: (navigation: Nav) => void;
@@ -100,6 +102,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.status,
     iconWidth: 124,
     iconHeight: 35,
+    overlayImage: require("../assets/images/services cards overlay/overlay-trackstatus.png"),
     gradientId: "homeStatusGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportStatus"),
@@ -109,6 +112,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.toolkit,
     iconWidth: 120,
     iconHeight: 90,
+    overlayImage: require("../assets/images/services cards overlay/overlay-toolkit.jpg"),
     gradientId: "homeToolkitGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("PreDisasterToolkit"),
@@ -118,6 +122,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.headcount,
     iconWidth: 89,
     iconHeight: 80,
+    overlayImage: require("../assets/images/services cards overlay/overlay-familyheadcount.png"),
     gradientId: "homeFamilyGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("FamilyHeadcount"),
@@ -381,6 +386,7 @@ export default function HomeScreen() {
               icon: Icon,
               iconWidth,
               iconHeight,
+              overlayImage,
               gradientId,
               gradientStops,
               onPress,
@@ -397,6 +403,13 @@ export default function HomeScreen() {
                   stops={gradientStops}
                   style={StyleSheet.absoluteFill}
                 />
+                {overlayImage ? (
+                  <Image
+                    source={overlayImage}
+                    style={styles.cardOverlay}
+                    resizeMode="cover"
+                  />
+                ) : null}
                 <View style={styles.cardArt}>
                   <Icon width={iconWidth} height={iconHeight} />
                 </View>
@@ -563,6 +576,14 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
+  },
+  cardOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.35,
   },
   cardArt: { flex: 1, alignItems: "center", justifyContent: "space-around" },
   cardLabel: { textAlign: "center", paddingBottom: 10 },

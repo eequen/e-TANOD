@@ -1,0 +1,22 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_i_4554_428)">
+<path d="M11.8 3C7.10246 3 3.30005 7.02529 3.30005 12C3.30005 16.9739 7.10171 21 11.8 21C13.4505 21 15.0678 20.4869 16.441 19.5403C16.8525 19.2567 16.9423 18.6589 16.6313 18.2566L16.2825 17.8054C16.0196 17.4654 15.5566 17.382 15.2072 17.6193C14.1965 18.3057 13.0104 18.6774 11.8 18.6774C8.32266 18.6774 5.4936 15.6819 5.4936 12C5.4936 8.31806 8.32266 5.32258 11.8 5.32258C15.2322 5.32258 18.1065 7.41359 18.1065 11.129C18.1065 12.5366 17.3836 14.0229 16.1128 14.1663C15.5181 14.1498 15.5332 13.6997 15.6509 13.0767L16.454 8.68158C16.5523 8.14415 16.1634 7.64516 15.6465 7.64516H14.1048C13.991 7.64517 13.8811 7.68955 13.7962 7.76982C13.7113 7.85009 13.6573 7.96064 13.6444 8.08039L13.6441 8.08373C13.1403 7.4341 12.2577 7.29351 11.5886 7.29351C9.03244 7.29351 6.86457 9.552 6.86457 12.79C6.86457 15.1599 8.12534 16.6321 10.1549 16.6321C11.0797 16.6321 12.1212 16.0646 12.7251 15.241C13.0515 16.4786 14.1171 16.4786 15.1487 16.4786C18.8814 16.4786 20.3 13.8798 20.3 11.129C20.3 6.18096 16.5307 3 11.8 3ZM11.057 14.0479C10.2944 14.0479 9.82071 13.4809 9.82071 12.5683C9.82071 10.9355 10.8756 9.92891 11.8302 9.92891C12.5943 9.92891 13.0504 10.482 13.0504 11.4085C13.0504 13.0437 11.8894 14.0479 11.057 14.0479Z" fill="url(#paint0_linear_4554_428)"/>
+</g>
+<defs>
+<filter id="filter0_i_4554_428" x="3.30005" y="3" width="17" height="22" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_4554_428"/>
+</filter>
+<linearGradient id="paint0_linear_4554_428" x1="11.8" y1="3" x2="11.8" y2="21" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF8C00"/>
+<stop offset="0.5" stop-color="#CC4100"/>
+<stop offset="1" stop-color="#995400"/>
+</linearGradient>
+</defs>
+</svg>

@@ -136,6 +136,7 @@ export default function HelpSupportScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   introCard: {
+    marginTop: 16,
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,
