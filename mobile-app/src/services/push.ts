@@ -61,16 +61,27 @@ export async function registerPushTokenWithBackend(): Promise<void> {
   if (Platform.OS === "web") return;
   try {
     const { status } = await Notifications.getPermissionsAsync();
-    if (status !== "granted") return;
+    console.log("[push] permission status:", status);
+    if (status !== "granted") {
+      console.warn("[push] permission not granted, skipping registration");
+      return;
+    }
 
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)
       ?.eas?.projectId;
-    if (!projectId) return;
+    console.log("[push] projectId:", projectId);
+    if (!projectId) {
+      console.warn("[push] no projectId in expoConfig.extra.eas");
+      return;
+    }
 
+    console.log("[push] requesting Expo push token...");
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+    console.log("[push] got token:", data);
     await notificationsApi.registerPushToken(data);
-  } catch {
-    console.warn("[push] backend token registration skipped");
+    console.log("[push] token registered with backend");
+  } catch (e) {
+    console.error("[push] registration failed:", e);
   }
 }
 

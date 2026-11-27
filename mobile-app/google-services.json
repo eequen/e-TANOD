@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "728660175549",
+    "project_id": "etanod-69e35",
+    "storage_bucket": "etanod-69e35.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:728660175549:android:eb738b7112d42f788665d4",
+        "android_client_info": {
+          "package_name": "ph.batstateu.etanod"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDn3UW_UKKQOFMOd2FDHYQvyBOlyiTU_20"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

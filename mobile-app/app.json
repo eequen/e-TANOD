@@ -11,6 +11,7 @@
   },
   "android": {
     "package": "ph.batstateu.etanod",
+    "googleServicesFile": "./google-services.json",
     "versionCode": 1,
     "usesCleartextTraffic": true,
     "adaptiveIcon": {

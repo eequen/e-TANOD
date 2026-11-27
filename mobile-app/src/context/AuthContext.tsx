@@ -83,7 +83,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   };
 
   const login = async (censusId: string, password: string, remember = true) => {
-    await saveSession(await authApi.login(censusId, password), remember);
+    console.log("[auth] login called for:", censusId);
+    const sess = await authApi.login(censusId, password);
+    console.log("[auth] login success, saving session");
+    await saveSession(sess, remember);
+    console.log("[auth] session saved");
   };
 
   const register = async (fullName: string, mobileNumber: string, username: string, password: string) => {
@@ -99,7 +103,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   // Signed in (fresh login or restored session): register this device for
   // push so bulletins and report updates reach it with the app closed.
   useEffect(() => {
-    if (session) void registerPushTokenWithBackend();
+    console.log("[auth] session changed:", session ? "logged in" : "logged out");
+    if (session) {
+      console.log("[auth] calling registerPushTokenWithBackend");
+      void registerPushTokenWithBackend();
+    }
   }, [session]);
 
   return <AuthContext.Provider value={{ session, loading, login, register, logout }}>{children}</AuthContext.Provider>;
