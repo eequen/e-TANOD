@@ -10,14 +10,13 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Info, KeyRound, ShieldCheck, UserRound } from "lucide-react-native";
 import { CollapsingHeader } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
-import { RootStackParamList } from "../navigation/types";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
 import { authApi, getErrorMessage } from "../services/api";
 import { fonts } from "../theme";
 
-type Props = NativeStackScreenProps<RootStackParamList, "SecuritySettings">;
+type Props = NativeStackScreenProps<ProfileStackParamList, "SecuritySettings">;
 
 const ui = {
   background: "#f5f4f2",
@@ -79,17 +78,12 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
       centerHeaderContent
       contentStyle={{
         paddingHorizontal: 24,
-        paddingBottom: 40,
+        paddingBottom: 120 + insets.bottom,
         flexGrow: 1,
         width: "100%",
         maxWidth: 520,
         alignSelf: "center",
       }}
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
     >
       <View style={styles.accountCard}>
         <View style={styles.accountIcon}>
@@ -178,6 +172,7 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   accountCard: {
+    marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,

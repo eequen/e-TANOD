@@ -1,114 +1,140 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useNavigation, useNavigationState } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import React, { useEffect, useRef } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  Animated,
+  LayoutChangeEvent,
+} from "react-native";
+import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { House, Phone, UserRound } from "lucide-react-native";
-import { RootStackParamList } from "../navigation/types";
 
 const ACTIVE_COLOR = "#E8890C";
 const INACTIVE_COLOR = "#FFFFFF";
 const BAR_BG = "#18181A";
 const BAR_BORDER = "#C4C4C8";
 
-type Nav = NativeStackNavigationProp<RootStackParamList>;
-
 const TABS = [
-  {
-    key: "Home",
-    label: "Home",
-    route: "Home",
-    activeRoutes: ["Home"],
-    Icon: House,
-  },
-  {
-    key: "SOS",
-    label: "SOS",
-    route: "EmergencyPhonebook",
-    activeRoutes: ["EmergencyPhonebook"],
-    Icon: Phone,
-  },
-  {
-    key: "Profile",
-    label: "Profile",
-    route: "ProfileSettings",
-    activeRoutes: [
-      "ProfileSettings",
-      "PersonalInfo",
-      "HouseholdInfo",
-      "NotificationSettings",
-      "SecuritySettings",
-      "HelpSupport",
-    ],
-    Icon: UserRound,
-  },
+  { key: "Home", label: "Home", Icon: House },
+  { key: "SOS", label: "SOS", Icon: Phone },
+  { key: "Profile", label: "Profile", Icon: UserRound },
 ] as const;
 
-export function ResidentBottomBar() {
-  const navigation = useNavigation<Nav>();
-  const currentRoute = useNavigationState(
-    (state) => state.routes[state.index].name,
-  );
+export function ResidentBottomBar({ state, navigation }: BottomTabBarProps) {
+  const activeIndex = state.index;
+
+  const pillAnim = useRef(new Animated.Value(activeIndex)).current;
+  const containerWidth = useRef(0);
+
+  useEffect(() => {
+    Animated.spring(pillAnim, {
+      toValue: activeIndex,
+      useNativeDriver: false,
+      tension: 68,
+      friction: 11,
+    }).start();
+  }, [activeIndex]);
+
+  const onContainerLayout = (e: LayoutChangeEvent) => {
+    containerWidth.current = e.nativeEvent.layout.width;
+  };
+
+  const tabWidth = containerWidth.current / 3 || 120;
+
+  const pillTranslateX = pillAnim.interpolate({
+    inputRange: [0, 1, 2],
+    outputRange: [6, tabWidth + 6, tabWidth * 2 + 6],
+  });
+
+  const pillWidth = tabWidth - 12;
 
   return (
-    <View style={styles.container}>
-      {TABS.map(({ key, label, route, activeRoutes, Icon }) => {
-        const isActive = activeRoutes.some(
-          (activeRoute) => activeRoute === currentRoute,
-        );
-        const color = isActive ? ACTIVE_COLOR : INACTIVE_COLOR;
+    <View style={styles.wrapper} pointerEvents="box-none">
+      <View style={styles.container} onLayout={onContainerLayout}>
+        {/* Sliding orange pill */}
+        <Animated.View
+          style={[
+            styles.pill,
+            {
+              width: pillWidth,
+              transform: [{ translateX: pillTranslateX }],
+            },
+          ]}
+        />
 
-        return (
-          <Pressable
-            key={key}
-            style={styles.tab}
-            onPress={() => {
-              if (!isActive) navigation.navigate(route);
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={label}
-          >
-            <View style={styles.iconBox}>
-              <Icon size={24} color={color} fill={color} />
-            </View>
-            <View style={styles.labelBox}>
-              <Text style={[styles.label, { color }]}>{label}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
+        {TABS.map((tab, index) => {
+          const isActive = activeIndex === index;
+          const { Icon, label, key } = tab;
+
+          return (
+            <Pressable
+              key={key}
+              style={styles.tab}
+              onPress={() => {
+                if (!isActive) {
+                  navigation.navigate(key);
+                }
+              }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={label}
+            >
+              <Icon
+                size={22}
+                color={isActive ? "#FFFFFF" : INACTIVE_COLOR}
+                fill={isActive ? "#FFFFFF" : "transparent"}
+              />
+              {isActive && (
+                <Text style={styles.label} numberOfLines={1}>
+                  {label}
+                </Text>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: 24, // adjust for home indicator
+    paddingHorizontal: 16,
+    zIndex: 100,
+  },
   container: {
     flexDirection: "row",
-    marginHorizontal: 16,
-    marginBottom: 20,
-    paddingVertical: 12,
+    height: 62,
     borderRadius: 100,
     borderWidth: 1,
     borderColor: BAR_BORDER,
     backgroundColor: BAR_BG,
+    overflow: "hidden",
+  },
+  pill: {
+    position: "absolute",
+    top: 6,
+    bottom: 6,
+    borderRadius: 100,
+    backgroundColor: ACTIVE_COLOR,
   },
   tab: {
     flex: 1,
+    flexDirection: "row",
     alignItems: "center",
-  },
-  iconBox: {
-    height: 28,
     justifyContent: "center",
-    alignItems: "center",
-  },
-  labelBox: {
-    height: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 4,
+    gap: 8,
+    zIndex: 2,
   },
   label: {
-    fontSize: 12,
-    fontWeight: "500",
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
 });

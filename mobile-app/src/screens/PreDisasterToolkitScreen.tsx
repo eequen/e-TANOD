@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: ui.orange,
+    backgroundColor: ui.dark,
   },
   pressed: { opacity: 0.82 },
 });

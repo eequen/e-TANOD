@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
-import { SvgUri } from "react-native-svg";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import type { ComponentType } from "react";
+import type { SvgProps } from "react-native-svg";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Check, Eye, EyeOff } from "lucide-react-native";
@@ -12,17 +13,23 @@ import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage } from "../services/api";
 import { colors, fonts } from "../theme";
+import NameIcon from "../assets/icons/registration/name.svg";
+import MobileNumberIcon from "../assets/icons/registration/mobilenumber.svg";
+import UsernameIcon from "../assets/icons/registration/username.svg";
+import CreatePasswordIcon from "../assets/icons/registration/createpassword.svg";
+import ConfirmPasswordIcon from "../assets/icons/registration/confirmpassword.svg";
+import CensusVerifiedIcon from "../assets/icons/registration/censusverified.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 const MIN_PASSWORD_LENGTH = 8;
 
 const registrationIcons = {
-  name: require("../assets/icons/registration/name.svg"),
-  mobileNumber: require("../assets/icons/registration/mobilenumber.svg"),
-  username: require("../assets/icons/registration/username.svg"),
-  createPassword: require("../assets/icons/registration/createpassword.svg"),
-  confirmPassword: require("../assets/icons/registration/confirmpassword.svg"),
-  censusVerified: require("../assets/icons/registration/censusverified.svg"),
+  name: NameIcon,
+  mobileNumber: MobileNumberIcon,
+  username: UsernameIcon,
+  createPassword: CreatePasswordIcon,
+  confirmPassword: ConfirmPasswordIcon,
+  censusVerified: CensusVerifiedIcon,
 };
 
 const ui = {
@@ -35,19 +42,20 @@ const ui = {
 
 type RegistrationFieldProps = TextInputProps & {
   label: string;
-  icon: number;
+  icon: ComponentType<SvgProps>;
   password?: boolean;
 };
 
 function RegistrationField({ label, icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
   const [visible, setVisible] = useState(false);
+  const Icon = icon;
 
   return (
     <View style={styles.field}>
       <Txt size={12} weight="medium" color={ui.text}>{label}</Txt>
       <View style={styles.inputRow}>
         <View style={styles.fieldIcon}>
-          <SvgUri uri={Image.resolveAssetSource(icon).uri} width={24} height={24} />
+          <Icon width={24} height={24} />
         </View>
         <TextInput
           {...inputProps}
@@ -131,7 +139,7 @@ export default function RegisterScreen({ navigation }: Props) {
           <RegistrationField label="Confirm Password" icon={registrationIcons.confirmPassword} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
         </View>
         <View style={styles.verifiedCard}>
-          <SvgUri uri={Image.resolveAssetSource(registrationIcons.censusVerified).uri} width={30} height={38} />
+          <CensusVerifiedIcon width={30} height={38} />
           <View style={styles.verifiedText}>
             <Txt size={12} weight="bold" color={ui.text}>Census-Verified Account</Txt>
             <Txt size={10} color={ui.text} style={styles.verifiedDescription}>

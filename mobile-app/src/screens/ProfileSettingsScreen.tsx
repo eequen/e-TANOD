@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Alert, Image, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import type { ComponentType } from "react";
+import { Alert, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SvgUri } from "react-native-svg";
+import type { SvgProps } from "react-native-svg";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -16,13 +17,17 @@ import {
   UserRound,
 } from "lucide-react-native";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
-import { RootStackParamList } from "../navigation/types";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
 import { colors } from "../theme";
+import PersonalInfoIcon from "../assets/icons/icon-personalinfo.svg";
+import HouseholdInfoIcon from "../assets/icons/icon-householdinfo.svg";
+import NotificationIcon from "../assets/icons/icon-notification.svg";
+import SecurityIcon from "../assets/icons/icon-security.svg";
+import HelpIcon from "../assets/icons/icon-help.svg";
 
-type Props = NativeStackScreenProps<RootStackParamList, "ProfileSettings">;
+type Props = NativeStackScreenProps<ProfileStackParamList, "ProfileSettings">;
 
 const PROFILE_CARD_OVERLAP = 28;
 const PROFILE_CARD_COLLAPSED_OVERLAP = 16;
@@ -30,11 +35,11 @@ const ESTIMATED_PROFILE_CARD_HEIGHT = 126;
 
 
 const SETTINGS_ICONS = {
-  personal: Image.resolveAssetSource(require("../assets/icons/icon-personalinfo.svg")).uri,
-  household: Image.resolveAssetSource(require("../assets/icons/icon-householdinfo.svg")).uri,
-  notifications: Image.resolveAssetSource(require("../assets/icons/icon-notification.svg")).uri,
-  security: Image.resolveAssetSource(require("../assets/icons/icon-security.svg")).uri,
-  help: Image.resolveAssetSource(require("../assets/icons/icon-help.svg")).uri,
+  personal: PersonalInfoIcon,
+  household: HouseholdInfoIcon,
+  notifications: NotificationIcon,
+  security: SecurityIcon,
+  help: HelpIcon,
 };
 
 export default function ProfileSettingsScreen({ navigation }: Props) {
@@ -52,42 +57,42 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
     key: string;
     title: string;
     subtitle: string;
-    iconUri: string;
+    icon: ComponentType<SvgProps>;
     route: "PersonalInfo" | "HouseholdInfo" | "NotificationSettings" | "SecuritySettings" | "HelpSupport";
   }[] = [
     {
       key: "personal",
       title: "Personal Information",
       subtitle: "View and update your personal details",
-      iconUri: SETTINGS_ICONS.personal,
+      icon: SETTINGS_ICONS.personal,
       route: "PersonalInfo",
     },
     {
       key: "household",
       title: "Household Information",
       subtitle: "View your household and family members",
-      iconUri: SETTINGS_ICONS.household,
+      icon: SETTINGS_ICONS.household,
       route: "HouseholdInfo",
     },
     {
       key: "notifications",
       title: "Notifications",
       subtitle: "Manage your alerts and message preferences",
-      iconUri: SETTINGS_ICONS.notifications,
+      icon: SETTINGS_ICONS.notifications,
       route: "NotificationSettings",
     },
     {
       key: "security",
       title: "Security",
       subtitle: "Change your password and security settings.",
-      iconUri: SETTINGS_ICONS.security,
+      icon: SETTINGS_ICONS.security,
       route: "SecuritySettings",
     },
     {
       key: "help",
       title: "Help & Support",
       subtitle: "Get help or contact the barangay.",
-      iconUri: SETTINGS_ICONS.help,
+      icon: SETTINGS_ICONS.help,
       route: "HelpSupport",
     },
   ];
@@ -124,11 +129,7 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
       collapsedStickyContentOverlap={PROFILE_CARD_COLLAPSED_OVERLAP}
       estimatedStickyContentHeight={ESTIMATED_PROFILE_CARD_HEIGHT}
       contentGap={20}
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
+      contentStyle={{ paddingBottom: 120 + insets.bottom }}
     >
       {/* Settings list */}
       <View style={styles.settingsSection}>
@@ -137,6 +138,7 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
         </Txt>
         <View style={styles.list}>
           {settings.map((item) => {
+            const Icon = item.icon;
             return (
               <Pressable
                 key={item.key}
@@ -155,7 +157,7 @@ export default function ProfileSettingsScreen({ navigation }: Props) {
                   accessible
                   accessibilityLabel={`${item.title} icon`}
                 >
-                  <SvgUri uri={item.iconUri} width={30} height={50} />
+                  <Icon width={30} height={50} />
                 </View>
 
                 <View style={styles.rowText}>

@@ -4,7 +4,6 @@ import {
   Alert,
   Dimensions,
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +13,6 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, ChevronRight, CircleCheck, UserCheck } from "lucide-react-native";
 import { ArrowLeft } from "lucide-react-native";
-import { SvgUri } from "react-native-svg";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -22,6 +20,9 @@ import { usePolling } from "../hooks/usePolling";
 import { RootStackParamList } from "../navigation/types";
 import { CasualtyReport, getErrorMessage, reportsApi } from "../services/api";
 import { fonts } from "../theme";
+import ReportReceivedIcon from "../assets/icons/report status/report received.svg";
+import VerifyingIcon from "../assets/icons/report status/verifying.svg";
+import ResolvedIcon from "../assets/icons/report status/resolved.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportStatus">;
 
@@ -48,21 +49,15 @@ const ui = {
 };
 
 const STATUS_ICONS = {
-  submitted: Image.resolveAssetSource(
-    require("../assets/icons/report status/report received.svg"),
-  ).uri,
-  verified: Image.resolveAssetSource(
-    require("../assets/icons/report status/verifying.svg"),
-  ).uri,
-  resolved: Image.resolveAssetSource(
-    require("../assets/icons/report status/resolved.svg"),
-  ).uri,
+  submitted: ReportReceivedIcon,
+  verified: VerifyingIcon,
+  resolved: ResolvedIcon,
 };
 
 const STEPS = [
-  { key: "Submitted", title: "Report received", description: "The system has your report.", iconUri: STATUS_ICONS.submitted, tint: ui.green, soft: ui.greenSoft },
-  { key: "Verified", title: "Being verified", description: "The barangay team is verifying the information.", iconUri: STATUS_ICONS.verified, tint: ui.orange, soft: ui.orangeSoft },
-  { key: "Resolved", title: "Resolved", description: "Assistance is complete and the issue is resolved.", iconUri: STATUS_ICONS.resolved, tint: ui.dark, soft: "#ebe8e5" },
+  { key: "Submitted", title: "Report received", description: "The system has your report.", icon: STATUS_ICONS.submitted, tint: ui.green, soft: ui.greenSoft },
+  { key: "Verified", title: "Being verified", description: "The barangay team is verifying the information.", icon: STATUS_ICONS.verified, tint: ui.orange, soft: ui.orangeSoft },
+  { key: "Resolved", title: "Resolved", description: "Assistance is complete and the issue is resolved.", icon: STATUS_ICONS.resolved, tint: ui.dark, soft: "#ebe8e5" },
 ] as const;
 
 function formatDate(value: string) {
@@ -238,13 +233,14 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
             style={styles.pager}
             renderItem={({ item, index }) => {
               const { tint, soft } = item;
+              const Icon = item.icon;
               const done = index < currentStep;
               const active = index === currentStep;
               return (
                 <View style={[styles.page, { width: PAGE_WIDTH }]}>
                   <View style={[styles.pageCard, { borderColor: active ? tint : ui.border }]}>
                     <View style={[styles.bigIcon, { backgroundColor: soft }]}>
-                      <SvgUri uri={item.iconUri} width={64} height={64} />
+                      <Icon width={64} height={64} />
                     </View>
                     <Txt size={22} weight="bold" color={ui.text} style={styles.center}>{item.title}</Txt>
                     <Txt size={18} color={ui.muted} style={styles.center}>{item.description}</Txt>

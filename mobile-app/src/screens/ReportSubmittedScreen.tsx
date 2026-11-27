@@ -1,15 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { SvgUri } from "react-native-svg";
 import { Txt } from "../components/Txt";
 import { RootStackParamList } from "../navigation/types";
 import { reportsApi } from "../services/api";
+import ReportSubmittedIcon from "../assets/icons/icon-report-submitted.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportSubmitted">;
-const reportSubmittedIcon = Image.resolveAssetSource(
-  require("../assets/icons/icon-report-submitted.svg"),
-).uri;
 
 const ui = {
   text: "#262626",
@@ -37,7 +34,7 @@ export default function ReportSubmittedScreen({ navigation, route }: Props) {
           accessible
           accessibilityLabel="Report submitted successfully"
         >
-          <SvgUri uri={reportSubmittedIcon} width={72} height={72} />
+          <ReportSubmittedIcon width={72} height={72} />
         </View>
 
         <Txt size={24} weight="bold" color={ui.text} accessibilityRole="header" style={styles.title}>

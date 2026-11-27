@@ -5,20 +5,17 @@ export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   ForgotPassword: undefined;
-  Home: undefined;
-  ProfileSettings: undefined;
-  EmergencyPhonebook: undefined;
+
+  // Main tab container
+  MainTabs: undefined;
+
+  // Full screen flows (no bottom bar)
   ReportStatus: { reportId?: number } | undefined;
   ReportSubmitted: { reportId: number };
   FamilyHeadcount: undefined;
   ResidentMap: undefined;
-  PersonalInfo: undefined;
-  HouseholdInfo: undefined;
-  NotificationSettings: undefined;
   BroadcastInbox: undefined;
   BulletinDetail: { item: BroadcastFeedItem };
-  SecuritySettings: undefined;
-  HelpSupport: undefined;
   ReportCasualty: undefined;
   PreDisasterToolkit: undefined;
   Placeholder: { title: string };

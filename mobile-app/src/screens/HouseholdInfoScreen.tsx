@@ -1,33 +1,32 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import type { CompositeScreenProps } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CircleAlert, Navigation, UsersRound } from "lucide-react-native";
-import { SvgUri } from "react-native-svg";
 import { CollapsingHeader } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage, HouseholdMember, membersApi } from "../services/api";
 import { fonts } from "../theme";
+import HouseholdIdIcon from "../assets/icons/householdinfo/icon-householdid.svg";
+import AddressIcon from "../assets/icons/householdinfo/icon-address.svg";
+import PurokIcon from "../assets/icons/householdinfo/icon-purok.svg";
+import MapLocationIcon from "../assets/icons/householdinfo/icon-maplocation.svg";
 
-type Props = NativeStackScreenProps<RootStackParamList, "HouseholdInfo">;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ProfileStackParamList, "HouseholdInfo">,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 const HOUSEHOLD_INFO_ICONS = {
-  householdId: Image.resolveAssetSource(
-    require("../assets/icons/householdinfo/icon-householdid.svg"),
-  ).uri,
-  address: Image.resolveAssetSource(
-    require("../assets/icons/householdinfo/icon-address.svg"),
-  ).uri,
-  purok: Image.resolveAssetSource(
-    require("../assets/icons/householdinfo/icon-purok.svg"),
-  ).uri,
-  mapLocation: Image.resolveAssetSource(
-    require("../assets/icons/householdinfo/icon-maplocation.svg"),
-  ).uri,
+  householdId: HouseholdIdIcon,
+  address: AddressIcon,
+  purok: PurokIcon,
+  mapLocation: MapLocationIcon,
 };
 
 const ui = {
@@ -67,10 +66,10 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
 
   const details = household
     ? [
-        { iconUri: HOUSEHOLD_INFO_ICONS.householdId, label: "Household ID", value: String(household.householdId) },
-        { iconUri: HOUSEHOLD_INFO_ICONS.address, label: "Address", value: household.address },
-        { iconUri: HOUSEHOLD_INFO_ICONS.purok, label: "Purok / zone", value: household.zone ?? "No purok assigned" },
-        { iconUri: HOUSEHOLD_INFO_ICONS.mapLocation, label: "Map location", value: `${household.latitude.toFixed(5)}, ${household.longitude.toFixed(5)}` },
+        { icon: HOUSEHOLD_INFO_ICONS.householdId, label: "Household ID", value: String(household.householdId) },
+        { icon: HOUSEHOLD_INFO_ICONS.address, label: "Address", value: household.address },
+        { icon: HOUSEHOLD_INFO_ICONS.purok, label: "Purok / zone", value: household.zone ?? "No purok assigned" },
+        { icon: HOUSEHOLD_INFO_ICONS.mapLocation, label: "Map location", value: `${household.latitude.toFixed(5)}, ${household.longitude.toFixed(5)}` },
       ]
     : [];
 
@@ -87,21 +86,16 @@ export default function HouseholdInfoScreen({ navigation }: Props) {
         maxWidth: 520,
         alignSelf: "center",
         paddingHorizontal: 24,
-        paddingBottom: 24 + insets.bottom,
+        paddingBottom: 120 + insets.bottom,
       }}
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom - 20, 0) }}>
-          <ResidentBottomBar />
-        </View>
-      }
     >
       {!household && <ErrorBanner message="Your account is not linked to a household. Visit the Barangay Hall to get linked." />}
       {household && (
         <View style={styles.card}>
-          {details.map(({ iconUri, label, value }) => (
+          {details.map(({ icon: Icon, label, value }) => (
             <View key={label} style={styles.row}>
               <View style={styles.rowIcon} accessible accessibilityLabel={`${label} icon`}>
-                <SvgUri uri={iconUri} width={26} height={27} />
+                <Icon width={26} height={27} />
               </View>
               <View style={styles.rowText}>
                 <Txt size={12} color={ui.muted} style={styles.bodyText}>{label}</Txt>

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import {
   Image,
   ImageSourcePropType,
@@ -9,7 +10,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneCall, Search, ShieldAlert, Siren } from "lucide-react-native";
 import Svg, {
@@ -19,14 +19,13 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { CATEGORIES, dial } from "../data/emergencyContacts";
 import type { Category, Contact } from "../data/emergencyContacts";
-import { RootStackParamList } from "../navigation/types";
+import type { MainTabParamList } from "../navigation/MainTabs";
 import { colors, fonts, gradients } from "../theme";
 
-type Props = NativeStackScreenProps<RootStackParamList, "EmergencyPhonebook">;
+type Props = BottomTabScreenProps<MainTabParamList, "SOS">;
 
 const CONTACT_LOGOS: Record<string, ImageSourcePropType[]> = {
   "tabangao-ambulong": [
@@ -166,11 +165,8 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       estimatedStickyContentHeight={48}
       contentGap={14}
       keyboardShouldPersistTaps="handled"
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
+      contentStyle={{ paddingBottom: 120 + insets.bottom }}
+
     >
       <View style={styles.notice}>
         <View style={styles.noticeTitle}>

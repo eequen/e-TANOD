@@ -55,6 +55,8 @@ export type CollapsingHeaderDesign = {
     colors: readonly [string, string, ...string[]];
     locations: readonly [number, number, ...number[]];
   };
+  gradientStart: { x: number; y: number };
+  gradientEnd: { x: number; y: number };
   pageBackground: string;
   /** Breathing room between the status bar and the header row. */
   headerPaddingTop: number;
@@ -90,9 +92,11 @@ export type CollapsingHeaderDesign = {
 /** Spec look used by the settings sub-pages (default). */
 export const SETTINGS_HEADER_DESIGN: CollapsingHeaderDesign = {
   gradient: {
-    colors: ["#320508", "#8a260d", "#c45b06", "#fe9000", "#ad4804", "#5c0007"],
-    locations: [0, 0.11, 0.31, 0.84, 0.93, 1],
+    colors: ["#320508", "#8a260d", "#a74009", "#b54d08", "#c45b06", "#fe9000"],
+    locations: [0, 0.4, 0.52, 0.57, 0.63, 0.85],
   },
+  gradientStart: { x: 0, y: 1 },
+  gradientEnd: { x: 1, y: 0 },
   pageBackground: "#F6F1EE",
   headerPaddingTop: 10,
   headerPaddingBottom: 12,
@@ -119,9 +123,11 @@ export const SETTINGS_HEADER_DESIGN: CollapsingHeaderDesign = {
 /** Original Profile Settings / SOS Phonebook gradient and typography. */
 export const PROFILE_HEADER_DESIGN: CollapsingHeaderDesign = {
   gradient: {
-    colors: ["#320508", "#8a260d", "#c45b06", "#fe9000", "#ad4804", "#5c0007"],
-    locations: [0, 0.11, 0.31, 0.84, 0.93, 1],
+    colors: ["#320508", "#8a260d", "#a74009", "#b54d08", "#c45b06", "#fe9000"],
+    locations: [0, 0.4, 0.52, 0.57, 0.63, 0.85],
   },
+  gradientStart: { x: 0, y: 1 },
+  gradientEnd: { x: 1, y: 0 },
   pageBackground: "#F5F2F1",
   headerPaddingTop: 10,
   headerPaddingBottom: 16,
@@ -439,14 +445,14 @@ export function CollapsingHeader({
             />
           </View>
         ) : null}
-        <LinearGradient
-          colors={[...design.gradient.colors]}
-          locations={[...design.gradient.locations]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+       <LinearGradient
+  colors={[...design.gradient.colors]}
+  locations={[...design.gradient.locations]}
+  start={design.gradientStart}
+  end={design.gradientEnd}
+  style={StyleSheet.absoluteFill}
+  pointerEvents="none"
+/>
 
         {renderHeaderContent ? (
           <View style={{ minHeight: design.rowMinHeight }} pointerEvents="box-none">

@@ -1,15 +1,20 @@
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SvgUri } from "react-native-svg";
+import type { ComponentType } from "react";
+import type { SvgProps } from "react-native-svg";
 import { CollapsingHeader } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
-import { RootStackParamList } from "../navigation/types";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
 import { colors } from "../theme";
+import MemberIdIcon from "../assets/icons/profileinfo/icon-profileinfo-memberid.svg";
+import ContactNumberIcon from "../assets/icons/profileinfo/icon-personalinfo-contactNumber.svg";
+import AccountIdIcon from "../assets/icons/profileinfo/icon-personalinfo-accountid.svg";
+import LocationIcon from "../assets/icons/profileinfo/icon-personalinfo-location.svg";
+import AccountStatusIcon from "../assets/icons/profileinfo/icon-personalinfo-accountstatus.svg";
 
-type Props = NativeStackScreenProps<RootStackParamList, "PersonalInfo">;
+type Props = NativeStackScreenProps<ProfileStackParamList, "PersonalInfo">;
 
 // Design palette (from the web Personal Information design)
 const design = {
@@ -22,21 +27,11 @@ const design = {
 };
 
 const PROFILE_INFO_ICONS = {
-  memberId: Image.resolveAssetSource(
-    require("../assets/icons/profileinfo/icon-profileinfo-memberid.svg"),
-  ).uri,
-  contactNumber: Image.resolveAssetSource(
-    require("../assets/icons/profileinfo/icon-personalinfo-contactNumber.svg"),
-  ).uri,
-  accountId: Image.resolveAssetSource(
-    require("../assets/icons/profileinfo/icon-personalinfo-accountid.svg"),
-  ).uri,
-  location: Image.resolveAssetSource(
-    require("../assets/icons/profileinfo/icon-personalinfo-location.svg"),
-  ).uri,
-  accountStatus: Image.resolveAssetSource(
-    require("../assets/icons/profileinfo/icon-personalinfo-accountstatus.svg"),
-  ).uri,
+  memberId: MemberIdIcon,
+  contactNumber: ContactNumberIcon,
+  accountId: AccountIdIcon,
+  location: LocationIcon,
+  accountStatus: AccountStatusIcon,
 };
 
 export default function PersonalInfoScreen({ navigation }: Props) {
@@ -46,11 +41,11 @@ export default function PersonalInfoScreen({ navigation }: Props) {
   const household = session?.household;
   const name = member ? `${member.firstName} ${member.lastName}` : "Resident";
 
-  const details: { key: string; label: string; value: string; iconUri: string }[] = [
-    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked", iconUri: PROFILE_INFO_ICONS.memberId },
-    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file", iconUri: PROFILE_INFO_ICONS.contactNumber },
-    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable", iconUri: PROFILE_INFO_ICONS.accountId },
-    { key: "address", label: "Household address", value: household?.address ?? "Not linked", iconUri: PROFILE_INFO_ICONS.location },
+  const details: { key: string; label: string; value: string; icon: ComponentType<SvgProps> }[] = [
+    { key: "member-id", label: "Member ID", value: member ? String(member.memberId) : "Not linked", icon: PROFILE_INFO_ICONS.memberId },
+    { key: "contact", label: "Contact number", value: member?.contactNumber ?? "Not on file", icon: PROFILE_INFO_ICONS.contactNumber },
+    { key: "account", label: "Account ID", value: session ? String(session.accountId) : "Unavailable", icon: PROFILE_INFO_ICONS.accountId },
+    { key: "address", label: "Household address", value: household?.address ?? "Not linked", icon: PROFILE_INFO_ICONS.location },
   ];
 
   return (
@@ -60,11 +55,7 @@ export default function PersonalInfoScreen({ navigation }: Props) {
       subtitle="Your resident details"
       onBack={() => navigation.goBack()}
       centerHeaderContent
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
+      contentStyle={{ paddingBottom: 120 + insets.bottom }}
     >
       {/* Identity */}
       <IdentityCard
@@ -84,10 +75,10 @@ export default function PersonalInfoScreen({ navigation }: Props) {
         </Txt>
       </View>
       <View style={styles.card}>
-        {details.map(({ key, label, value, iconUri }, index) => (
+        {details.map(({ key, label, value, icon: Icon }, index) => (
           <View key={key} style={[styles.row, index > 0 && styles.rowBorder]}>
             <View style={styles.rowIcon} accessible accessibilityLabel={`${label} icon`}>
-              <SvgUri uri={iconUri} width={26} height={26} />
+              <Icon width={26} height={26} />
             </View>
             <View style={styles.rowText}>
               <Txt size={12} color={design.muted}>
@@ -103,7 +94,7 @@ export default function PersonalInfoScreen({ navigation }: Props) {
         {/* Account status */}
         <View style={[styles.row, styles.rowBorder]}>
           <View style={styles.rowIcon} accessible accessibilityLabel="Account status icon">
-            <SvgUri uri={PROFILE_INFO_ICONS.accountStatus} width={27} height={27} />
+            <AccountStatusIcon width={27} height={27} />
           </View>
           <View style={styles.rowText}>
             <Txt size={12} color={design.muted}>
