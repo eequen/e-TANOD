@@ -4,11 +4,10 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronDown, CircleHelp, Info, TriangleAlert } from "lucide-react-native";
 import { CollapsingHeader } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
-import { RootStackParamList } from "../navigation/types";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
 
-type Props = NativeStackScreenProps<RootStackParamList, "HelpSupport">;
+type Props = NativeStackScreenProps<ProfileStackParamList, "HelpSupport">;
 
 const FAQS: { question: string; answer: string }[] = [
   {
@@ -68,12 +67,7 @@ export default function HelpSupportScreen({ navigation }: Props) {
       subtitle="Frequently asked questions"
       onBack={() => navigation.goBack()}
       centerHeaderContent
-      contentStyle={{ paddingHorizontal: 24, paddingBottom: 32 + insets.bottom }}
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
+      contentStyle={{ paddingHorizontal: 24, paddingBottom: 120 + insets.bottom }}
     >
       <View style={styles.introCard}>
         <View style={styles.introIcon}>
@@ -136,6 +130,7 @@ export default function HelpSupportScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   introCard: {
+    marginTop: 16,
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,

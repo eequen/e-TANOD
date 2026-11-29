@@ -137,6 +137,7 @@ export default function BulletinDetailScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   noteCard: {
+    marginTop: 12,
     gap: 12,
     padding: 18,
     borderRadius: 16,

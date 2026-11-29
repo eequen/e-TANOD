@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
+import type { ComponentType } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AlertTriangle, CheckCircle2, CloudSun, Info } from "lucide-react-native";
+import { Info } from "lucide-react-native";
+import type { SvgProps } from "react-native-svg";
 import { CollapsingHeader } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
-import { RootStackParamList } from "../navigation/types";
+import type { ProfileStackParamList } from "../navigation/ProfileStack";
+import EvacuationOrdersIcon from "../assets/icons/notifications/icon-evacuationorders.svg";
+import AdvisoriesIcon from "../assets/icons/notifications/icon-advisories.svg";
+import AllClearNoticesIcon from "../assets/icons/notifications/icon-allclearnotices.svg";
 
-type Props = NativeStackScreenProps<RootStackParamList, "NotificationSettings">;
+type Props = NativeStackScreenProps<ProfileStackParamList, "NotificationSettings">;
 
 const PREFS_KEY = "etanod.alertPrefs";
 type AlertPrefs = { evacuate: boolean; advisory: boolean; allClear: boolean };
@@ -19,25 +23,25 @@ const PREF_ROWS: {
   key: keyof AlertPrefs;
   title: string;
   subtitle: string;
-  icon: React.ComponentType<{ size?: number; color?: string }>;
+  icon: ComponentType<SvgProps>;
 }[] = [
   {
     key: "evacuate",
     title: "Evacuation orders",
     subtitle: "Act immediately and move to the evacuation center",
-    icon: AlertTriangle,
+    icon: EvacuationOrdersIcon,
   },
   {
     key: "advisory",
     title: "Advisories",
     subtitle: "Weather and safety updates from the barangay",
-    icon: CloudSun,
+    icon: AdvisoriesIcon,
   },
   {
     key: "allClear",
     title: "All-clear notices",
     subtitle: "Confirmation that an alert has ended",
-    icon: CheckCircle2,
+    icon: AllClearNoticesIcon,
   },
 ];
 
@@ -79,12 +83,7 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
         subtitle="Your alerts and message preferences"
         onBack={() => navigation.goBack()}
         centerHeaderContent
-        contentStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
-        footer={
-          <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-            <ResidentBottomBar />
-          </View>
-        }
+        contentStyle={{ paddingHorizontal: 24, paddingBottom: 120 + insets.bottom }}
       >
         {/* Notice card */}
         <View style={styles.noticeCard}>
@@ -111,7 +110,7 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
               style={[styles.prefRow, index > 0 && styles.prefRowBorder]}
             >
               <View style={styles.prefIcon}>
-                <Icon size={20} color="#FFFFFF" />
+                <Icon width={42} height={42} />
               </View>
 
               <Pressable
@@ -160,6 +159,7 @@ export default function NotificationSettingsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   /* Notice */
   noticeCard: {
+    marginTop: 16,
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 4,
-    marginTop: 4,
+    marginTop: 7,
   },
 
   /* Preferences card */
@@ -223,8 +223,7 @@ const styles = StyleSheet.create({
   prefIcon: {
     width: 42,
     height: 42,
-    borderRadius: 12,
-    backgroundColor: "#262626",
+
     alignItems: "center",
     justifyContent: "center",
   },

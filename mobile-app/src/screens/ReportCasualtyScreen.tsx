@@ -3,12 +3,9 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { CircleCheck, House, LocateFixed, MapPin, RefreshCw, Waves } from "lucide-react-native";
+import { CircleCheck, House, MapPin, RefreshCw } from "lucide-react-native";
+import type { ComponentType } from "react";
 import type { SvgProps } from "react-native-svg";
-import FireIcon from "../assets/icons/icon-fire.svg";
-import TyphoonIcon from "../assets/icons/icon-typhoon.svg";
-import LandslideIcon from "../assets/icons/icon-landslide.svg";
-import PhotoIcon from "../assets/icons/icon-photo.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -17,13 +14,20 @@ import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { DisasterType, getErrorMessage, reportsApi, uploadsApi } from "../services/api";
 import { fonts } from "../theme";
+import FloodIcon from "../assets/icons/icon-flood.svg";
+import FireIcon from "../assets/icons/icon-fire.svg";
+import TyphoonIcon from "../assets/icons/icon-typhoon.svg";
+import LandslideIcon from "../assets/icons/icon-landslide.svg";
+import PhotoIcon from "../assets/icons/icon-photo.svg";
+import HouseholdLocationIcon from "../assets/icons/reportcasualty/icon_household.svg";
+import LiveLocationIcon from "../assets/icons/reportcasualty/icon_livelocation.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ReportCasualty">;
 type LocationSource = "household" | "live";
 type LiveFix = { latitude: number; longitude: number };
 
-const DISASTERS: { type: DisasterType; icon: React.ComponentType<SvgProps> | null }[] = [
-  { type: "Flood", icon: null },
+const DISASTERS: { type: DisasterType; icon: ComponentType<SvgProps> }[] = [
+  { type: "Flood", icon: FloodIcon },
   { type: "Fire", icon: FireIcon },
   { type: "Typhoon", icon: TyphoonIcon },
   { type: "Landslide", icon: LandslideIcon },
@@ -181,7 +185,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         longitude: round6(location.longitude),
         photoUrl,
       });
-      navigation.replace("ReportSubmitted", { reportId: created.reportId });
+      navigation.navigate("ReportSubmitted", { reportId: created.reportId });
     } catch (cause) {
       setError(getErrorMessage(cause));
     } finally {
@@ -226,7 +230,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
               accessibilityRole="radio"
               accessibilityState={{ selected: locationSource === "household" }}
             >
-              <House size={28} color={ORANGE} />
+              <HouseholdLocationIcon width={40} height={40} />
               <Txt size={14} weight="semibold" color={ui.text} style={[styles.centerText, styles.nunitoSemibold]}>
                 My Household
               </Txt>
@@ -241,7 +245,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
               accessibilityRole="radio"
               accessibilityState={{ selected: locationSource === "live" }}
             >
-              <LocateFixed size={28} color={ORANGE} />
+              <LiveLocationIcon width={40} height={40} />
               <Txt size={14} weight="semibold" color={ui.text} style={[styles.centerText, styles.nunitoSemibold]}>
                 Live Location
               </Txt>
@@ -317,11 +321,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                 >
-                  {Icon ? (
-                    <Icon width={26} height={26} />
-                  ) : (
-                    <Waves size={26} color={ORANGE} />
-                  )}
+                  <Icon width={26} height={26} />
                   <Txt size={14} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
                     {type}
                   </Txt>

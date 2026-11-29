@@ -1,11 +1,7 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import type { ComponentType } from "react";
 import type { SvgProps } from "react-native-svg";
-import NameIcon from "../assets/icons/icon-name.svg";
-import NumberIcon from "../assets/icons/icon-number.svg";
-import UsernameIcon from "../assets/icons/icon-username.svg";
-import PasswordIcon from "../assets/icons/icon-password.svg";
-import ShieldCheckIcon from "../assets/icons/icon-shield-check.svg";
 import { StatusBar } from "expo-status-bar";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Check, Eye, EyeOff } from "lucide-react-native";
@@ -17,16 +13,23 @@ import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { getErrorMessage } from "../services/api";
 import { colors, fonts } from "../theme";
+import NameIcon from "../assets/icons/registration/name.svg";
+import MobileNumberIcon from "../assets/icons/registration/mobilenumber.svg";
+import UsernameIcon from "../assets/icons/registration/username.svg";
+import CreatePasswordIcon from "../assets/icons/registration/createpassword.svg";
+import ConfirmPasswordIcon from "../assets/icons/registration/confirmpassword.svg";
+import CensusVerifiedIcon from "../assets/icons/registration/censusverified.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Register">;
 const MIN_PASSWORD_LENGTH = 8;
 
 const registrationIcons = {
   name: NameIcon,
-  number: NumberIcon,
+  mobileNumber: MobileNumberIcon,
   username: UsernameIcon,
-  password: PasswordIcon,
-  shieldCheck: ShieldCheckIcon,
+  createPassword: CreatePasswordIcon,
+  confirmPassword: ConfirmPasswordIcon,
+  censusVerified: CensusVerifiedIcon,
 };
 
 const ui = {
@@ -39,18 +42,21 @@ const ui = {
 
 type RegistrationFieldProps = TextInputProps & {
   label: string;
-  icon: React.ComponentType<SvgProps>;
+  icon: ComponentType<SvgProps>;
   password?: boolean;
 };
 
-function RegistrationField({ label, icon: Icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
+function RegistrationField({ label, icon, password = false, style, ...inputProps }: RegistrationFieldProps) {
   const [visible, setVisible] = useState(false);
+  const Icon = icon;
 
   return (
     <View style={styles.field}>
       <Txt size={12} weight="medium" color={ui.text}>{label}</Txt>
       <View style={styles.inputRow}>
-        <Icon width={18} height={18} />
+        <View style={styles.fieldIcon}>
+          <Icon width={24} height={24} />
+        </View>
         <TextInput
           {...inputProps}
           style={[styles.input, style]}
@@ -117,7 +123,7 @@ export default function RegisterScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <BrandLogo height={43} variant="dark" />
+          <BrandLogo height={90} variant="dark" />
           <Txt size={25} weight="bold" color={ui.text} style={styles.title} accessibilityRole="header">
             Create your Account
           </Txt>
@@ -127,13 +133,13 @@ export default function RegisterScreen({ navigation }: Props) {
         </View>
         <View style={styles.form}>
           <RegistrationField label="Name" icon={registrationIcons.name} placeholder="Enter your full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" />
-          <RegistrationField label="Mobile Number" icon={registrationIcons.number} placeholder="09XX XXX XXXX" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" />
+          <RegistrationField label="Mobile Number" icon={registrationIcons.mobileNumber} placeholder="09XX XXX XXXX" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" />
           <RegistrationField label="Create Username" icon={registrationIcons.username} placeholder="Choose a username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
-          <RegistrationField label="Create Password" icon={registrationIcons.password} password placeholder="Enter your password" value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} />
-          <RegistrationField label="Confirm Password" icon={registrationIcons.password} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
+          <RegistrationField label="Create Password" icon={registrationIcons.createPassword} password placeholder="Enter your password" value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} />
+          <RegistrationField label="Confirm Password" icon={registrationIcons.confirmPassword} password placeholder="Confirm your password" value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} />
         </View>
         <View style={styles.verifiedCard}>
-          <ShieldCheckIcon width={22} height={27} />
+          <CensusVerifiedIcon width={30} height={38} />
           <View style={styles.verifiedText}>
             <Txt size={12} weight="bold" color={ui.text}>Census-Verified Account</Txt>
             <Txt size={10} color={ui.text} style={styles.verifiedDescription}>
@@ -219,6 +225,7 @@ const styles = StyleSheet.create({
   form: { gap: 14 },
   field: { gap: 6 },
   inputRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: ui.border, borderRadius: 10, paddingHorizontal: 12, backgroundColor: colors.white },
+  fieldIcon: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, minWidth: 0, paddingVertical: 10, color: ui.text, fontFamily: fonts.regular, fontSize: 13 },
   verifiedCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: ui.peach, borderWidth: 1, borderColor: ui.border, borderRadius: 10, padding: 12 },
   verifiedText: { flex: 1, gap: 2 },

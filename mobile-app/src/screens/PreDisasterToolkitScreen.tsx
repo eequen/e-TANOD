@@ -15,7 +15,7 @@ import ClothesIcon from "../assets/icons/icon-clothes.svg";
 import HygieneIcon from "../assets/icons/icon-hygiene.svg";
 import EvacuationCenterIcon from "../assets/icons/icon-evacuation.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
+import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
@@ -72,19 +72,13 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
   return (
     <View style={styles.screen}>
       <CollapsingHeader
+        eyebrow="BE PREPARED"
         title="Pre-Disaster Toolkit"
+        subtitle="Get ready before an emergency"
         onBack={() => navigation.goBack()}
-        design={serviceHeaderDesign(105, 20)}
-        centerHeaderContent
-        contentTopGap={20}
-        renderHeaderContent={(progress) => (
-          <ServiceHeaderContent
-            progress={progress}
-            title="Pre-Disaster Toolkit"
-            onBack={() => navigation.goBack()}
-          />
-        )}
-        contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
+        design={PROFILE_HEADER_DESIGN}
+        contentTopGap={12}
+        contentStyle={[styles.body, { paddingBottom: 24 + insets.top }]}
       >
         <View style={styles.card}>
           <View style={styles.cardHeading}>
@@ -252,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: ui.orange,
+    backgroundColor: ui.dark,
   },
   pressed: { opacity: 0.82 },
 });

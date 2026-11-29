@@ -1,5 +1,8 @@
 import { useId, useMemo, useState } from "react";
+import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import {
+  Image,
+  ImageSourcePropType,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -7,7 +10,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneCall, Search, ShieldAlert, Siren } from "lucide-react-native";
 import Svg, {
@@ -17,14 +19,40 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { CATEGORIES, dial } from "../data/emergencyContacts";
 import type { Category, Contact } from "../data/emergencyContacts";
-import { RootStackParamList } from "../navigation/types";
+import type { MainTabParamList } from "../navigation/MainTabs";
 import { colors, fonts, gradients } from "../theme";
 
-type Props = NativeStackScreenProps<RootStackParamList, "EmergencyPhonebook">;
+type Props = BottomTabScreenProps<MainTabParamList, "SOS">;
+
+const CONTACT_LOGOS: Record<string, ImageSourcePropType[]> = {
+  "tabangao-ambulong": [
+    require("../assets/logos/tabangao.jpg"),
+  ],
+  "mayors-action-center": [
+    require("../assets/logos/mayor's action center.jpg"),
+  ],
+  bfp: [
+    require("../assets/logos/BFP-BTC.png"),
+  ],
+  pnp: [
+    require("../assets/logos/BCPS.png"),
+  ],
+  cdrrmo: [
+    require("../assets/logos/cdrrmo.jpeg"),
+  ],
+  bmc: [require("../assets/logos/BatangasMedicalCenter.jpg")],
+  stpatriks: [require("../assets/logos/stpatrickshospital.jpg")],
+  nazareth: [require("../assets/logos/jesusofnazareth.jpg")],
+  goldengate: [require("../assets/logos/goldengates.webp")],
+  bhsmc: [require("../assets/logos/healthcarespecialist.png")],
+  uscdl: [require("../assets/logos/uniteddoctors.jpg")],
+  meralco: [require("../assets/logos/Sub-Meralco-Logo.jpg")],
+  npc: [require("../assets/logos/NPC-logo.png")],
+  primewater: [require("../assets/logos/prime-water.png")],
+};
 
 const NATIONAL_EMERGENCY: Contact = {
   key: "national-emergency",
@@ -39,11 +67,13 @@ function GradientButton({
   onPress,
   accessibilityLabel,
   style,
+  solidColor,
 }: {
   children: React.ReactNode;
   onPress: () => void;
   accessibilityLabel: string;
   style?: StyleProp<ViewStyle>;
+  solidColor?: string;
 }) {
 
   const id = useId().replace(/:/g, "");
@@ -57,28 +87,31 @@ function GradientButton({
       style={({ pressed }) => [
         styles.gradientButton,
         style,
+        solidColor ? { backgroundColor: solidColor } : null,
         pressed && styles.pressed,
       ]}
     >
-      <Svg
-        pointerEvents="none"
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <SvgLinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            {stops.map((color, i) => (
-              <Stop
-                key={`${id}-${i}`}
-                offset={`${locations[i] * 100}%`}
-                stopColor={color}
-              />
-            ))}
-          </SvgLinearGradient>
-        </Defs>
-        <Rect width="100" height="100" fill={`url(#${id})`} />
-      </Svg>
+      {!solidColor && (
+        <Svg
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <SvgLinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+              {stops.map((color, i) => (
+                <Stop
+                  key={`${id}-${i}`}
+                  offset={`${locations[i] * 100}%`}
+                  stopColor={color}
+                />
+              ))}
+            </SvgLinearGradient>
+          </Defs>
+          <Rect width="100" height="100" fill={`url(#${id})`} />
+        </Svg>
+      )}
       {children}
     </Pressable>
   );
@@ -132,11 +165,8 @@ export default function EmergencyPhonebookScreen({ navigation }: Props) {
       estimatedStickyContentHeight={48}
       contentGap={14}
       keyboardShouldPersistTaps="handled"
-      footer={
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) - 12 }}>
-          <ResidentBottomBar />
-        </View>
-      }
+      contentStyle={{ paddingBottom: 120 + insets.bottom }}
+
     >
       <View style={styles.notice}>
         <View style={styles.noticeTitle}>
@@ -188,6 +218,7 @@ function EmergencyHeroCard({ contact }: { contact: Contact }) {
         accessibilityLabel={`Call ${contact.name}`}
         onPress={() => dial(contact.numbers[0])}
         style={styles.heroButton}
+        solidColor={colors.maroonDark}
       >
         <PhoneCall size={16} color="#ffffff" />
         <Txt size={13} weight="bold" color="#ffffff">Call 911</Txt>
@@ -197,11 +228,23 @@ function EmergencyHeroCard({ contact }: { contact: Contact }) {
 }
 
 function PhonebookContactCard({ contact }: { contact: Contact }) {
+  const logos = CONTACT_LOGOS[contact.key] ?? [];
+
   return (
     <View style={styles.contactCard}>
       <View style={styles.contactHeader}>
-        <View style={styles.contactIcon}>
-          <contact.icon size={20} color="#ffffff" />
+        <View style={styles.contactLogos}>
+          {logos.length > 0
+            ? logos.map((logo, index) => (
+                <View key={`${contact.key}-logo-${index}`} style={styles.contactLogo}>
+                  <Image source={logo} style={styles.contactLogoImage} resizeMode="contain" />
+                </View>
+              ))
+            : (
+                <View style={styles.contactIcon}>
+                  <contact.icon size={20} color="#ffffff" />
+                </View>
+              )}
         </View>
         <View style={styles.contactText}>
           <Txt size={14} weight="semibold" color="#262626">{contact.name}</Txt>
@@ -300,10 +343,28 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
   },
+  contactLogos: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  contactLogo: {
+    width: 42,
+    height: 42,
+    borderRadius: 999,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E7E1DD",
+    backgroundColor: colors.white,
+  },
+  contactLogoImage: {
+    width: "100%",
+    height: "100%",
+  },
   contactIcon: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: 999,
     backgroundColor: "#171719",
     alignItems: "center",
     justifyContent: "center",

@@ -5,10 +5,13 @@ import {
   StyleProp,
   StyleSheet,
   TextInput,
+  type ImageSourcePropType,
   View,
   ViewStyle,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import type { CompositeNavigationProp } from "@react-navigation/native";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { WebView } from "react-native-webview";
 import Animated, {
@@ -29,7 +32,6 @@ import BrokenHouseIcon from "../assets/icons/homescreen_brokenhouse.svg";
 import HeadcountIcon from "../assets/icons/homescreen_headcount.svg";
 import StatusTrackIcon from "../assets/icons/homescreen_statustrack.svg";
 import ToolkitIcon from "../assets/icons/homescreen_toolkit.svg";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Notifications from "expo-notifications";
 import {
   CollapsingHeader,
@@ -37,7 +39,6 @@ import {
   SETTINGS_HEADER_DESIGN,
 } from "../components/CollapsingHeader";
 import { ResponderIncomingModal } from "../components/ResponderIncomingModal";
-import { ResidentBottomBar } from "../components/ResidentBottomBar";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { useUnreadBulletins } from "../hooks/useUnreadBulletins";
@@ -45,8 +46,13 @@ import { RootStackParamList } from "../navigation/types";
 import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
 import { pushPayloadOf } from "../services/push";
 import { colors, fonts } from "../theme";
+import type { MainTabParamList } from "../navigation/MainTabs";
 
-type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+type Nav = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabParamList, "Home">,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
 const SERVICE_ICONS = {
   report: BrokenHouseIcon,
@@ -79,6 +85,7 @@ interface Service {
   icon: React.ComponentType<SvgProps>;
   iconWidth: number;
   iconHeight: number;
+  overlayImage?: ImageSourcePropType;
   gradientId: string;
   gradientStops: GradientStop[];
   onPress: (navigation: Nav) => void;
@@ -100,6 +107,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.status,
     iconWidth: 124,
     iconHeight: 35,
+    overlayImage: require("../assets/images/services cards overlay/overlay-trackstatus.png"),
     gradientId: "homeStatusGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("ReportStatus"),
@@ -109,6 +117,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.toolkit,
     iconWidth: 120,
     iconHeight: 90,
+    overlayImage: require("../assets/images/services cards overlay/overlay-toolkit.jpg"),
     gradientId: "homeToolkitGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("PreDisasterToolkit"),
@@ -118,6 +127,7 @@ const SERVICES: Service[] = [
     icon: SERVICE_ICONS.headcount,
     iconWidth: 89,
     iconHeight: 80,
+    overlayImage: require("../assets/images/services cards overlay/overlay-familyheadcount.png"),
     gradientId: "homeFamilyGradient",
     gradientStops: WARM_CARD_STOPS,
     onPress: (nav) => nav.navigate("FamilyHeadcount"),
@@ -129,13 +139,13 @@ const DEFAULT_MAP_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 const HOME_HEADER_DESIGN: CollapsingHeaderDesign = {
   ...SETTINGS_HEADER_DESIGN,
   gradient: {
-    colors: ["rgba(23,23,25,0.35)", "rgba(38,38,38,0.35)"],
+    colors: ["rgba(0,0,0,0)", "rgba(0,0,0,0)"],
     locations: [0, 1],
   },
   pageBackground: colors.surface,
   headerPaddingTop: 12,
-  headerPaddingBottom: 16,
-  expandedHeaderPaddingBottom: 48,
+  headerPaddingBottom: 24,
+  expandedHeaderPaddingBottom: 50,
   headerPaddingHorizontal: 24,
   rowMinHeight: 80,
   cornerRadiusExpanded: 24,
@@ -184,12 +194,18 @@ function HomeHeaderContent({
   return (
     <View>
       <Animated.View style={[styles.welcomeWrap, welcomeStyle]}>
-        <Txt size={13} color={colors.white}>
+        <Txt size={13} color={colors.white} style={styles.headerTextShadow}>
           Welcome,
         </Txt>
       </Animated.View>
       <Animated.View style={nameStyle}>
-        <Txt size={26} weight="bold" color={colors.white} numberOfLines={1}>
+        <Txt
+          size={26}
+          weight="bold"
+          color={colors.white}
+          numberOfLines={1}
+          style={styles.headerTextShadow}
+        >
           {name}
         </Txt>
       </Animated.View>
@@ -248,7 +264,6 @@ function GradientBackground({
 }
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const { session } = useAuth();
   const [search, setSearch] = React.useState("");
@@ -326,16 +341,12 @@ export default function HomeScreen() {
         renderHeaderContent={(progress) => (
           <HomeHeaderContent
             progress={progress}
+
             name={firstName}
             value={search}
             onChange={setSearch}
           />
         )}
-        footer={
-          <View>
-            <ResidentBottomBar />
-          </View>
-        }
       >
         {
           
@@ -381,6 +392,7 @@ export default function HomeScreen() {
               icon: Icon,
               iconWidth,
               iconHeight,
+              overlayImage,
               gradientId,
               gradientStops,
               onPress,
@@ -397,6 +409,13 @@ export default function HomeScreen() {
                   stops={gradientStops}
                   style={StyleSheet.absoluteFill}
                 />
+                {overlayImage ? (
+                  <Image
+                    source={overlayImage}
+                    style={styles.cardOverlay}
+                    resizeMode="cover"
+                  />
+                ) : null}
                 <View style={styles.cardArt}>
                   <Icon width={iconWidth} height={iconHeight} />
                 </View>
@@ -439,6 +458,7 @@ export default function HomeScreen() {
             </Txt>
           </View>
         </Pressable>
+
       </CollapsingHeader>
 
       <ResponderIncomingModal />
@@ -513,10 +533,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 8,
   },
+  headerTextShadow: {
+    textShadowColor: "rgba(0,0,0,0.8)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
   welcomeWrap: { overflow: "hidden" },
 
   mapCard: {
-    height: 150,
+    height: 225,
     overflow: "hidden",
     borderRadius: 16,
     backgroundColor: colors.white,
@@ -550,9 +575,9 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   card: {
-    width: "45%",
+    width: "43%",
     height: 150,
-    borderRadius: 16,
+    borderRadius: 25,
     overflow: "hidden",
     padding: 15,
     justifyContent: "space-between",
@@ -563,6 +588,14 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
+  },
+  cardOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.35,
   },
   cardArt: { flex: 1, alignItems: "center", justifyContent: "space-around" },
   cardLabel: { textAlign: "center", paddingBottom: 10 },
