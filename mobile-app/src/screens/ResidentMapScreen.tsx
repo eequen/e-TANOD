@@ -3,28 +3,47 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import * as Location from "expo-location";
 import { WebView } from "react-native-webview";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { LocateFixed, MapPin, Navigation } from "lucide-react-native";
+import { LocateFixed, MapPin, Navigation, ShieldCheck } from "lucide-react-native";
 import { GradientHeader } from "../components/GradientHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
-import { getErrorMessage } from "../services/api";
+import { evacuationCentersApi, EvacuationCenter, getErrorMessage } from "../services/api";
 import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
 const DEFAULT_CENTER = { latitude: 13.716877, longitude: 121.076546 };
 const GPS_COLOR = "#2563eb";
+const EVAC_COLOR = "#0f766e";
+
+function formatDistance(meters: number): string {
+  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
+}
+
+/** Great-circle distance in meters (same formula as the backend). */
+function haversineMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
 
 /**
- * The map only ever shows two pins — the resident's household and their live
- * location — each behind a toggle chip. Report/status pins live in the
- * dashboard, not here.
+ * Household and live-location pins sit behind toggle chips; evacuation
+ * centers are fetched once and pinned in a third colour. Distance is measured
+ * from live GPS when it is on, otherwise from the household, so the pins and
+ * the popup distances always match the reference the resident can see.
  */
 export default function ResidentMapScreen({ navigation: _navigation }: Props) {
   const { session } = useAuth();
   const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showHousehold, setShowHousehold] = useState(true);
+  const [showEvac, setShowEvac] = useState(true);
+  const [evacCenters, setEvacCenters] = useState<EvacuationCenter[]>([]);
   const [liveOn, setLiveOn] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const watchRef = useRef<Location.LocationSubscription | null>(null);
@@ -70,10 +89,43 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
     };
   }, [liveOn]);
 
+  // Centers are static rows, so one fetch is enough for the session.
+  useEffect(() => {
+    let cancelled = false;
+    evacuationCentersApi
+      .list()
+      .then((centers) => { if (!cancelled) setEvacCenters(centers); })
+      .catch(() => { /* shown by the empty state below */ });
+    return () => { cancelled = true; };
+  }, []);
+
   const center = home ? { latitude: home.latitude, longitude: home.longitude } : DEFAULT_CENTER;
+  // Distances follow live GPS when it is on, otherwise the household.
+  const reference = liveOn && userLoc ? userLoc : home;
 
   const html = useMemo(() => {
     const points: MapPoint[] = [];
+    const tracked: { latitude: number; longitude: number }[] = [];
+    const include = (point: { latitude: number; longitude: number }) => { tracked.push(point); };
+
+    if (showEvac) {
+      evacCenters.forEach((evac) => {
+        const point = { latitude: Number(evac.latitude), longitude: Number(evac.longitude) };
+        const distance = reference ? haversineMeters(reference, point) : null;
+        const bits = [esc(evac.address ?? evac.barangay ?? evac.municipality)];
+        if (distance !== null) bits.push(`${formatDistance(distance)} away`);
+        if (evac.capacity) bits.push(`Capacity ~${evac.capacity}`);
+        points.push({
+          ...point,
+          color: EVAC_COLOR,
+          radius: 11,
+          shape: "pin",
+          title: evac.name,
+          detail: bits.join("<br/>"),
+        });
+        include(point);
+      });
+    }
     if (home && showHousehold) {
       points.push({
         latitude: home.latitude,
@@ -85,6 +137,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         detail: esc(home.address),
         label: "🏠 My house",
       });
+      include({ latitude: home.latitude, longitude: home.longitude });
     }
     if (liveOn && userLoc) {
       points.push({
@@ -96,10 +149,21 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
         title: "You are here",
         detail: "Live GPS location",
       });
+      include(userLoc);
     }
-    return buildMapHtml(center, home ? 16 : 15, points);
+    // Fit everything in view when centers are on, else keep the old close zoom.
+    let fitBounds: { minLat: number; minLng: number; maxLat: number; maxLng: number } | null = null;
+    if (showEvac && tracked.length > 0) {
+      fitBounds = {
+        minLat: Math.min(...tracked.map((p) => p.latitude)),
+        minLng: Math.min(...tracked.map((p) => p.longitude)),
+        maxLat: Math.max(...tracked.map((p) => p.latitude)),
+        maxLng: Math.max(...tracked.map((p) => p.longitude)),
+      };
+    }
+    return buildMapHtml(center, home ? 16 : 15, points, { fitBounds });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showHousehold, liveOn, userLoc, home?.householdId, home?.latitude, home?.longitude]);
+  }, [showHousehold, showEvac, liveOn, userLoc, evacCenters, reference, home?.householdId, home?.latitude, home?.longitude]);
 
   const openDirections = () => {
     if (!home) return;
@@ -117,7 +181,7 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
       <GradientHeader
         eyebrow="YOUR BARANGAY"
         title="Resident map"
-        subtitle="Household and live location"
+        subtitle="Household, live location and evacuation centers"
         onBack={() => _navigation.goBack()}
       />
       <View style={styles.mapWrap}>
@@ -157,9 +221,27 @@ export default function ResidentMapScreen({ navigation: _navigation }: Props) {
                 {liveOn ? "Hide live location" : "Show live location"}
               </Txt>
             </Pressable>
+            <Pressable
+              onPress={() => setShowEvac((on) => !on)}
+              style={({ pressed }) => [
+                styles.chip,
+                showEvac && styles.chipActiveEvac,
+                pressed && styles.chipPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: showEvac }}
+              accessibilityLabel={showEvac ? "Hide evacuation centers" : "Show evacuation centers"}
+            >
+              <ShieldCheck size={14} color={showEvac ? colors.white : EVAC_COLOR} />
+              <Txt size={11} weight="semibold" color={showEvac ? colors.white : colors.text}>
+                {showEvac ? "Hide shelters" : "Show shelters"}
+              </Txt>
+            </Pressable>
           </View>
           <Txt size={9} color={colors.muted} numberOfLines={2} style={styles.chipNote}>
-            Live location is only shown while the toggle is on — it is never saved to your account.
+            {evacCenters.length > 0
+              ? `${evacCenters.length} evacuation centers pinned${reference ? " · distances from " + (liveOn ? "your live location" : "your household") : ""}. Live location is never saved.`
+              : "Live location is only shown while the toggle is on — it is never saved to your account."}
           </Txt>
         </View>
       </View>
@@ -207,6 +289,7 @@ const styles = StyleSheet.create({
   },
   chipActiveMaroon: { backgroundColor: colors.maroon, borderColor: colors.maroon },
   chipActiveGps: { backgroundColor: GPS_COLOR, borderColor: GPS_COLOR },
+  chipActiveEvac: { backgroundColor: EVAC_COLOR, borderColor: EVAC_COLOR },
   chipPressed: { opacity: 0.8 },
   chipNote: {
     backgroundColor: "rgba(255,255,255,0.88)",

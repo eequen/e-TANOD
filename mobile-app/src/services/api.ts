@@ -240,6 +240,22 @@ export interface MemberSafeStatus {
   markedBySelf: boolean;
 }
 
+/** A shelter shown on the map and in the Pre-Disaster Toolkit. */
+export interface EvacuationCenter {
+  centerId: number;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  capacity: number | null;
+  facilityType: string;
+  contactNumber: string | null;
+  barangay: string | null;
+  municipality: string;
+  /** Meters from the reference point when the request supplied one. */
+  distanceMeters: number | null;
+}
+
 export interface BroadcastFeedItem {
   broadcastId: number;
   kind: string;
@@ -324,6 +340,27 @@ export const membersApi = {
 export const broadcastsApi = {
   async list(limit = 20): Promise<BroadcastFeedItem[]> {
     const { data } = await api.get<BroadcastFeedItem[]>("/api/broadcasts", { params: { limit } });
+    return data;
+  },
+};
+
+export const evacuationCentersApi = {
+  /** All active centers; supply a reference point to get distances + nearest-first ordering. */
+  async list(reference?: { latitude: number; longitude: number }, limit?: number): Promise<EvacuationCenter[]> {
+    const params: Record<string, number> = {};
+    if (reference) {
+      params.lat = reference.latitude;
+      params.lng = reference.longitude;
+    }
+    if (limit) params.limit = limit;
+    const { data } = await api.get<EvacuationCenter[]>("/api/evacuation-centers", { params });
+    return data;
+  },
+  /** Nearest active centers from a GPS point, nearest first. */
+  async nearest(latitude: number, longitude: number, limit = 10): Promise<EvacuationCenter[]> {
+    const { data } = await api.get<EvacuationCenter[]>("/api/evacuation-centers/nearest", {
+      params: { lat: latitude, lng: longitude, limit },
+    });
     return data;
   },
 };

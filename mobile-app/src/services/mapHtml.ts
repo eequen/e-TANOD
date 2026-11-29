@@ -29,12 +29,15 @@ export function buildMapHtml(
   center: { latitude: number; longitude: number },
   zoom: number,
   points: MapPoint[],
-  options: { interactive?: boolean } = {},
+  options: { interactive?: boolean; fitBounds?: { minLat: number; minLng: number; maxLat: number; maxLng: number } | null } = {},
 ): string {
   const interactive = options.interactive !== false;
   const mapOptions = interactive
     ? "{zoomControl:true}"
     : "{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,keyboard:false,boxZoom:false}";
+  const fit = options.fitBounds
+    ? `map.fitBounds([[${options.fitBounds.minLat},${options.fitBounds.minLng}],[${options.fitBounds.maxLat},${options.fitBounds.maxLng}]],{padding:[36,36],maxZoom:16});`
+    : "";
   const bind = interactive
     ? `m.bindPopup('<b>'+p.title+'</b><br/>'+p.detail);`
     : "";
@@ -54,5 +57,6 @@ export function buildMapHtml(
     + `if(p.label){m.bindTooltip(p.label,{permanent:true,direction:'top',offset:[0,tipOffset],className:'own-label'});}`
     + bind
     + `});`
+    + fit
     + `</script></body></html>`;
 }

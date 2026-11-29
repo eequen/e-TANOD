@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Responder> Responders => Set<Responder>();
     public DbSet<PushToken> PushTokens => Set<PushToken>();
     public DbSet<MemberSafeStatus> MemberSafeStatus => Set<MemberSafeStatus>();
+    public DbSet<EvacuationCenter> EvacuationCenters => Set<EvacuationCenter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -110,6 +111,20 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(s => s.VerifiedByMemberId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<EvacuationCenter>(entity =>
+        {
+            entity.ToTable("evacuation_centers");
+            entity.HasKey(e => e.CenterId);
+            entity.HasIndex(e => new { e.Latitude, e.Longitude }).HasDatabaseName("idx_evac_centers_location");
+            entity.HasIndex(e => e.IsActive).HasDatabaseName("idx_evac_centers_active");
+            entity.Property(e => e.Latitude).HasPrecision(9, 6);
+            entity.Property(e => e.Longitude).HasPrecision(9, 6);
+            entity.Property(e => e.FacilityType).HasMaxLength(40);
+            entity.Property(e => e.Barangay).HasMaxLength(100);
+            entity.Property(e => e.Municipality).HasMaxLength(100);
+            entity.Property(e => e.ContactNumber).HasMaxLength(40);
         });
 
         base.OnModelCreating(modelBuilder);
