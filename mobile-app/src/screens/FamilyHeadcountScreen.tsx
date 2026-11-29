@@ -372,14 +372,6 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                             )}
                           </Pressable>
                         )}
-                        {isCurrentUser && !isSafe && (
-                          <View style={styles.present}>
-                            <User size={12} color={ui.muted} />
-                            <Txt size={10} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
-                              Listed
-                            </Txt>
-                          </View>
-                        )}
                       </View>
                     </View>
                   );
@@ -461,7 +453,7 @@ const styles = StyleSheet.create({
   },
   memberList: { gap: 14 },
   listStack: { gap: 12 },
-  member: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12 },
+  member: { minHeight: 60, flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 12 },
   avatar: {
     width: 56,
     height: 56,
@@ -471,7 +463,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#e7eef8",
     overflow: "hidden",
   },
-  memberText: { flex: 1, gap: 3 },
+  // flexBasis (not flex:1, which forces basis 0) so the row wraps the action
+  // buttons to a second line instead of crushing this column: it can never be
+  // narrower than 150px, which keeps names on one readable line.
+  memberText: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150, gap: 3 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 3 },
   statusPill: {
     flexDirection: "row",
@@ -485,7 +480,7 @@ const styles = StyleSheet.create({
   pillSafe: { backgroundColor: ui.greenBackground },
   pillUnsafe: { backgroundColor: ui.redBackground },
   pillVerified: { backgroundColor: ui.blueBackground },
-  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: "auto" },
   actionButton: {
     width: 40,
     height: 40,
@@ -499,15 +494,6 @@ const styles = StyleSheet.create({
   actionButtonActive: {
     backgroundColor: ui.greenBackground,
     borderColor: ui.green,
-  },
-  present: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: ui.background,
   },
   pressed: { opacity: 0.82 },
   empty: { alignItems: "center", padding: 20, gap: 9 },
