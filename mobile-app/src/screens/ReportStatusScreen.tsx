@@ -5,14 +5,13 @@ import {
   Dimensions,
   FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, ChevronRight, CircleCheck, UserCheck } from "lucide-react-native";
-import { ArrowLeft } from "lucide-react-native";
+import { CollapsingHeader, serviceHeaderDesign, ServiceHeaderContent } from "../components/CollapsingHeader";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -157,23 +156,26 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back" style={styles.iconButton}>
-          <ArrowLeft size={26} color={ui.text} />
-        </Pressable>
-        <Txt size={20} weight="bold" color={ui.text} style={styles.workSansText}>Report Status</Txt>
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, 24) },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {error && <View style={styles.pad}><ErrorBanner message={error} /></View>}
+    <CollapsingHeader
+      title="Report Status"
+      onBack={() => navigation.goBack()}
+      design={{ ...serviceHeaderDesign(160, 20), pageBackground: ui.background }}
+      centerHeaderContent
+      contentTopGap={20}
+      renderHeaderContent={(progress) => (
+        <ServiceHeaderContent
+          progress={progress}
+          title="Report Status"
+          subtitle="Track the progress of your report"
+          onBack={() => navigation.goBack()}
+        />
+      )}
+      contentStyle={[
+        styles.scrollContent,
+        { paddingBottom: Math.max(insets.bottom, 24) },
+      ]}
+    >
+      {error && <View style={styles.pad}><ErrorBanner message={error} /></View>}
 
         {!report ? (
           <View style={[styles.center, { flex: 1 }]}>
@@ -300,18 +302,14 @@ export default function ReportStatusScreen({ navigation, route }: Props) {
           )}
           </View>
         )}
-      </ScrollView>
-    </View>
+    </CollapsingHeader>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ui.background },
-  scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, gap: 16 },
   center: { alignItems: "center", justifyContent: "center", gap: 10, padding: 20 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 14 },
-  iconButton: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: ui.white, borderWidth: 1, borderColor: ui.border },
   pad: { paddingHorizontal: 20, gap: 16 },
   summary: { backgroundColor: ui.white, borderRadius: 18, borderWidth: 1, borderColor: ui.border, padding: 20, gap: 6 },
   summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, gap: 8 },
