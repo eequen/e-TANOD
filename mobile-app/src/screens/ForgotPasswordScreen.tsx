@@ -6,9 +6,10 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLogo } from "../components/BrandLogo";
 import { Txt } from "../components/Txt";
+import { SETTINGS_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { RootStackParamList } from "../navigation/types";
 import { colors, fonts } from "../theme";
-import ForgotPasswordIcon from "../assets/icons/icon-forgot-password.svg";
+import ForgotPasswordIcon from "../assets/icons/forgetpassword.svg";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ForgotPassword">;
 
@@ -35,12 +36,16 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
         <View
           style={[
             styles.header,
-            { minHeight: 105 + insets.top, paddingTop: insets.top },
+            {
+              minHeight: 105 + insets.top,
+              paddingTop: insets.top,
+              backgroundColor: SETTINGS_HEADER_DESIGN.gradient.colors[0],
+            },
           ]}
         >
           <LinearGradient
-            colors={["#171719", "#8a260d", "#fe9000", "#ad4804", "#5c0007"]}
-            locations={[0, 0.15385, 0.70571, 0.90504, 1]}
+            colors={[...SETTINGS_HEADER_DESIGN.gradient.colors]}
+            locations={[...SETTINGS_HEADER_DESIGN.gradient.locations]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={StyleSheet.absoluteFill}
@@ -69,7 +74,7 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
           accessible
           accessibilityLabel="Account recovery identification"
         >
-          <ForgotPasswordIcon width={82} height={118} />
+          <ForgotPasswordIcon width={105} height={105} />
         </View>
 
         <View style={styles.card}>
@@ -162,8 +167,8 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   illustration: {
-    width: 82,
-    height: 118,
+    width: 105,
+    height: 105,
     alignItems: "center",
     justifyContent: "center",
   },
