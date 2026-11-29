@@ -45,9 +45,13 @@ public record BroadcastDto(
     int BroadcastId, string Kind, string Title, string Message, string ZoneType, string? ZoneName,
     int Households, int Residents, double AreaKm2, string Status, DateTime CreatedAt, DateTime? ScheduledAt, DateTime? SentAt);
 
-/// <summary>Public bulletin shape for the resident app (no targeting or delivery internals).</summary>
+/// <summary>Published bulletin and its target area for the resident safety map; excludes delivery internals.</summary>
 public record BroadcastFeedDto(
-    int BroadcastId, string Kind, string Title, string Message, string? ZoneName, DateTime CreatedAt, DateTime? SentAt);
+    int BroadcastId, string Kind, string Title, string Message, string? ZoneName, BroadcastZoneDto? Zone,
+    DateTime CreatedAt, DateTime? SentAt);
+
+public record BroadcastZoneDto(
+    string Type, double? CenterLat, double? CenterLng, double? RadiusM, List<GeoPoint>? Points, string? Name);
 
 // --- AI situation report -------------------------------------------------
 

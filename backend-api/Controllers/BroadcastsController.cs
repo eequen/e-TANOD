@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using BackendApi.Data;
 using BackendApi.Models;
@@ -31,7 +32,22 @@ public class BroadcastsController : ControllerBase
             .ToListAsync();
         return Ok(rows
             .Select(item => new BroadcastFeedDto(
-                item.BroadcastId, item.Kind, item.Title, item.Message, item.PurokName(), item.CreatedAt, item.SentAt))
+                item.BroadcastId, item.Kind, item.Title, item.Message, item.PurokName(), ReadZone(item),
+                item.CreatedAt, item.SentAt))
             .ToList());
+    }
+
+    private static BroadcastZoneDto? ReadZone(Broadcast item)
+    {
+        try
+        {
+            var zone = JsonSerializer.Deserialize<ZoneRequest>(item.ZoneJson);
+            if (zone?.Type is null) return null;
+            return new BroadcastZoneDto(zone.Type, zone.CenterLat, zone.CenterLng, zone.RadiusM, zone.Points, zone.Name);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

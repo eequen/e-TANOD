@@ -263,8 +263,25 @@ export interface BroadcastFeedItem {
   message: string;
   /** Purok name when the bulletin targets a single purok; null means barangay-wide. */
   zoneName?: string | null;
+  zone?: BroadcastZone | null;
   createdAt: string;
   sentAt?: string | null;
+}
+
+export interface BroadcastZone {
+  type: "circle" | "polygon" | "purok";
+  centerLat?: number | null;
+  centerLng?: number | null;
+  radiusM?: number | null;
+  points?: { lat: number; lng: number }[] | null;
+  name?: string | null;
+}
+
+export interface MapReport {
+  latitude: number;
+  longitude: number;
+  priorityTag: "Red" | "Orange" | "Green";
+  disasterType: string | null;
 }
 
 export const authApi = {
@@ -289,6 +306,11 @@ export const notificationsApi = {
 };
 
 export const reportsApi = {
+  /** Active incident locations and their manually assigned priority, without reporter details. */
+  async map(): Promise<MapReport[]> {
+    const { data } = await api.get<MapReport[]>("/api/reports/map");
+    return data;
+  },
   async list(): Promise<CasualtyReport[]> {
     const { data } = await api.get<CasualtyReport[]>("/api/reports");
     return data;

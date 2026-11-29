@@ -44,6 +44,21 @@ public class ReportsController : ControllerBase
         return Ok(reports);
     }
 
+    /// <summary>Minimal, identity-free markers for active incidents on the resident safety map.</summary>
+    [HttpGet("map")]
+    public async Task<ActionResult<IEnumerable<ResidentMapReportDto>>> GetMapReports()
+    {
+        var reports = await _dbContext.CasualtyReports
+            .AsNoTracking()
+            .Where(report => report.Status == "Submitted" || report.Status == "Verified")
+            .OrderByDescending(report => report.CreatedAt)
+            .Select(report => new ResidentMapReportDto(
+                report.Latitude, report.Longitude, report.PriorityTag, report.DisasterType))
+            .ToListAsync();
+
+        return Ok(reports);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CasualtyReportDto>> GetReportById(int id)
     {
