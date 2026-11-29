@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
     public DbSet<Responder> Responders => Set<Responder>();
     public DbSet<PushToken> PushTokens => Set<PushToken>();
+    public DbSet<MemberSafeStatus> MemberSafeStatus => Set<MemberSafeStatus>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -98,6 +99,17 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(p => p.AccountId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MemberSafeStatus>(entity =>
+        {
+            entity.ToTable("member_safe_status");
+            entity.HasKey(s => s.MemberId);
+            entity.Property(s => s.MemberId).HasColumnName("member_id");
+            entity.HasOne(s => s.VerifiedByMember)
+                .WithMany()
+                .HasForeignKey(s => s.VerifiedByMemberId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         base.OnModelCreating(modelBuilder);

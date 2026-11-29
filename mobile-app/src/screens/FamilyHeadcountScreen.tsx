@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { CircleAlert, CircleCheck, User, Phone, ShieldCheck, ShieldAlert } from "lucide-react-native";
+import { CircleAlert, User, Phone, ShieldCheck, ShieldAlert, BadgeCheck } from "lucide-react-native";
 import type { SvgProps } from "react-native-svg";
 import BoyIcon from "../assets/icons/icon-boy.svg";
 import GirlIcon from "../assets/icons/icon-girl.svg";
@@ -13,9 +13,8 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
-import { getErrorMessage, HouseholdMember, membersApi } from "../services/api";
+import { getErrorMessage, HouseholdMember, MemberSafeStatus, membersApi } from "../services/api";
 import { fonts } from "../theme";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type Props = NativeStackScreenProps<RootStackParamList, "FamilyHeadcount">;
 
@@ -39,6 +38,8 @@ const ui = {
   orangeBackground: "#fff4e6",
   red: "#d9081b",
   redBackground: "#fdeaea",
+  blue: "#1d4ed8",
+  blueBackground: "#e8effd",
 };
 
 function getAvatarSource(member: HouseholdMember): React.ComponentType<SvgProps> | null {
@@ -50,72 +51,114 @@ function getAvatarSource(member: HouseholdMember): React.ComponentType<SvgProps>
   return null;
 }
 
-function getStorageKey(householdId: number): string {
-  return `family_safe_status_${householdId}`;
-}
-
-function loadSafeStatus(householdId: number): Promise<Record<number, boolean>> {
-  return AsyncStorage.getItem(getStorageKey(householdId))
-    .then((json) => (json ? JSON.parse(json) : {}))
-    .catch(() => ({}));
-}
-
-function saveSafeStatus(householdId: number, status: Record<number, boolean>): Promise<void> {
-  return AsyncStorage.setItem(getStorageKey(householdId), JSON.stringify(status));
-}
-
 export default function FamilyHeadcountScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [members, setMembers] = useState<HouseholdMember[]>([]);
+  const [safeStatus, setSafeStatus] = useState<Record<number, MemberSafeStatus>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [safeStatus, setSafeStatus] = useState<Record<number, boolean>>({});
+  const [pendingMemberId, setPendingMemberId] = useState<number | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const householdId = session?.household?.householdId;
+  const householdId = session?.household?.householdId;
+  const ownMemberId = session?.member?.memberId;
+
+  const load = useCallback(async () => {
     if (!householdId) {
       setError("Your account is not linked to a household.");
       setLoading(false);
       return;
     }
-    membersApi.forHousehold(householdId)
-      .then((rows) => {
-        if (active) setMembers(rows);
-      })
-      .catch((cause) => { if (active) setError(getErrorMessage(cause)); })
-      .finally(() => { if (active) setLoading(false); });
+    try {
+      const [rows, statuses] = await Promise.all([
+        membersApi.forHousehold(householdId),
+        membersApi.safeStatus(householdId),
+      ]);
+      setMembers(rows);
+      setSafeStatus(Object.fromEntries(statuses.map((status) => [status.memberId, status])));
+      setError(null);
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, [householdId]);
 
-    loadSafeStatus(householdId).then((status) => {
-      if (active) setSafeStatus(status);
-    });
+  useEffect(() => {
+    setLoading(true);
+    load();
+  }, [load]);
 
-    return () => { active = false; };
-  }, [session?.household?.householdId]);
+  const headMember = useMemo(() => members.find((member) => member.isHead) ?? null, [members]);
+  const headName = headMember
+    ? `${headMember.firstName} ${headMember.lastName}`
+    : session?.member
+      ? `${session.member.firstName} ${session.member.lastName}`
+      : "Not linked";
 
-  const headName = session?.member
-    ? `${session.member.firstName} ${session.member.lastName}`
-    : "Not linked";
-
-  const isHead = session?.member?.memberId !== undefined;
+  const iAmHead = useMemo(
+    () => members.some((member) => member.isHead && member.memberId === ownMemberId),
+    [members, ownMemberId],
+  );
 
   const handleCall = (phoneNumber: string | null | undefined) => {
     if (!phoneNumber) return;
     const cleanNumber = phoneNumber.replace(/\D/g, "");
-    const url = `tel:${cleanNumber}`;
-    Linking.openURL(url).catch(() => {
+    Linking.openURL(`tel:${cleanNumber}`).catch(() => {
       // Silently fail if phone dialer not available
     });
   };
 
-  const toggleSafe = async (memberId: number) => {
-    const householdId = session?.household?.householdId;
-    if (!householdId) return;
-    const newStatus = { ...safeStatus, [memberId]: !safeStatus[memberId] };
-    setSafeStatus(newStatus);
-    await saveSafeStatus(householdId, newStatus);
+  /** Everyone can mark their own safe/unsafe status (persisted on the server).
+   *  The family head may also set a member's status on their behalf. */
+  const toggleSafe = async (memberId: number, byHead = false) => {
+    const current = safeStatus[memberId];
+    const nextSafe = !(current?.isSafe ?? false);
+    // Optimistic update; replaced with the server response below.
+    setSafeStatus((prev) => ({
+      ...prev,
+      [memberId]: {
+        ...prev[memberId],
+        memberId,
+        isSafe: nextSafe,
+        markedBySelf: !byHead,
+        verifiedByHead: byHead,
+        verifiedAt: byHead ? new Date().toISOString() : null,
+        markedAt: new Date().toISOString(),
+      },
+    }));
+    setPendingMemberId(memberId);
+    try {
+      const updated = await membersApi.setSafeStatus(memberId, nextSafe);
+      setSafeStatus((prev) => ({ ...prev, [memberId]: updated }));
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+      await load();
+    } finally {
+      setPendingMemberId(null);
+    }
   };
+
+  /** Only the family head can verify another member's safe status. */
+  const verifyMember = async (memberId: number) => {
+    const current = safeStatus[memberId];
+    const nextVerified = !(current?.verifiedByHead ?? false);
+    setPendingMemberId(memberId);
+    try {
+      const updated = await membersApi.verifySafeStatus(memberId, nextVerified);
+      setSafeStatus((prev) => ({ ...prev, [memberId]: updated }));
+      setError(null);
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setPendingMemberId(null);
+    }
+  };
+
+  const safeCount = useMemo(
+    () => members.filter((member) => safeStatus[member.memberId]?.isSafe).length,
+    [members, safeStatus],
+  );
 
   return (
     <View style={styles.screen}>
@@ -164,17 +207,11 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
               <Txt size={11} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
                 {loading ? "…" : members.length}
               </Txt>
-              <View style={styles.legendItem}>
-                <CircleCheck size={13} color={ui.green} />
-                <Txt size={10} color={ui.muted} style={styles.bodyText}>
-                  Registered
-                </Txt>
-              </View>
-              {isHead && (
+              {!loading && members.length > 0 && (
                 <View style={styles.legendItem}>
                   <ShieldCheck size={13} color={ui.green} />
-                  <Txt size={10} color={ui.green} style={styles.bodyText}>
-                    Safe
+                  <Txt size={10} color={ui.muted} style={styles.bodyText}>
+                    {safeCount} safe
                   </Txt>
                 </View>
               )}
@@ -198,8 +235,15 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                 {members.map((member) => {
                   const AvatarIcon = getAvatarSource(member);
                   const initials = `${member.firstName.slice(0, 1)}${member.lastName.slice(0, 1)}`;
-                  const isSafe = safeStatus[member.memberId] === true;
-                  const isCurrentUser = member.memberId === session?.member?.memberId;
+                  const status = safeStatus[member.memberId];
+                  const isSafe = status?.isSafe === true;
+                  const isVerified = status?.verifiedByHead === true;
+                  const isCurrentUser = member.memberId === ownMemberId;
+                  const busy = pendingMemberId === member.memberId;
+                  // Head verifies a self-report that has not been verified yet…
+                  const canVerify = iAmHead && !isCurrentUser && (status?.markedBySelf ?? false) && !isVerified;
+                  // …otherwise the head may set the member's status on their behalf.
+                  const canHeadMark = iAmHead && !isCurrentUser && !canVerify;
 
                   return (
                     <View key={member.memberId} style={styles.member}>
@@ -216,6 +260,11 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                         <Txt size={15} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
                           {member.firstName} {member.lastName}
                           {isCurrentUser && <Txt size={11} weight="bold" color={ui.orange} style={{ marginLeft: 6, fontFamily: fonts.nunitoSemibold }}> (You)</Txt>}
+                          {member.isHead && (
+                            <Txt size={11} weight="bold" color={ui.blue} style={{ marginLeft: 6, fontFamily: fonts.nunitoSemibold }}>
+                              (Head)
+                            </Txt>
+                          )}
                         </Txt>
                         <Txt size={12} color={ui.muted} style={styles.bodyText}>
                           {member.relationshipToHead ?? "Household member"}{member.age !== null ? ` · ${member.age} yrs` : ""}
@@ -225,6 +274,28 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                             📞 {member.contactNumber}
                           </Txt>
                         )}
+                        <View style={styles.statusRow}>
+                          {status ? (
+                            <View style={[styles.statusPill, isSafe ? styles.pillSafe : styles.pillUnsafe]}>
+                              {isSafe ? <ShieldCheck size={11} color={ui.green} /> : <ShieldAlert size={11} color={ui.red} />}
+                              <Txt size={10} weight="semibold" color={isSafe ? ui.green : ui.red} style={styles.nunitoSemibold}>
+                                {isSafe ? "Safe" : "Unsafe"}
+                              </Txt>
+                            </View>
+                          ) : (
+                            <View style={styles.statusPill}>
+                              <Txt size={10} color={ui.muted} style={styles.nunitoSemibold}>Not marked</Txt>
+                            </View>
+                          )}
+                          {isVerified && (
+                            <View style={[styles.statusPill, styles.pillVerified]}>
+                              <BadgeCheck size={11} color={ui.blue} />
+                              <Txt size={10} weight="semibold" color={ui.blue} style={styles.nunitoSemibold}>
+                                Verified by head
+                              </Txt>
+                            </View>
+                          )}
+                        </View>
                       </View>
                       <View style={styles.actions}>
                         {member.contactNumber && (
@@ -236,24 +307,58 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                             <Phone size={20} color={ui.dark} />
                           </Pressable>
                         )}
-                        {isHead && !isCurrentUser && (
+                        {isCurrentUser && (
                           <Pressable
                             onPress={() => toggleSafe(member.memberId)}
-                            style={[styles.actionButton, isSafe && styles.actionButtonActive]}
-                            accessibilityLabel={isSafe ? `Mark ${member.firstName} as unsafe` : `Mark ${member.firstName} as safe`}
-                            accessibilityState={{ selected: isSafe }}
+                            disabled={busy}
+                            style={[styles.actionButton, isSafe && styles.actionButtonActive, busy && { opacity: 0.5 }]}
+                            accessibilityLabel={isSafe ? "Mark yourself as unsafe" : "Mark yourself as safe"}
+                            accessibilityState={{ selected: isSafe, busy }}
                           >
-                            {isSafe ? (
+                            {busy ? (
+                              <ActivityIndicator size="small" color={ui.dark} />
+                            ) : isSafe ? (
                               <ShieldCheck size={20} color={ui.green} />
                             ) : (
                               <ShieldAlert size={20} color={ui.orange} />
                             )}
                           </Pressable>
                         )}
-                        {isCurrentUser && (
+                        {canVerify && (
+                          <Pressable
+                            onPress={() => verifyMember(member.memberId)}
+                            disabled={busy}
+                            style={[styles.actionButton, busy && { opacity: 0.5 }]}
+                            accessibilityLabel={`Verify ${member.firstName} is safe`}
+                          >
+                            {busy ? (
+                              <ActivityIndicator size="small" color={ui.dark} />
+                            ) : (
+                              <BadgeCheck size={20} color={ui.blue} />
+                            )}
+                          </Pressable>
+                        )}
+                        {canHeadMark && (
+                          <Pressable
+                            onPress={() => toggleSafe(member.memberId, true)}
+                            disabled={busy}
+                            style={[styles.actionButton, isSafe && styles.actionButtonActive, busy && { opacity: 0.5 }]}
+                            accessibilityLabel={isSafe ? `Mark ${member.firstName} as unsafe` : `Mark ${member.firstName} as safe`}
+                            accessibilityState={{ selected: isSafe, busy }}
+                          >
+                            {busy ? (
+                              <ActivityIndicator size="small" color={ui.dark} />
+                            ) : isSafe ? (
+                              <ShieldCheck size={20} color={ui.green} />
+                            ) : (
+                              <ShieldAlert size={20} color={ui.orange} />
+                            )}
+                          </Pressable>
+                        )}
+                        {isCurrentUser && !isSafe && (
                           <View style={styles.present}>
-                            <User size={12} color={ui.green} />
-                            <Txt size={10} weight="semibold" color={ui.green} style={styles.nunitoSemibold}>
+                            <User size={12} color={ui.muted} />
+                            <Txt size={10} weight="semibold" color={ui.muted} style={styles.nunitoSemibold}>
                               Listed
                             </Txt>
                           </View>
@@ -348,6 +453,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   memberText: { flex: 1, gap: 3 },
+  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 3 },
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: "#f1efec",
+  },
+  pillSafe: { backgroundColor: ui.greenBackground },
+  pillUnsafe: { backgroundColor: ui.redBackground },
+  pillVerified: { backgroundColor: ui.blueBackground },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   actionButton: {
     width: 40,
@@ -370,7 +488,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: ui.greenBackground,
+    backgroundColor: ui.background,
   },
   pressed: { opacity: 0.82 },
   empty: { alignItems: "center", padding: 20, gap: 9 },

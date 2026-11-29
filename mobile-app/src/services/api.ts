@@ -226,6 +226,18 @@ export interface HouseholdMember {
   isSeniorCitizen: boolean;
   isPwd: boolean;
   contactNumber: string | null;
+  /** True for the one member flagged as head of household (households.head_of_family_id). */
+  isHead: boolean;
+}
+
+/** Server-persisted safety flag for one household member. */
+export interface MemberSafeStatus {
+  memberId: number;
+  isSafe: boolean;
+  verifiedByHead: boolean;
+  verifiedAt?: string | null;
+  markedAt?: string | null;
+  markedBySelf: boolean;
 }
 
 export interface BroadcastFeedItem {
@@ -290,6 +302,21 @@ export const householdsApi = {
 export const membersApi = {
   async forHousehold(householdId: number): Promise<HouseholdMember[]> {
     const { data } = await api.get<HouseholdMember[]>("/api/members", { params: { householdId } });
+    return data;
+  },
+  /** Safe-status rows for a household (server-persisted). */
+  async safeStatus(householdId: number): Promise<MemberSafeStatus[]> {
+    const { data } = await api.get<MemberSafeStatus[]>("/api/members/safe-status", { params: { householdId } });
+    return data;
+  },
+  /** The signed-in resident marks their own safe/unsafe status. */
+  async setSafeStatus(memberId: number, isSafe: boolean): Promise<MemberSafeStatus> {
+    const { data } = await api.post<MemberSafeStatus>(`/api/members/${memberId}/safe-status`, { isSafe });
+    return data;
+  },
+  /** The family head verifies (or withdraws verification of) a member's safe status. */
+  async verifySafeStatus(memberId: number, verified: boolean): Promise<MemberSafeStatus> {
+    const { data } = await api.put<MemberSafeStatus>(`/api/members/${memberId}/safe-status/verify`, { verified });
     return data;
   },
 };

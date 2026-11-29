@@ -92,3 +92,14 @@ create table if not exists responders (
     contact text,
     created_at timestamptz not null default now()
 );
+
+-- Safe status for each household member (self-reported, head-verified).
+create table if not exists member_safe_status (
+    member_id integer primary key references members (member_id) on delete cascade,
+    is_safe boolean not null default false,
+    marked_at timestamptz,
+    marked_by_self boolean not null default true,
+    verified_by_head boolean not null default false,
+    verified_at timestamptz,
+    verified_by_member_id integer references members (member_id) on delete set null
+);

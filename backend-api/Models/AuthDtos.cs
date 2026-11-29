@@ -26,7 +26,17 @@ public record SessionResponse(
 
 public record HouseholdMemberDto(
     int MemberId, int HouseholdId, string FirstName, string LastName, string? Sex, int? Age,
-    string? RelationshipToHead, bool IsSeniorCitizen, bool IsPwd, string? ContactNumber);
+    string? RelationshipToHead, bool IsSeniorCitizen, bool IsPwd, string? ContactNumber, bool IsHead);
+
+/// <summary>Safety flag for one household member (self-reported, head-verifiable).</summary>
+public record MemberSafeStatusDto(
+    int MemberId, bool IsSafe, bool VerifiedByHead, DateTime? VerifiedAt, DateTime? MarkedAt, bool MarkedBySelf);
+
+/// <summary>Resident marks their own safe/unsafe status.</summary>
+public record SafeStatusUpdate(bool IsSafe);
+
+/// <summary>Family head verifies (or un-verifies) a member's safe status.</summary>
+public record VerifyStatusRequest(bool Verified);
 
 public record HouseholdDto(
     int HouseholdId, string Address, string? Zone, decimal Latitude, decimal Longitude);
