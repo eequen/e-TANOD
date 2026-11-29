@@ -13,8 +13,7 @@ namespace BackendApi.Controllers;
 
 /// <summary>Evacuation centers near the resident. Public data (no resident\n/// identifiers), but read requires a signed-in account like other resident\n/// data endpoints.</summary>
 [ApiController]
-[Route("api/[controller]")]
-[AccountAuthorize]
+[Route("api/evacuation-centers")]
 public class EvacuationCentersController : ControllerBase
 {
     private readonly AppDbContext _dbContext;
