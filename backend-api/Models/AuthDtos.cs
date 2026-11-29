@@ -26,7 +26,7 @@ public record SessionResponse(
 
 public record HouseholdMemberDto(
     int MemberId, int HouseholdId, string FirstName, string LastName, string? Sex, int? Age,
-    string? RelationshipToHead, bool IsSeniorCitizen, bool IsPwd);
+    string? RelationshipToHead, bool IsSeniorCitizen, bool IsPwd, string? ContactNumber);
 
 public record HouseholdDto(
     int HouseholdId, string Address, string? Zone, decimal Latitude, decimal Longitude);

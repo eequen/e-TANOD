@@ -225,6 +225,7 @@ export interface HouseholdMember {
   relationshipToHead: string | null;
   isSeniorCitizen: boolean;
   isPwd: boolean;
+  contactNumber: string | null;
 }
 
 export interface BroadcastFeedItem {

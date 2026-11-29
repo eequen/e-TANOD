@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -194,7 +194,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
       <CollapsingHeader
         title="Report Casualty"
         onBack={() => navigation.goBack()}
@@ -209,9 +209,13 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             onBack={() => navigation.goBack()}
           />
         )}
-        contentStyle={[styles.body, { paddingBottom: 24 + insets.bottom }]}
+        contentStyle={styles.body}
         keyboardShouldPersistTaps="handled"
       >
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}
+          keyboardShouldPersistTaps="handled"
+        >
         {/* Location */}
         <View style={styles.section}>
           <View style={styles.sectionHeading}>
@@ -404,6 +408,7 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
             </Txt>
           )}
         </Pressable>
+      </ScrollView>
       </CollapsingHeader>
     </KeyboardAvoidingView>
   );

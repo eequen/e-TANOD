@@ -49,7 +49,7 @@ public class MembersController : ControllerBase
             .OrderBy(member => member.MemberId)
             .Select(member => new HouseholdMemberDto(
                 member.MemberId, member.HouseholdId, member.FirstName, member.LastName, member.Sex, member.Age,
-                member.RelationshipToHead, member.IsSeniorCitizen, member.IsPwd))
+                member.RelationshipToHead, member.IsSeniorCitizen, member.IsPwd, member.ContactNumber))
             .ToListAsync();
 
         return Ok(members);
@@ -65,7 +65,7 @@ public class MembersController : ControllerBase
             .Where(item => item.MemberId == id)
             .Select(item => new HouseholdMemberDto(
                 item.MemberId, item.HouseholdId, item.FirstName, item.LastName, item.Sex, item.Age,
-                item.RelationshipToHead, item.IsSeniorCitizen, item.IsPwd))
+                item.RelationshipToHead, item.IsSeniorCitizen, item.IsPwd, item.ContactNumber))
             .FirstOrDefaultAsync();
 
         if (member is null)
