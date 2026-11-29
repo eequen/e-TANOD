@@ -58,6 +58,8 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
   const [safeStatus, setSafeStatus] = useState<Record<number, MemberSafeStatus>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Shown when members loaded but safe status did not (e.g. backend not yet updated). */
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [pendingMemberId, setPendingMemberId] = useState<number | null>(null);
 
   const householdId = session?.household?.householdId;
@@ -69,16 +71,25 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
       setLoading(false);
       return;
     }
+    // Members first: a safe-status failure must not hide the family list.
     try {
-      const [rows, statuses] = await Promise.all([
-        membersApi.forHousehold(householdId),
-        membersApi.safeStatus(householdId),
-      ]);
+      const rows = await membersApi.forHousehold(householdId);
       setMembers(rows);
-      setSafeStatus(Object.fromEntries(statuses.map((status) => [status.memberId, status])));
       setError(null);
     } catch (cause) {
       setError(getErrorMessage(cause));
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const statuses = await membersApi.safeStatus(householdId);
+      setSafeStatus(Object.fromEntries(statuses.map((status) => [status.memberId, status])));
+      setStatusNotice(null);
+    } catch (cause) {
+      console.warn("[family] safe status unavailable", cause);
+      setSafeStatus({});
+      setStatusNotice("Safe status is unavailable right now — showing the family list only.");
     } finally {
       setLoading(false);
     }
@@ -231,7 +242,9 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                 </Txt>
               </View>
             ) : (
-              <View style={styles.memberList}>
+              <View style={styles.listStack}>
+                {statusNotice && <ErrorBanner message={statusNotice} />}
+                <View style={styles.memberList}>
                 {members.map((member) => {
                   const AvatarIcon = getAvatarSource(member);
                   const initials = `${member.firstName.slice(0, 1)}${member.lastName.slice(0, 1)}`;
@@ -240,10 +253,12 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                   const isVerified = status?.verifiedByHead === true;
                   const isCurrentUser = member.memberId === ownMemberId;
                   const busy = pendingMemberId === member.memberId;
+                  // Safe-status actions are hidden while the API cannot serve them.
+                  const statusAvailable = statusNotice === null;
                   // Head verifies a self-report that has not been verified yet…
-                  const canVerify = iAmHead && !isCurrentUser && (status?.markedBySelf ?? false) && !isVerified;
+                  const canVerify = statusAvailable && iAmHead && !isCurrentUser && (status?.markedBySelf ?? false) && !isVerified;
                   // …otherwise the head may set the member's status on their behalf.
-                  const canHeadMark = iAmHead && !isCurrentUser && !canVerify;
+                  const canHeadMark = statusAvailable && iAmHead && !isCurrentUser && !canVerify;
 
                   return (
                     <View key={member.memberId} style={styles.member}>
@@ -274,7 +289,8 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                             📞 {member.contactNumber}
                           </Txt>
                         )}
-                        <View style={styles.statusRow}>
+                        {statusNotice === null && (
+                          <View style={styles.statusRow}>
                           {status ? (
                             <View style={[styles.statusPill, isSafe ? styles.pillSafe : styles.pillUnsafe]}>
                               {isSafe ? <ShieldCheck size={11} color={ui.green} /> : <ShieldAlert size={11} color={ui.red} />}
@@ -295,7 +311,8 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                               </Txt>
                             </View>
                           )}
-                        </View>
+                          </View>
+                        )}
                       </View>
                       <View style={styles.actions}>
                         {member.contactNumber && (
@@ -307,7 +324,7 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                             <Phone size={20} color={ui.dark} />
                           </Pressable>
                         )}
-                        {isCurrentUser && (
+                        {isCurrentUser && statusNotice === null && (
                           <Pressable
                             onPress={() => toggleSafe(member.memberId)}
                             disabled={busy}
@@ -367,6 +384,7 @@ export default function FamilyHeadcountScreen({ navigation }: Props) {
                     </View>
                   );
                 })}
+                </View>
               </View>
             )}
           </View>
@@ -442,6 +460,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   memberList: { gap: 14 },
+  listStack: { gap: 12 },
   member: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: {
     width: 56,
