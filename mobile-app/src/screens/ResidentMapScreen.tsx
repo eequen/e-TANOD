@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
+import * as Location from "expo-location";
 import { WebView } from "react-native-webview";
+import { useIsFocused } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { LocateFixed, MapPin, Navigation } from "lucide-react-native";
 import { GradientHeader } from "../components/GradientHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -9,11 +12,12 @@ import { usePolling } from "../hooks/usePolling";
 import { bulletinVisibleToPurok } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
 import { broadcastsApi, BroadcastFeedItem, getErrorMessage } from "../services/api";
-import { buildMapHtml, esc, MapArea } from "../services/mapHtml";
+import { buildMapHtml, esc, MapArea, MapPoint } from "../services/mapHtml";
 import { colors } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ResidentMap">;
 const DEFAULT_CENTER = { latitude: 13.716877, longitude: 121.076546 };
+const GPS_COLOR = "#2563eb";
 const AREA_COLOR = { Evacuate: "#D62828", Advisory: "#F28C1B", "All clear": "#2E9B57" } as const;
 
 function broadcastTime(item: BroadcastFeedItem): number {
@@ -26,8 +30,60 @@ export default function ResidentMapScreen({ navigation }: Props) {
   const [broadcasts, setBroadcasts] = useState<BroadcastFeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [initialLiveLocation, setInitialLiveLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [liveOn, setLiveOn] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const watchRef = useRef<Location.LocationSubscription | null>(null);
+  const webViewRef = useRef<WebView | null>(null);
+  const isFocused = useIsFocused();
   const home = session?.household;
+
+  useEffect(() => {
+    if (!liveOn || !isFocused) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== "granted") {
+          if (!cancelled) {
+            setLocationNotice("Location permission was not granted. Your location is not shown.");
+            setLiveOn(false);
+          }
+          return;
+        }
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (cancelled) return;
+        const current = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        setUserLoc(current);
+        setInitialLiveLocation((previous) => previous ?? current);
+        setLocationNotice(null);
+        const subscription = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.Balanced, distanceInterval: 10, timeInterval: 5000 },
+          (next) => {
+            if (!cancelled) {
+              setUserLoc({ latitude: next.coords.latitude, longitude: next.coords.longitude });
+            }
+          },
+        );
+        if (cancelled) subscription.remove();
+        else watchRef.current = subscription;
+      } catch (cause) {
+        if (!cancelled) {
+          setLocationNotice(getErrorMessage(cause));
+          setUserLoc(null);
+          setInitialLiveLocation(null);
+          setLiveOn(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      watchRef.current?.remove();
+      watchRef.current = null;
+    };
+  }, [isFocused, liveOn]);
 
   const refreshBroadcasts = useCallback(async () => {
     if (inFlight.current) return;
@@ -67,6 +123,7 @@ export default function ResidentMapScreen({ navigation }: Props) {
 
   const map = useMemo(() => {
     const areas: MapArea[] = [];
+    const points: MapPoint[] = [];
     const tracked: { latitude: number; longitude: number }[] = [];
     const include = (point: { latitude: number; longitude: number }) => { tracked.push(point); };
 
@@ -98,6 +155,21 @@ export default function ResidentMapScreen({ navigation }: Props) {
       }
     });
 
+    if (home) {
+      points.push({
+        latitude: home.latitude,
+        longitude: home.longitude,
+        color: colors.maroon,
+        radius: 12,
+        shape: "pin",
+        title: "My house",
+        detail: esc(home.address),
+        label: "My house",
+      });
+      include({ latitude: home.latitude, longitude: home.longitude });
+    }
+    if (initialLiveLocation) include(initialLiveLocation);
+
     let fitBounds: { minLat: number; minLng: number; maxLat: number; maxLng: number } | null = null;
     if (tracked.length > 1) {
       fitBounds = {
@@ -108,22 +180,87 @@ export default function ResidentMapScreen({ navigation }: Props) {
       };
     }
     return {
-      html: buildMapHtml(center, home ? 14 : 13, [], { fitBounds, areas }),
+      html: buildMapHtml(center, home ? 14 : 13, points, { fitBounds, areas }),
       hasAreas: areas.length > 0,
     };
-  }, [center.latitude, center.longitude, home, mapBroadcasts]);
+  }, [center.latitude, center.longitude, home, initialLiveLocation, mapBroadcasts]);
+
+  const liveLocationScript = useMemo(() => {
+    const coordinates = userLoc
+      ? JSON.stringify([userLoc.latitude, userLoc.longitude])
+      : "null";
+    return `(function(){var map=window.__etanodResidentMap;if(!map||!window.L)return true;var coords=${coordinates};var marker=window.__etanodLiveLocation;if(!coords){if(marker){map.removeLayer(marker);window.__etanodLiveLocation=null;}return true;}if(marker){marker.setLatLng(coords);return true;}var icon=L.divIcon({className:'',html:'<svg width="26" height="34" viewBox="0 0 28 36" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))"><path d="M14 1C7.4 1 2 6.4 2 13c0 9.2 12 21 12 21s12-11.8 12-21C26 6.4 20.6 1 14 1z" fill="${GPS_COLOR}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="13" r="4.5" fill="#ffffff"/></svg>',iconSize:[26,34],iconAnchor:[13,33],popupAnchor:[0,-34]});marker=L.marker(coords,{icon:icon}).addTo(map);marker.bindPopup('<b>You are here</b><br/>Live GPS location');marker.bindTooltip('You are here',{permanent:true,direction:'top',offset:[0,-37],className:'own-label'});window.__etanodLiveLocation=marker;return true;})();true;`;
+  }, [userLoc]);
+
+  const syncLiveLocation = useCallback(() => {
+    webViewRef.current?.injectJavaScript(liveLocationScript);
+  }, [liveLocationScript]);
+
+  useEffect(() => { syncLiveLocation(); }, [syncLiveLocation]);
+
+  const toggleLive = () => {
+    setLocationNotice(null);
+    if (liveOn) {
+      setUserLoc(null);
+      setInitialLiveLocation(null);
+      setLiveOn(false);
+    } else {
+      setLiveOn(true);
+    }
+  };
+
+  const openDirections = () => {
+    if (!home) return;
+    const query = `${home.latitude},${home.longitude}`;
+    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`)
+      .catch(() => setLocationNotice("Couldn't open Google Maps."));
+  };
 
   return (
     <View style={styles.screen}>
       <GradientHeader
         eyebrow="YOUR BARANGAY"
-        title="Broadcast map"
-        subtitle="Latest published alert and affected area"
+        title="Resident map"
+        subtitle="Latest broadcast area, household and live location"
         onBack={() => navigation.goBack()}
       />
       <View style={styles.mapWrap}>
-        <WebView source={{ html: map.html }} style={styles.map} javaScriptEnabled domStorageEnabled originWhitelist={["*"]} />
-        <View style={styles.legend}>
+        <WebView
+          ref={webViewRef}
+          source={{ html: map.html }}
+          style={styles.map}
+          javaScriptEnabled
+          domStorageEnabled
+          originWhitelist={["*"]}
+          onLoadEnd={syncLiveLocation}
+        />
+        <View style={styles.mapInfo}>
+          <View style={styles.infoRow}>
+            <MapPin size={16} color={colors.maroon} />
+            <Txt size={11} weight="semibold">
+              {home ? "My house (from census data)" : "Household location is not linked"}
+            </Txt>
+          </View>
+          <Pressable
+            onPress={toggleLive}
+            style={({ pressed }) => [styles.liveToggle, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: liveOn }}
+            accessibilityLabel={liveOn ? "Turn off live location" : "Show live location"}
+          >
+            <LocateFixed size={16} color={liveOn ? GPS_COLOR : colors.text} />
+            <View style={styles.liveText}>
+              <Txt size={11} weight="semibold">
+                {liveOn ? (userLoc ? "Live location is on" : "Finding your live location…") : "Live location is off"}
+              </Txt>
+              <Txt size={9} color={colors.muted}>
+                {liveOn ? "Tap to hide your location" : "Tap to show your current location"}
+              </Txt>
+            </View>
+          </Pressable>
+          <Txt size={9} color={colors.muted}>
+            Live location is not saved. Map tiles are from OpenStreetMap.
+          </Txt>
           <View style={styles.legendRow}>
             <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Evacuate }]} />
             <Txt size={10}>Evacuate</Txt>
@@ -133,15 +270,36 @@ export default function ResidentMapScreen({ navigation }: Props) {
             <Txt size={10}>All clear</Txt>
           </View>
         </View>
-        {(loading || notice || !map.hasAreas) && (
+        {(loading || notice || locationNotice || !map.hasAreas) && (
           <View style={styles.notice}>
-            {loading
+            {loading && !notice && !locationNotice
               ? <ActivityIndicator size="small" color={colors.maroon} />
-              : <Txt size={11} color={notice ? colors.red : colors.muted} style={styles.noticeText}>
-                {notice ?? "No mapped broadcast areas right now."}
+              : <Txt size={11} color={notice || locationNotice ? colors.red : colors.muted} style={styles.noticeText}>
+                {[notice, locationNotice].filter(Boolean).join(" ") ||
+                  (map.hasAreas ? "" : "No mapped broadcast areas right now.")}
               </Txt>}
           </View>
         )}
+      </View>
+      <View style={styles.footer}>
+        <View style={styles.footerText}>
+          <Txt size={14} weight="bold">Barangay Tabangao Ambulong</Txt>
+          <Txt size={10} color={colors.muted} numberOfLines={1}>
+            {home
+              ? `Household ${home.householdId}, ${home.address}`
+              : "Household location is not linked to this account"}
+          </Txt>
+        </View>
+        <Pressable
+          onPress={openDirections}
+          disabled={!home}
+          style={({ pressed }) => [styles.directions, !home && styles.directionsDisabled, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Open household location in Google Maps"
+        >
+          <Navigation size={17} color={colors.white} />
+          <Txt size={11} weight="bold" color={colors.white}>Google Maps</Txt>
+        </Pressable>
       </View>
     </View>
   );
@@ -151,17 +309,25 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   mapWrap: { flex: 1, position: "relative" },
   map: { flex: 1 },
-  legend: {
+  mapInfo: {
     position: "absolute",
     top: 10,
     left: 10,
-    right: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.94)",
+    maxWidth: "90%",
+    gap: 7,
+    padding: 11,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: "#1F140F",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  legendRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 },
+  infoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  liveToggle: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 2 },
+  liveText: { gap: 2 },
+  legendRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 5 },
   legendSwatch: { width: 10, height: 10, borderRadius: 2, marginLeft: 5 },
   notice: {
     position: "absolute",
@@ -174,4 +340,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.94)",
   },
   noticeText: { textAlign: "center" },
+  footer: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, borderTopWidth: 1, borderColor: colors.border },
+  footerText: { flex: 1, gap: 4 },
+  directions: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.maroon },
+  directionsDisabled: { opacity: 0.55 },
+  pressed: { opacity: 0.8 },
 });

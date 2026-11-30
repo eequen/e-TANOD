@@ -62,7 +62,7 @@ export function buildMapHtml(
     + `.leaflet-tooltip.own-label{background:${colors.maroon};color:${colors.white};border:none;font-weight:700;padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}`
     + `.leaflet-tooltip.own-label:before{display:none}</style></head><body><div id="m"></div>`
     + `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>`
-    + `var map=L.map('m',${mapOptions}).setView([${center.latitude},${center.longitude}],${zoom});`
+    + `var map=L.map('m',${mapOptions}).setView([${center.latitude},${center.longitude}],${zoom});window.__etanodResidentMap=map;`
     + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
     + `var PTS=${JSON.stringify(points)};`
     + `var ARS=${areas};`
