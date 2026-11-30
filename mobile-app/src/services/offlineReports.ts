@@ -37,6 +37,7 @@ export interface OfflinePhoto {
 let storageOperation: Promise<unknown> = Promise.resolve();
 const syncOperations = new Map<number, Promise<void>>();
 const syncAgain = new Set<number>();
+const forceSyncAgain = new Set<number>();
 let recoveryOperation: Promise<void> | null = null;
 
 export function createReportSubmissionId(): string {
@@ -210,26 +211,30 @@ async function syncOne(report: QueuedReport): Promise<void> {
   }
 }
 
-async function syncPass(accountId: number): Promise<void> {
-  if (!(await isInternetAvailable())) return;
+async function syncPass(accountId: number, force: boolean): Promise<void> {
+  if (!force && !(await isInternetAvailable())) return;
   const queued = await getQueuedReports(accountId);
   for (const report of queued) {
     if (report.status === "pending") await syncOne(report);
   }
 }
 
-export async function syncQueuedReports(accountId: number): Promise<void> {
+export async function syncQueuedReports(accountId: number, force = false): Promise<void> {
   const existing = syncOperations.get(accountId);
   if (existing) {
+    if (force) forceSyncAgain.add(accountId);
     syncAgain.add(accountId);
     return existing;
   }
 
   const operation = (async () => {
     await recoverInterruptedReports();
+    let forceThisPass = force;
     do {
       syncAgain.delete(accountId);
-      await syncPass(accountId);
+      forceThisPass = forceThisPass || forceSyncAgain.delete(accountId);
+      await syncPass(accountId, forceThisPass);
+      forceThisPass = false;
     } while (syncAgain.has(accountId));
   })();
   syncOperations.set(accountId, operation);
@@ -247,7 +252,7 @@ export async function retryQueuedReport(queueId: string, accountId: number): Pro
   if (report.status === "failed") {
     await updateQueuedReport(queueId, (item) => ({ ...item, status: "pending", lastError: null }));
   }
-  await syncQueuedReports(accountId);
+  await syncQueuedReports(accountId, true);
 }
 
 export async function discardQueuedReport(queueId: string, accountId: number): Promise<void> {
