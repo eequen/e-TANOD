@@ -51,17 +51,14 @@ export default function ResidentMapScreen({ navigation }: Props) {
     [broadcasts, home?.zone],
   );
   const mapBroadcasts = useMemo(() => {
-    const latestAdvisory = visibleBroadcasts.reduce<BroadcastFeedItem | null>((latest, item) => {
-      if (item.kind !== "Advisory") return latest;
+    const latestBroadcast = visibleBroadcasts.reduce<BroadcastFeedItem | null>((latest, item) => {
       if (!latest || broadcastTime(item) > broadcastTime(latest) ||
         (broadcastTime(item) === broadcastTime(latest) && item.broadcastId > latest.broadcastId)) {
         return item;
       }
       return latest;
     }, null);
-    return visibleBroadcasts.filter((item) =>
-      item.kind !== "Advisory" || item.broadcastId === latestAdvisory?.broadcastId
-    );
+    return latestBroadcast ? [latestBroadcast] : [];
   }, [visibleBroadcasts]);
 
   const center = home
@@ -121,7 +118,7 @@ export default function ResidentMapScreen({ navigation }: Props) {
       <GradientHeader
         eyebrow="YOUR BARANGAY"
         title="Broadcast map"
-        subtitle="Published alerts and affected areas"
+        subtitle="Latest published alert and affected area"
         onBack={() => navigation.goBack()}
       />
       <View style={styles.mapWrap}>
