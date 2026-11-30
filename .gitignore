@@ -31,3 +31,6 @@ venv/
 
 # Generated Android builds
 *.apk
+
+# Expo generated native project (recreated by prebuild)
+mobile-app/android/
