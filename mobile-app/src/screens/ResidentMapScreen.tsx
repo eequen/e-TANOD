@@ -234,6 +234,16 @@ export default function ResidentMapScreen({ navigation }: Props) {
           originWhitelist={["*"]}
           onLoadEnd={syncLiveLocation}
         />
+        <View style={styles.legend}>
+          <View style={styles.legendRow}>
+            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Evacuate }]} />
+            <Txt size={10}>Evacuate</Txt>
+            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Advisory }]} />
+            <Txt size={10}>Advisory</Txt>
+            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR["All clear"] }]} />
+            <Txt size={10}>All clear</Txt>
+          </View>
+        </View>
         <View style={styles.mapInfo}>
           <View style={styles.infoRow}>
             <MapPin size={16} color={colors.maroon} />
@@ -261,14 +271,6 @@ export default function ResidentMapScreen({ navigation }: Props) {
           <Txt size={9} color={colors.muted}>
             Live location is not saved. Map tiles are from OpenStreetMap.
           </Txt>
-          <View style={styles.legendRow}>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Evacuate }]} />
-            <Txt size={10}>Evacuate</Txt>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Advisory }]} />
-            <Txt size={10}>Advisory</Txt>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR["All clear"] }]} />
-            <Txt size={10}>All clear</Txt>
-          </View>
         </View>
         {(loading || notice || locationNotice || !map.hasAreas) && (
           <View style={styles.notice}>
@@ -309,9 +311,24 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   mapWrap: { flex: 1, position: "relative" },
   map: { flex: 1 },
-  mapInfo: {
+  legend: {
     position: "absolute",
     top: 10,
+    left: 10,
+    maxWidth: "90%",
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    shadowColor: "#1F140F",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  mapInfo: {
+    position: "absolute",
+    bottom: 10,
     left: 10,
     maxWidth: "90%",
     gap: 7,
@@ -331,9 +348,9 @@ const styles = StyleSheet.create({
   legendSwatch: { width: 10, height: 10, borderRadius: 2, marginLeft: 5 },
   notice: {
     position: "absolute",
-    left: 10,
+    top: 58,
     right: 10,
-    bottom: 10,
+    maxWidth: "70%",
     alignItems: "center",
     padding: 9,
     borderRadius: 8,
