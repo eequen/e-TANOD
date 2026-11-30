@@ -7,7 +7,6 @@ using BackendApi.Filters;
 using BackendApi.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Mvc;
 
 namespace BackendApi.Controllers;
 
