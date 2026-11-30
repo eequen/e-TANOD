@@ -28,3 +28,6 @@ venv/
 
 # OpenCode runtime state
 .brud/
+
+# Generated Android builds
+*.apk
