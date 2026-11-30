@@ -153,7 +153,7 @@ if (-not $psql) {
     }
   }
   # Incremental migrations (idempotent; safe on fresh and existing databases).
-  foreach ($migration in '003_broadcast_lifecycle.sql', '004_purok_zones.sql', '005_report_severity_responder.sql', '009_member_safe_status.sql', '010_evacuation_centers.sql') {
+  foreach ($migration in '003_broadcast_lifecycle.sql', '004_purok_zones.sql', '005_report_severity_responder.sql', '009_member_safe_status.sql', '010_evacuation_centers.sql', '010_report_submission_idempotency.sql') {
     & $psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f (Join-Path $PSScriptRoot "database\supabase\$migration")
     if ($LASTEXITCODE -ne 0) {
       Write-Host "  $migration FAILED - fix the errors above." -ForegroundColor Red
