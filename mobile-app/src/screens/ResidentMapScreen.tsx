@@ -4,14 +4,14 @@ import * as Location from "expo-location";
 import { WebView } from "react-native-webview";
 import { useIsFocused } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { LocateFixed, MapPin, Navigation } from "lucide-react-native";
+import { Layers, LocateFixed, MapPin, MapPinned, Navigation } from "lucide-react-native";
 import { GradientHeader } from "../components/GradientHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { usePolling } from "../hooks/usePolling";
 import { bulletinVisibleToPurok } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
-import { broadcastsApi, BroadcastFeedItem, getErrorMessage } from "../services/api";
+import { broadcastsApi, BroadcastFeedItem, evacuationCentersApi, EvacuationCenter, getErrorMessage } from "../services/api";
 import { buildMapHtml, esc, MapArea, MapPoint } from "../services/mapHtml";
 import { colors } from "../theme";
 
@@ -34,6 +34,10 @@ export default function ResidentMapScreen({ navigation }: Props) {
   const [initialLiveLocation, setInitialLiveLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [liveOn, setLiveOn] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const [showEvac, setShowEvac] = useState(false);
+  const [showBroadcastAreas, setShowBroadcastAreas] = useState(true);
+  const [evacCenters, setEvacCenters] = useState<EvacuationCenter[]>([]);
+  const [evacNotice, setEvacNotice] = useState<string | null>(null);
   const inFlight = useRef(false);
   const watchRef = useRef<Location.LocationSubscription | null>(null);
   const webViewRef = useRef<WebView | null>(null);
@@ -102,6 +106,21 @@ export default function ResidentMapScreen({ navigation }: Props) {
   useEffect(() => { void refreshBroadcasts(); }, [refreshBroadcasts]);
   usePolling(refreshBroadcasts, 10000);
 
+  // Shelter pins are static data; fetch once (and again when the screen refocuses).
+  useEffect(() => {
+    if (!isFocused) return;
+    let cancelled = false;
+    evacuationCentersApi.list()
+      .then((centers) => {
+        if (!cancelled) {
+          setEvacCenters(centers);
+          setEvacNotice(null);
+        }
+      })
+      .catch(() => { if (!cancelled) setEvacNotice("Couldn't load evacuation centers."); });
+    return () => { cancelled = true; };
+  }, [isFocused]);
+
   const visibleBroadcasts = useMemo(
     () => broadcasts.filter((item) => bulletinVisibleToPurok(item, home?.zone ?? null)),
     [broadcasts, home?.zone],
@@ -127,7 +146,7 @@ export default function ResidentMapScreen({ navigation }: Props) {
     const tracked: { latitude: number; longitude: number }[] = [];
     const include = (point: { latitude: number; longitude: number }) => { tracked.push(point); };
 
-    mapBroadcasts.forEach((item) => {
+    if (showBroadcastAreas) mapBroadcasts.forEach((item) => {
       const color = AREA_COLOR[item.kind as keyof typeof AREA_COLOR];
       const zone = item.zone;
       if (!color || !zone) return;
@@ -155,6 +174,21 @@ export default function ResidentMapScreen({ navigation }: Props) {
       }
     });
 
+    if (showEvac) {
+      evacCenters.forEach((center) => {
+        const detail = [center.address, center.barangay, center.municipality]
+          .filter(Boolean).join(", ");
+        points.push({
+          latitude: center.latitude,
+          longitude: center.longitude,
+          color: "#0f766e",
+          radius: 9,
+          title: center.name,
+          detail: esc(detail || "Evacuation center"),
+        });
+        include({ latitude: center.latitude, longitude: center.longitude });
+      });
+    }
     if (home) {
       points.push({
         latitude: home.latitude,
@@ -180,10 +214,14 @@ export default function ResidentMapScreen({ navigation }: Props) {
       };
     }
     return {
-      html: buildMapHtml(center, home ? 14 : 13, points, { fitBounds, areas }),
+      html: buildMapHtml(center, home ? 14 : 13, points, {
+        fitBounds,
+        areas,
+        zoomControlPosition: "bottomright",
+      }),
       hasAreas: areas.length > 0,
     };
-  }, [center.latitude, center.longitude, home, initialLiveLocation, mapBroadcasts]);
+  }, [center.latitude, center.longitude, home, initialLiveLocation, mapBroadcasts, showBroadcastAreas, showEvac, evacCenters]);
 
   const liveLocationScript = useMemo(() => {
     const coordinates = userLoc
@@ -221,7 +259,7 @@ export default function ResidentMapScreen({ navigation }: Props) {
       <GradientHeader
         eyebrow="YOUR BARANGAY"
         title="Resident map"
-        subtitle="Latest broadcast area, household and live location"
+        subtitle="Broadcast areas, shelters, household and live location"
         onBack={() => navigation.goBack()}
       />
       <View style={styles.mapWrap}>
@@ -234,17 +272,45 @@ export default function ResidentMapScreen({ navigation }: Props) {
           originWhitelist={["*"]}
           onLoadEnd={syncLiveLocation}
         />
-        <View style={styles.legend}>
-          <View style={styles.legendRow}>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Evacuate }]} />
-            <Txt size={10}>Evacuate</Txt>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Advisory }]} />
-            <Txt size={10}>Advisory</Txt>
-            <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR["All clear"] }]} />
-            <Txt size={10}>All clear</Txt>
+        {showBroadcastAreas && (
+          <View style={styles.legend}>
+            <View style={styles.legendRow}>
+              <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Evacuate }]} />
+              <Txt size={10}>Evacuate</Txt>
+              <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR.Advisory }]} />
+              <Txt size={10}>Advisory</Txt>
+              <View style={[styles.legendSwatch, { backgroundColor: AREA_COLOR["All clear"] }]} />
+              <Txt size={10}>All clear</Txt>
+            </View>
           </View>
-        </View>
+        )}
         <View style={styles.mapInfo}>
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={() => setShowEvac((on) => !on)}
+              style={({ pressed }) => [styles.layerChip, showEvac && styles.layerChipOn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: showEvac }}
+              accessibilityLabel={showEvac ? "Hide evacuation centers" : "Show evacuation centers"}
+            >
+              <MapPinned size={14} color={showEvac ? "#0f766e" : colors.text} />
+              <Txt size={10} weight="semibold">
+                {showEvac ? "Hide shelters" : "Show shelters"}
+              </Txt>
+            </Pressable>
+            <Pressable
+              onPress={() => setShowBroadcastAreas((on) => !on)}
+              style={({ pressed }) => [styles.layerChip, showBroadcastAreas && styles.layerChipOn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: showBroadcastAreas }}
+              accessibilityLabel={showBroadcastAreas ? "Hide broadcast areas" : "Show broadcast areas"}
+            >
+              <Layers size={14} color={showBroadcastAreas ? colors.maroon : colors.text} />
+              <Txt size={10} weight="semibold">
+                {showBroadcastAreas ? "Hide broadcast areas" : "Show broadcast areas"}
+              </Txt>
+            </Pressable>
+          </View>
           <View style={styles.infoRow}>
             <MapPin size={16} color={colors.maroon} />
             <Txt size={11} weight="semibold">
@@ -272,13 +338,13 @@ export default function ResidentMapScreen({ navigation }: Props) {
             Live location is not saved. Map tiles are from OpenStreetMap.
           </Txt>
         </View>
-        {(loading || notice || locationNotice || !map.hasAreas) && (
+        {(loading || notice || locationNotice || evacNotice || (!map.hasAreas && showBroadcastAreas)) && (
           <View style={styles.notice}>
-            {loading && !notice && !locationNotice
+            {loading && !notice && !locationNotice && !evacNotice
               ? <ActivityIndicator size="small" color={colors.maroon} />
-              : <Txt size={11} color={notice || locationNotice ? colors.red : colors.muted} style={styles.noticeText}>
-                {[notice, locationNotice].filter(Boolean).join(" ") ||
-                  (map.hasAreas ? "" : "No mapped broadcast areas right now.")}
+              : <Txt size={11} color={notice || locationNotice || evacNotice ? colors.red : colors.muted} style={styles.noticeText}>
+                {[notice, locationNotice, evacNotice].filter(Boolean).join(" ") ||
+                  (map.hasAreas || !showBroadcastAreas ? "" : "No mapped broadcast areas right now.")}
               </Txt>}
           </View>
         )}
@@ -341,6 +407,19 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  layerChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  layerChipOn: { backgroundColor: "#e7f6f4", borderColor: "#0f766e" },
   infoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   liveToggle: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 2 },
   liveText: { gap: 2 },

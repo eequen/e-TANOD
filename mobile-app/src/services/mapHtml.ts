@@ -43,12 +43,18 @@ export function buildMapHtml(
     interactive?: boolean;
     fitBounds?: { minLat: number; minLng: number; maxLat: number; maxLng: number } | null;
     areas?: MapArea[];
+    zoomControlPosition?: "topleft" | "bottomright";
   } = {},
 ): string {
   const interactive = options.interactive !== false;
+  const zoomPosition = options.zoomControlPosition ?? "topleft";
   const mapOptions = interactive
-    ? "{zoomControl:true}"
+    ? `{zoomControl:false${zoomPosition === "bottomright" ? ",attributionControl:false" : ""}}`
     : "{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,keyboard:false,boxZoom:false}";
+  const zoomScript = interactive ? `L.control.zoom({position:'${zoomPosition}'}).addTo(map);` : "";
+  const attributionScript = interactive && zoomPosition === "bottomright"
+    ? `L.control.attribution({position:'bottomleft'}).addTo(map);`
+    : "";
   const fit = options.fitBounds
     ? `map.fitBounds([[${options.fitBounds.minLat},${options.fitBounds.minLng}],[${options.fitBounds.maxLat},${options.fitBounds.maxLng}]],{padding:[36,36],maxZoom:16});`
     : "";
@@ -63,6 +69,7 @@ export function buildMapHtml(
     + `.leaflet-tooltip.own-label:before{display:none}</style></head><body><div id="m"></div>`
     + `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>`
     + `var map=L.map('m',${mapOptions}).setView([${center.latitude},${center.longitude}],${zoom});window.__etanodResidentMap=map;`
+    + zoomScript + attributionScript
     + `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);`
     + `var PTS=${JSON.stringify(points)};`
     + `var ARS=${areas};`

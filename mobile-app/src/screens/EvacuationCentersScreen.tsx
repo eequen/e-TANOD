@@ -5,7 +5,7 @@ import { CommonActions } from "@react-navigation/native";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import * as Location from "expo-location";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MapPin, Navigation } from "lucide-react-native";
+import { LocateFixed, MapPin, Navigation } from "lucide-react-native";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
@@ -46,25 +46,28 @@ export default function EvacuationCentersScreen({ navigation }: Props) {
   const [centers, setCenters] = useState<EvacuationCenter[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [source, setSource] = useState<"household" | "gps">("household");
 
   const load = useCallback(async () => {
     let reference: { latitude: number; longitude: number } | undefined;
     let usingGps = false;
 
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.granted) {
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        reference = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        };
-        usingGps = true;
+    if (source === "gps") {
+      try {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.granted) {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          reference = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+          usingGps = true;
+        }
+      } catch {
+        // Permission denied or no GPS fix — fall back to the household below.
       }
-    } catch {
-      // Permission denied or no GPS fix — fall back to the household below.
     }
 
     if (!reference && session?.household) {
@@ -77,17 +80,19 @@ export default function EvacuationCentersScreen({ navigation }: Props) {
     try {
       const data = await evacuationCentersApi.list(reference, 10);
       setCenters(data);
-      setNotice(
-        usingGps || !reference
-          ? null
-          : "Showing distances from your household. Enable location to use where you are.",
-      );
+      if (source === "gps" && !usingGps) {
+        setNotice("Using household location — live location unavailable.");
+      } else if (source === "household" && !session?.household) {
+        setNotice("Household location is not linked — showing all centers.");
+      } else {
+        setNotice(null);
+      }
     } catch {
       setNotice("Couldn't load evacuation centers. Please try again.");
     } finally {
       setLoading(false);
     }
-  }, [session?.household?.householdId]);
+  }, [source, session?.household?.householdId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +122,36 @@ export default function EvacuationCentersScreen({ navigation }: Props) {
         contentTopGap={12}
         contentStyle={[styles.body, { paddingBottom: 120 + insets.bottom }]}
       >
+        <View style={styles.sourceSwitch}>
+          <Pressable
+            style={({ pressed }) => [styles.sourceOption, source === "household" && styles.sourceOptionOn, pressed && styles.pressed]}
+            onPress={() => setSource("household")}
+            accessibilityRole="button"
+            accessibilityState={{ selected: source === "household" }}
+            accessibilityLabel="Rank centers from my household"
+          >
+            <MapPin size={15} color={source === "household" ? ui.white : ui.muted} />
+            <Txt size={12} weight="semibold" color={source === "household" ? ui.white : ui.muted}>
+              Household
+            </Txt>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.sourceOption, source === "gps" && styles.sourceOptionOn, pressed && styles.pressed]}
+            onPress={() => setSource("gps")}
+            accessibilityRole="button"
+            accessibilityState={{ selected: source === "gps" }}
+            accessibilityLabel="Rank centers from my live GPS location"
+          >
+            <LocateFixed size={15} color={source === "gps" ? ui.white : ui.muted} />
+            <Txt size={12} weight="semibold" color={source === "gps" ? ui.white : ui.muted}>
+              Live GPS
+            </Txt>
+          </Pressable>
+        </View>
+        <Txt size={10} color={colors.muted} style={styles.sourceCaption}>
+          {source === "gps" ? "Sorted from your live location" : "Sorted from your household"}
+        </Txt>
+
         <Pressable
           style={({ pressed }) => [styles.openMapButton, pressed && styles.pressed]}
           onPress={openMap}
@@ -210,6 +245,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
   },
+  sourceSwitch: {
+    height: 40,
+    flexDirection: "row",
+    padding: 3,
+    borderRadius: 100,
+    backgroundColor: "#e9e9ea",
+  },
+  sourceOption: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 100,
+  },
+  sourceOptionOn: { backgroundColor: colors.maroonDark },
+  sourceCaption: { textAlign: "center", marginTop: -6 },
   openMapButton: {
     height: 44,
     flexDirection: "row",
