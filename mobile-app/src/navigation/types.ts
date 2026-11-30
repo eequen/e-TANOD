@@ -11,7 +11,8 @@ export type RootStackParamList = {
 
   // Full screen flows (no bottom bar)
   ReportStatus: { reportId?: number } | undefined;
-  ReportSubmitted: { reportId: number };
+  ReportSubmitted: { reportId?: number; queuedId?: string };
+  PendingReports: undefined;
   FamilyHeadcount: undefined;
   ResidentMap: undefined;
   BroadcastInbox: undefined;

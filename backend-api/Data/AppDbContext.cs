@@ -59,6 +59,8 @@ public class AppDbContext : DbContext
             entity.HasIndex(r => new { r.HouseholdId, r.CreatedAt }).HasDatabaseName("idx_reports_household_created");
             entity.HasIndex(r => new { r.Status, r.CreatedAt }).HasDatabaseName("idx_reports_status_created");
             entity.HasIndex(r => new { r.Latitude, r.Longitude }).HasDatabaseName("idx_reports_location");
+            entity.HasIndex(r => r.ClientSubmissionId).IsUnique()
+                .HasDatabaseName("ux_reports_client_submission_id");
             entity.HasOne(r => r.Account)
                 .WithMany()
                 .HasForeignKey(r => r.AccountId)

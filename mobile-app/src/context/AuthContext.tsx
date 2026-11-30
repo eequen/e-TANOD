@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { DeviceEventEmitter, Platform } from "react-native";
 import { authApi, Session, setResidentToken } from "../services/api";
+import { observeQueuedReports } from "../services/offlineReports";
 import { registerPushTokenWithBackend } from "../services/push";
 
 const SESSION_KEY = "etanod.session";
@@ -109,6 +110,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       void registerPushTokenWithBackend();
     }
   }, [session]);
+
+  useEffect(() => {
+    if (!session || Platform.OS === "web") return;
+    return observeQueuedReports(session.accountId);
+  }, [session?.accountId]);
 
   return <AuthContext.Provider value={{ session, loading, login, register, logout }}>{children}</AuthContext.Provider>;
 }

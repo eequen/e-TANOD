@@ -52,6 +52,7 @@ create table if not exists casualty_reports (
     latitude numeric(9,6) not null,
     longitude numeric(9,6) not null,
     photo_url text,
+    client_submission_id uuid,
     status text not null default 'Submitted' constraint chk_reports_status check (status in ('Submitted','Verified','Resolved','Rejected')),
     severity text constraint chk_reports_severity check (severity is null or severity in ('Minor','Moderate','Severe')),
     responder_name text,
@@ -62,6 +63,9 @@ create table if not exists casualty_reports (
     constraint chk_reports_latitude check (latitude between -90 and 90),
     constraint chk_reports_longitude check (longitude between -180 and 180)
 );
+alter table casualty_reports add column if not exists client_submission_id uuid;
+create unique index if not exists ux_reports_client_submission_id
+    on casualty_reports (client_submission_id) where client_submission_id is not null;
 create index if not exists idx_reports_account_created on casualty_reports (account_id, created_at);
 create index if not exists idx_reports_household_created on casualty_reports (household_id, created_at);
 create index if not exists idx_reports_status_created on casualty_reports (status, created_at);

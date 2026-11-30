@@ -36,6 +36,9 @@ public class CasualtyReport
     [Column("photo_url")]
     public string? PhotoUrl { get; set; }
 
+    [Column("client_submission_id")]
+    public Guid? ClientSubmissionId { get; set; }
+
     [Column("status")]
     public string Status { get; set; } = "Submitted";
 

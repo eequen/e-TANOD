@@ -12,7 +12,13 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
-import { DisasterType, getErrorMessage, reportsApi, uploadsApi } from "../services/api";
+import { DisasterType, getErrorMessage, isRetryableRequestError, reportsApi, uploadsApi } from "../services/api";
+import {
+  createReportSubmissionId,
+  enqueueOfflineReport,
+  isInternetAvailable,
+  syncQueuedReports,
+} from "../services/offlineReports";
 import { fonts } from "../theme";
 import FloodIcon from "../assets/icons/icon-flood.svg";
 import FireIcon from "../assets/icons/icon-fire.svg";
@@ -175,17 +181,48 @@ export default function ReportCasualtyScreen({ navigation }: Props) {
         }
         location = fix;
       }
-      const photoUrl = photo ? await uploadsApi.photo(photo.uri, photo.mimeType, photo.fileName) : null;
-      const created = await reportsApi.create({
+      const payload = {
         accountId: session.accountId,
         householdId: household.householdId,
+        clientSubmissionId: createReportSubmissionId(),
         disasterType: disaster,
         description: description.trim(),
         latitude: round6(location.latitude),
         longitude: round6(location.longitude),
-        photoUrl,
-      });
-      navigation.navigate("ReportSubmitted", { reportId: created.reportId });
+      };
+
+      if (Platform.OS !== "web" && !(await isInternetAvailable())) {
+        const queued = await enqueueOfflineReport(payload, photo);
+        void syncQueuedReports(session.accountId).catch((syncError: unknown) => {
+          console.warn("[offline reports] sync could not start", getErrorMessage(syncError));
+        });
+        navigation.navigate("ReportSubmitted", { queuedId: queued.queueId });
+        return;
+      }
+
+      let photoUrl: string | null = null;
+      try {
+        photoUrl = photo
+          ? await uploadsApi.photo(photo.uri, photo.mimeType, photo.fileName)
+          : null;
+        const created = await reportsApi.create({ ...payload, photoUrl });
+        navigation.navigate("ReportSubmitted", { reportId: created.reportId });
+      } catch (cause) {
+        if (Platform.OS !== "web" && isRetryableRequestError(cause)) {
+          try {
+            const queued = await enqueueOfflineReport({ ...payload, photoUrl }, photo);
+            void syncQueuedReports(session.accountId).catch((syncError: unknown) => {
+              console.warn("[offline reports] sync could not start", getErrorMessage(syncError));
+            });
+            navigation.navigate("ReportSubmitted", { queuedId: queued.queueId });
+            return;
+          } catch (saveError) {
+            setError(`The report could not be sent or saved on this device. ${getErrorMessage(saveError)}`);
+            return;
+          }
+        }
+        throw cause;
+      }
     } catch (cause) {
       setError(getErrorMessage(cause));
     } finally {

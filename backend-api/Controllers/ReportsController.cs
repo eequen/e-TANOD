@@ -100,6 +100,19 @@ public class ReportsController : ControllerBase
             return Forbid();
         }
 
+        if (request.ClientSubmissionId is Guid submissionId)
+        {
+            var existing = await _dbContext.CasualtyReports
+                .AsNoTracking()
+                .FirstOrDefaultAsync(report => report.ClientSubmissionId == submissionId);
+            if (existing is not null)
+            {
+                return existing.AccountId == accountId
+                    ? Ok(ToDto(existing))
+                    : Conflict("This report submission identifier is already in use.");
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(request.Description))
         {
             return BadRequest("Description is required.");
@@ -164,12 +177,27 @@ public class ReportsController : ControllerBase
             Latitude = request.Latitude,
             Longitude = request.Longitude,
             PhotoUrl = request.PhotoUrl,
+            ClientSubmissionId = request.ClientSubmissionId,
             CreatedAt = DateTime.UtcNow,
             Status = "Submitted",
         };
 
         _dbContext.CasualtyReports.Add(report);
-        await _dbContext.SaveChangesAsync();
+        try
+        {
+            await _dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (request.ClientSubmissionId is Guid retrySubmissionId)
+        {
+            _dbContext.Entry(report).State = EntityState.Detached;
+            var existing = await _dbContext.CasualtyReports
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.ClientSubmissionId == retrySubmissionId);
+            if (existing is null) throw;
+            return existing.AccountId == accountId
+                ? Ok(ToDto(existing))
+                : Conflict("This report submission identifier is already in use.");
+        }
 
         return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, ToDto(report));
     }

@@ -19,8 +19,10 @@ const ui = {
 
 export default function ReportSubmittedScreen({ navigation, route }: Props) {
   const [reference, setReference] = useState<string | null>(null);
+  const isQueued = Boolean(route.params.queuedId);
 
   useEffect(() => {
+    if (typeof route.params.reportId !== "number") return;
     reportsApi.get(route.params.reportId)
       .then((report) => setReference(`RPT-${String(report.reportId).padStart(5, "0")}`))
       .catch(() => setReference(null));
@@ -32,17 +34,19 @@ export default function ReportSubmittedScreen({ navigation, route }: Props) {
         <View
           style={styles.iconSlot}
           accessible
-          accessibilityLabel="Report submitted successfully"
+          accessibilityLabel={isQueued ? "Report saved offline" : "Report submitted successfully"}
         >
           <ReportSubmittedIcon width={72} height={72} />
         </View>
 
         <Txt size={24} weight="bold" color={ui.text} accessibilityRole="header" style={styles.title}>
-          Report Submitted
+          {isQueued ? "Report saved offline" : "Report Submitted"}
         </Txt>
 
         <Txt size={14} color={ui.muted} style={styles.body}>
-          Your report has been successfully submitted. Track your status as responders are making their way to you.
+          {isQueued
+            ? "It is saved on this device and will be sent automatically when a connection is available. The barangay has not received it yet."
+            : "Your report has been successfully submitted. Track your status as responders are making their way to you."}
         </Txt>
 
         {reference && (
@@ -58,12 +62,17 @@ export default function ReportSubmittedScreen({ navigation, route }: Props) {
 
         <View style={styles.actions}>
           <Pressable
-            onPress={() => navigation.replace("ReportStatus", { reportId: route.params.reportId })}
+            onPress={() => {
+              if (isQueued) navigation.navigate("PendingReports");
+              else if (typeof route.params.reportId === "number") {
+                navigation.replace("ReportStatus", { reportId: route.params.reportId });
+              }
+            }}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, styles.statusButton, pressed && styles.pressed]}
           >
             <Txt size={14} weight="semibold" color={ui.white}>
-              View report status
+              {isQueued ? "View saved reports" : "View report status"}
             </Txt>
           </Pressable>
           <Pressable

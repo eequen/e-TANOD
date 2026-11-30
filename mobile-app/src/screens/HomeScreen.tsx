@@ -20,7 +20,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { ChevronRight, MapPin, Megaphone, Search } from "lucide-react-native";
+import { ChevronRight, CloudUpload, MapPin, Megaphone, Search } from "lucide-react-native";
 import Svg, {
   Defs,
   LinearGradient as SvgLinearGradient,
@@ -45,6 +45,7 @@ import { useUnreadBulletins } from "../hooks/useUnreadBulletins";
 import { RootStackParamList } from "../navigation/types";
 import { buildMapHtml, esc, MapPoint } from "../services/mapHtml";
 import { pushPayloadOf } from "../services/push";
+import { getQueuedReports, subscribeToQueuedReports } from "../services/offlineReports";
 import { colors, fonts } from "../theme";
 import type { MainTabParamList } from "../navigation/MainTabs";
 
@@ -269,6 +270,19 @@ export default function HomeScreen() {
   const [search, setSearch] = React.useState("");
   const firstName = session?.member?.firstName ?? "Resident";
   const unreadBulletins = useUnreadBulletins();
+  const [pendingReportCount, setPendingReportCount] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!session) return;
+    const refresh = () => {
+      void getQueuedReports(session.accountId)
+        .then((reports) => setPendingReportCount(reports.length))
+        .catch(() => console.warn("[offline reports] pending count unavailable"));
+    };
+    refresh();
+    const subscription = subscribeToQueuedReports(refresh);
+    return () => subscription.remove();
+  }, [session?.accountId]);
 
   // Tap a push notification → jump to the bulletin feed or the report it
   // concerns. Covers both a warm tap (listener) and a cold start (last
@@ -382,6 +396,25 @@ export default function HomeScreen() {
           <ChevronRight size={18} color={colors.muted} />
         </Pressable>
 
+        {pendingReportCount > 0 && (
+          <Pressable
+            style={({ pressed }) => [styles.pendingReportsCard, pressed && styles.pressed]}
+            onPress={() => navigation.navigate("PendingReports")}
+            accessibilityRole="button"
+          >
+            <CloudUpload size={20} color={colors.maroon} />
+            <View style={styles.pendingReportsText}>
+              <Txt size={13} weight="bold" color={colors.text}>
+                {pendingReportCount} saved report{pendingReportCount === 1 ? "" : "s"}
+              </Txt>
+              <Txt size={11} color={colors.muted}>
+                Tap to check upload status
+              </Txt>
+            </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </Pressable>
+        )}
+
         <Txt size={20} weight="bold" style={styles.servicesTitle}>
           Services
         </Txt>
@@ -487,6 +520,19 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
+  pendingReportsCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 62,
+    marginTop: 12,
+    paddingHorizontal: 15,
+    borderRadius: 14,
+    backgroundColor: colors.blush,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pendingReportsText: { flex: 1, gap: 3 },
   bulletinIcon: {
     width: 44,
     height: 44,

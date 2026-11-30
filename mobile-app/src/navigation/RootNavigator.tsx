@@ -14,6 +14,7 @@ import PreDisasterToolkitScreen from "../screens/PreDisasterToolkitScreen";
 import ResidentMapScreen from "../screens/ResidentMapScreen";
 import ReportStatusScreen from "../screens/ReportStatusScreen";
 import ReportSubmittedScreen from "../screens/ReportSubmittedScreen";
+import PendingReportsScreen from "../screens/PendingReportsScreen";
 import RegisterScreen from "../screens/RegisterScreen";
 import ReportCasualtyScreen from "../screens/ReportCasualtyScreen";
 import WelcomeScreen from "../screens/WelcomeScreen";
@@ -44,6 +45,7 @@ export default function RootNavigator() {
           {/* Full-screen flows that should hide the bottom bar */}
           <Stack.Screen name="ReportCasualty" component={ReportCasualtyScreen} />
           <Stack.Screen name="ReportSubmitted" component={ReportSubmittedScreen} />
+          <Stack.Screen name="PendingReports" component={PendingReportsScreen} />
           <Stack.Screen name="ReportStatus" component={ReportStatusScreen} />
           <Stack.Screen name="FamilyHeadcount" component={FamilyHeadcountScreen} />
           <Stack.Screen name="ResidentMap" component={ResidentMapScreen} />

@@ -50,4 +50,4 @@ public record ResidentMapReportDto(decimal Latitude, decimal Longitude, string P
 
 public record CreateCasualtyReportRequest(
     int AccountId, int HouseholdId, string? DisasterType, string? PriorityTag, string? Description,
-    decimal Latitude, decimal Longitude, string? PhotoUrl);
+    decimal Latitude, decimal Longitude, string? PhotoUrl, Guid? ClientSubmissionId);

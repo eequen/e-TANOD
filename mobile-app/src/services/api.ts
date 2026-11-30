@@ -194,6 +194,7 @@ export type DisasterType = "Fire" | "Typhoon" | "Landslide" | "Flood";
 export interface CreateReportPayload {
   accountId: number;
   householdId: number;
+  clientSubmissionId?: string;
   disasterType: DisasterType;
   description: string;
   latitude: number;
@@ -438,6 +439,13 @@ export function getErrorMessage(error: unknown): string {
     }
     return GENERIC_ERROR;
   }
+
   if (error instanceof Error) console.warn("[api] unexpected request error", error.name);
   return GENERIC_ERROR;
+}
+
+export function isRetryableRequestError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return status === undefined || status === 401 || status === 429 || status >= 500;
 }
