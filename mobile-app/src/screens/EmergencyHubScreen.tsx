@@ -83,17 +83,17 @@ function HubCard({
       accessibilityLabel={accessibilityLabel}
     >
       <View style={[styles.iconBg, { backgroundColor: iconBg }]}>
-        <Icon size={28} color={tint} />
+        <Icon size={34} color={tint} />
       </View>
       <View style={styles.copy}>
-        <Txt size={16} weight="bold" color={ui.text} style={styles.title}>
+        <Txt size={18} weight="bold" color={ui.text} style={styles.title}>
           {title}
         </Txt>
-        <Txt size={12} color={ui.muted} style={styles.description}>
+        <Txt size={13} color={ui.muted} style={styles.description}>
           {description}
         </Txt>
       </View>
-      <ChevronRight size={22} color={ui.muted} />
+      <ChevronRight size={26} color={ui.muted} />
     </Pressable>
   );
 }
@@ -112,34 +112,34 @@ const styles = StyleSheet.create({
   choices: {
     flexGrow: 1,
     justifyContent: "center",
-    gap: 18,
-    paddingVertical: 12,
+    gap: 22,
+    paddingVertical: 16,
   },
   card: {
-    minHeight: 96,
+    minHeight: 132,
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    padding: 18,
-    borderRadius: 18,
+    gap: 16,
+    padding: 22,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: ui.border,
     backgroundColor: ui.white,
     shadowColor: "#1f140f",
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    shadowOpacity: 0.09,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
   },
   iconBg: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
+    width: 68,
+    height: 68,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },
-  copy: { flex: 1, gap: 4 },
-  title: { fontFamily: fonts.workSansBold, fontSize: 17 },
-  description: { fontFamily: fonts.nunitoRegular, lineHeight: 17 },
+  copy: { flex: 1, gap: 6 },
+  title: { fontFamily: fonts.workSansBold, fontSize: 19 },
+  description: { fontFamily: fonts.nunitoRegular, lineHeight: 19 },
   pressed: { opacity: 0.85 },
 });
