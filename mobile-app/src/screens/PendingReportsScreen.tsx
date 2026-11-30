@@ -141,16 +141,19 @@ export default function PendingReportsScreen({ navigation }: Props) {
               </Txt>
             )}
             <View style={styles.actions}>
-              {item.status === "failed" && (
+              {item.status !== "syncing" && (
                 <Pressable
                   onPress={() => void retry(item)}
                   disabled={busyId === item.queueId}
                   style={[styles.actionButton, styles.retryButton]}
                   accessibilityRole="button"
+                  accessibilityLabel={item.status === "failed" ? "Retry report" : "Resubmit report"}
                 >
                   <RotateCw size={15} color={colors.white} />
                   <Txt size={12} weight="semibold" color={colors.white}>
-                    {busyId === item.queueId ? "Retrying…" : "Retry"}
+                    {busyId === item.queueId
+                      ? item.status === "failed" ? "Retrying…" : "Resubmitting…"
+                      : item.status === "failed" ? "Retry" : "Resubmit"}
                   </Txt>
                 </Pressable>
               )}

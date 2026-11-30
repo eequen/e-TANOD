@@ -242,8 +242,11 @@ export async function syncQueuedReports(accountId: number): Promise<void> {
 
 export async function retryQueuedReport(queueId: string, accountId: number): Promise<void> {
   const queued = await getQueuedReports(accountId);
-  if (!queued.some((item) => item.queueId === queueId && item.status === "failed")) return;
-  await updateQueuedReport(queueId, (item) => ({ ...item, status: "pending", lastError: null }));
+  const report = queued.find((item) => item.queueId === queueId);
+  if (!report || report.status === "syncing") return;
+  if (report.status === "failed") {
+    await updateQueuedReport(queueId, (item) => ({ ...item, status: "pending", lastError: null }));
+  }
   await syncQueuedReports(accountId);
 }
 
