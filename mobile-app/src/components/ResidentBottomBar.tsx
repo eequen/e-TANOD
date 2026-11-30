@@ -8,7 +8,7 @@ import {
   LayoutChangeEvent,
 } from "react-native";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { House, Phone, UserRound } from "lucide-react-native";
+import { House, ShieldAlert, UserRound } from "lucide-react-native";
 
 const ACTIVE_COLOR = "#E8890C";
 const INACTIVE_COLOR = "#FFFFFF";
@@ -17,7 +17,7 @@ const BAR_BORDER = "#C4C4C8";
 
 const TABS = [
   { key: "Home", label: "Home", Icon: House },
-  { key: "SOS", label: "SOS", Icon: Phone },
+  { key: "Emergency", label: "Emergency", Icon: ShieldAlert },
   { key: "Profile", label: "Profile", Icon: UserRound },
 ] as const;
 

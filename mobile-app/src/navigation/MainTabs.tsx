@@ -1,13 +1,13 @@
 import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import HomeScreen from "../screens/HomeScreen";
-import EmergencyPhonebookScreen from "../screens/EmergencyPhonebookScreen";
+import EmergencyStack from "./EmergencyStack";
 import ProfileStack from "./ProfileStack";
 import { ResidentBottomBar } from "../components/ResidentBottomBar";
 
 export type MainTabParamList = {
   Home: undefined;
-  SOS: undefined;
+  Emergency: undefined;
   Profile: undefined;
 };
 
@@ -23,7 +23,7 @@ export default function MainTabs() {
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="SOS" component={EmergencyPhonebookScreen} />
+      <Tab.Screen name="Emergency" component={EmergencyStack} />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>
   );

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Location from "expo-location";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Check, Navigation } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import type { SvgProps } from "react-native-svg";
 import WaterIcon from "../assets/icons/Water.svg";
 import RteFoodIcon from "../assets/icons/RTE-Food.svg";
@@ -14,13 +13,11 @@ import DocumentsIcon from "../assets/icons/icon-documents.svg";
 import MedicinesIcon from "../assets/icons/Medicines.svg";
 import ClothesIcon from "../assets/icons/icon-clothes.svg";
 import HygieneIcon from "../assets/icons/icon-hygiene.svg";
-import EvacuationCenterIcon from "../assets/icons/icon-evacuation.svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/CollapsingHeader";
 import { Txt } from "../components/Txt";
 import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
-import { evacuationCentersApi, EvacuationCenter } from "../services/api";
 import { fonts } from "../theme";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PreDisasterToolkit">;
@@ -35,21 +32,6 @@ const GO_BAG: { key: string; label: string; icon: React.ComponentType<SvgProps> 
   { key: "clothes", label: "Clothes", icon: ClothesIcon },
   { key: "hygiene", label: "Hygiene supplies", icon: HygieneIcon },
 ];
-
-function formatDistance(meters: number): string {
-  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
-}
-
-const FACILITY_LABEL: Record<string, string> = {
-  school: "School",
-  coliseum: "Coliseum",
-  community_center: "Community center",
-  church: "Church",
-  municipal_hall: "City hall",
-  barangay_hall: "Barangay hall",
-  covered_court: "Covered court",
-  other: "Shelter",
-};
 
 const ui = {
   background: "#f5f4f2",
@@ -69,9 +51,6 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
   const { session } = useAuth();
   const storageKey = `etanod.gobag.${session?.accountId ?? "guest"}`;
   const [checked, setChecked] = useState<string[]>([]);
-  const [centers, setCenters] = useState<EvacuationCenter[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(storageKey)
@@ -85,33 +64,8 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
     AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => undefined);
   };
 
-  // Fetch nearest centers from the resident's reference point (live GPS if on,
-  // otherwise household). Matches the map screen behavior.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const ref = session?.household
-          ? { latitude: session.household.latitude, longitude: session.household.longitude }
-          : undefined;
-        const data = await evacuationCentersApi.list(ref, 10);
-        if (!cancelled) {
-          setCenters(data);
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [session?.household?.householdId]);
-
   const total = GO_BAG.length;
   const done = GO_BAG.filter((item) => checked.includes(item.key)).length;
-
-  const navigate = (name: string) => {
-    void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`);
-  };
 
   return (
     <View style={styles.screen}>
@@ -126,9 +80,6 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
       >
         <View style={styles.card}>
           <View style={styles.cardHeading}>
-            <View style={styles.stepCircle}>
-              <Txt size={16} weight="bold" color={ui.red} style={styles.workSansText}>1</Txt>
-            </View>
             <Txt size={22} weight="bold" color={ui.text} style={[styles.cardTitle, styles.workSansText]}>
               Go-Bag Checklist
             </Txt>
@@ -168,78 +119,6 @@ export default function PreDisasterToolkitScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.cardHeading}>
-            <View style={styles.stepCircle}>
-              <Txt size={16} weight="bold" color={ui.red} style={styles.workSansText}>2</Txt>
-            </View>
-            <Txt size={22} weight="bold" color={ui.text} style={[styles.cardTitle, styles.workSansText]}>
-              Evacuation Centers
-            </Txt>
-          </View>
-          <Txt size={14} color={ui.muted} style={styles.bodyText}>
-            Nearest active shelters sorted by distance from your household
-          </Txt>
-          {loading ? (
-            <View style={styles.loading}><Txt size={13} color={ui.muted}>Loading centers…</Txt></View>
-          ) : centers.length === 0 ? (
-            <View style={styles.empty}><Txt size={13} color={ui.muted}>No active centers found</Txt></View>
-          ) : (
-            <View style={styles.centerList}>
-              {centers.map((center, idx) => (
-                <Pressable
-                  key={center.centerId}
-                  style={styles.centerItem}
-                  onPress={() => navigate(center.name)}
-                  accessibilityRole="button"
-                >
-                  <View style={styles.centerIconBg}>
-                    <EvacuationCenterIcon width={26} height={26} color={ui.teal} />
-                  </View>
-                  <View style={styles.centerInfo} testID={`evac-center-${center.centerId}`}>
-                    <View style={styles.centerHeader}>
-                      <Txt size={15} weight="semibold" color={ui.text} style={styles.nunitoSemibold}>
-                        {idx + 1}. {center.name}
-                      </Txt>
-                      <Txt size={11} weight="semibold" color={ui.teal} style={styles.nunitoSemibold}>
-                        {center.facilityType ? FACILITY_LABEL[center.facilityType] ?? center.facilityType : "Shelter"}
-                      </Txt>
-                    </View>
-                    <View style={styles.centerMeta}>
-                      {center.address && (
-                        <Txt size={12} color={ui.muted} style={styles.bodyText}>{center.address}</Txt>
-                      )}
-                      {center.barangay && (
-                        <Txt size={12} color={ui.muted} style={styles.bodyText}>
-                          {center.barangay}, {center.municipality}
-                        </Txt>
-                      )}
-                      <View style={styles.metaRow}>
-                        {center.distanceMeters !== null && (
-                          <Txt size={12} weight="semibold" color={ui.teal} style={styles.nunitoSemibold}>
-                            {formatDistance(center.distanceMeters)}
-                          </Txt>
-                        )}
-                        {center.capacity && (
-                          <Txt size={12} color={ui.muted} style={styles.bodyText}>
-                            Capacity ~{center.capacity}
-                          </Txt>
-                        )}
-                      </View>
-                    </View>
-                  </View>
-                  <Pressable
-                    style={styles.navigateBtn}
-                    onPress={(e) => { e.stopPropagation(); navigate(center.name); }}
-                    accessibilityLabel={`Navigate to ${center.name}`}
-                  >
-                    <Navigation size={18} color={ui.white} />
-                  </Pressable>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </View>
       </CollapsingHeader>
     </View>
   );
@@ -273,14 +152,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  stepCircle: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 17,
-    backgroundColor: ui.peach,
   },
   cardTitle: { flex: 1, lineHeight: 28 },
   workSansText: { fontFamily: fonts.workSansBold },
@@ -317,37 +188,4 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: ui.red },
   checkboxOff: { backgroundColor: ui.muted },
-  loading: { alignItems: "center", padding: 16 },
-  empty: { alignItems: "center", padding: 16 },
-  centerList: { gap: 12 },
-  centerItem: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: ui.border,
-    backgroundColor: ui.white,
-  },
-  centerIconBg: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#e7f6f4",
-  },
-  centerInfo: { flex: 1, gap: 4 },
-  centerHeader: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  centerMeta: { gap: 2 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  navigateBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: ui.dark,
-  },
 });

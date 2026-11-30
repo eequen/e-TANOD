@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
   Image,
   ImageSourcePropType,
@@ -22,10 +22,10 @@ import { CollapsingHeader, PROFILE_HEADER_DESIGN } from "../components/Collapsin
 import { Txt } from "../components/Txt";
 import { CATEGORIES, dial } from "../data/emergencyContacts";
 import type { Category, Contact } from "../data/emergencyContacts";
-import type { MainTabParamList } from "../navigation/MainTabs";
+import type { EmergencyStackParamList } from "../navigation/EmergencyStack";
 import { colors, fonts, gradients } from "../theme";
 
-type Props = BottomTabScreenProps<MainTabParamList, "SOS">;
+type Props = NativeStackScreenProps<EmergencyStackParamList, "Phonebook">;
 
 const CONTACT_LOGOS: Record<string, ImageSourcePropType[]> = {
   "tabangao-ambulong": [
