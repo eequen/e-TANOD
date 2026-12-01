@@ -123,6 +123,25 @@ public class ReportsController : ControllerBase
             }
         }
 
+        // One open report per resident: a repeat submission is refused until the
+        // barangay closes the previous one (Resolved or Rejected). This must stay
+        // AFTER the idempotency block above, otherwise a harmless retry of an
+        // existing submission would be rejected by its own report.
+        var openReport = await _dbContext.CasualtyReports
+            .AsNoTracking()
+            .Where(report => report.AccountId == accountId &&
+                             (report.Status == "Submitted" || report.Status == "Verified"))
+            .OrderByDescending(report => report.ReportId)
+            .Select(report => new { report.ReportId, report.Status })
+            .FirstOrDefaultAsync();
+
+        if (openReport is not null)
+        {
+            return Conflict(
+                $"You already have an open report (T-{openReport.ReportId}) that is still {openReport.Status}. " +
+                "Please wait for the barangay to verify or close it before sending another report.");
+        }
+
         if (string.IsNullOrWhiteSpace(request.Description))
         {
             return BadRequest("Description is required.");
