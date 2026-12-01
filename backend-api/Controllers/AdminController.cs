@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -27,16 +28,20 @@ public class AdminController : ControllerBase
     private static readonly string[] BroadcastStatuses = { "Queued", "Sent", "Revoked" };
     private static readonly string[] Disasters = { "Fire", "Typhoon", "Landslide", "Flood" };
     private static readonly TimeSpan PhilippineOffset = TimeSpan.FromHours(8);
+    /// <summary>CamelCase so the SSE payload matches the dashboard's ReportArrival type.</summary>
+    private static readonly JsonSerializerOptions StreamJsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
     private readonly PushNotificationService _push;
+    private readonly ReportNotifier _notifier;
 
-    public AdminController(AppDbContext db, IConfiguration configuration, PushNotificationService push)
+    public AdminController(AppDbContext db, IConfiguration configuration, PushNotificationService push, ReportNotifier notifier)
     {
         _db = db;
         _configuration = configuration;
         _push = push;
+        _notifier = notifier;
     }
 
     [HttpGet("reports")]
@@ -45,6 +50,65 @@ public class AdminController : ControllerBase
         var reports = await ReportsWithReporter().OrderByDescending(report => report.CreatedAt).ToListAsync();
         var (_, clusterOf) = BuildClusters(reports);
         return Ok(reports.Select(report => ToReportDto(report, clusterOf[report.ReportId])).ToList());
+    }
+
+    /// <summary>
+    /// Server-sent events: pushes each newly submitted report to every open
+    /// dashboard in real time. The dashboard reads it with fetch (EventSource
+    /// cannot send the admin bearer token). A comment frame every 25 seconds
+    /// keeps proxies from dropping an idle stream.
+    /// </summary>
+    [HttpGet("reports/stream")]
+    public async Task StreamReports(CancellationToken cancellationToken)
+    {
+        Response.Headers.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-cache";
+        Response.Headers["X-Accel-Buffering"] = "no";
+
+        var channel = _notifier.Subscribe();
+        try
+        {
+            // "retry" tells browsers how long to wait if the stream drops.
+            await Response.WriteAsync("retry: 3000\n\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+
+            // One pending wait is kept across iterations: calling WaitToReadAsync
+            // again while a heartbeat is outstanding would race the first wait.
+            Task<bool>? pendingWait = null;
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                pendingWait ??= channel.Reader.WaitToReadAsync(cancellationToken).AsTask();
+                var heartbeat = Task.Delay(TimeSpan.FromSeconds(25), cancellationToken);
+                if (await Task.WhenAny(pendingWait, heartbeat) == heartbeat)
+                {
+                    await Response.WriteAsync(": heartbeat\n\n", cancellationToken);
+                    await Response.Body.FlushAsync(cancellationToken);
+                    continue; // reuse the still-pending wait
+                }
+
+                if (!await pendingWait) break; // writer completed — nothing more will arrive
+                pendingWait = null;
+
+                while (channel.Reader.TryRead(out var arrival))
+                {
+                    var json = JsonSerializer.Serialize(arrival, StreamJsonOptions);
+                    await Response.WriteAsync($"event: report\ndata: {json}\n\n", cancellationToken);
+                    await Response.Body.FlushAsync(cancellationToken);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Admin closed the tab; expected.
+        }
+        catch (IOException)
+        {
+            // Connection dropped mid-write; expected.
+        }
+        finally
+        {
+            _notifier.Unsubscribe(channel);
+        }
     }
 
     [HttpPatch("reports/{id:int}/status")]

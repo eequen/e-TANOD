@@ -65,6 +65,7 @@ builder.Services.AddHttpClient("expo-push", client => client.Timeout = TimeSpan.
 builder.Services.AddSingleton<AiBriefService>();
 builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddSingleton<BarangayBoundary>();
+builder.Services.AddSingleton<ReportNotifier>();
 builder.Services.AddHostedService<BroadcastPublishWorker>();
 builder.Services.AddDbContext<AppDbContext>(options =>
 {

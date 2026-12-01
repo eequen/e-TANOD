@@ -25,6 +25,24 @@ export type AdminReport = {
   resolvedBy: "resident" | "admin" | null;
 };
 
+/**
+ * One report pushed over GET /api/admin/reports/stream the moment a resident
+ * submits it. Mirrors the backend's ReportArrival record (camelCase JSON).
+ */
+export type ReportArrival = {
+  reportId: number;
+  ticket: string;
+  clusterId: string;
+  disasterType: string | null;
+  priority: Priority;
+  description: string | null;
+  reporterName: string;
+  zone: string | null;
+  address: string | null;
+  photoUrl: string | null;
+  createdAt: string;
+};
+
 export type Responder = {
   responderId: number;
   name: string;

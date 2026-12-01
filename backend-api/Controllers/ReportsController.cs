@@ -9,6 +9,7 @@ using BackendApi.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace BackendApi.Controllers;
 
@@ -22,12 +23,21 @@ public class ReportsController : ControllerBase
     private readonly AppDbContext _dbContext;
     private readonly BarangayBoundary _boundary;
     private readonly IWebHostEnvironment _environment;
+    private readonly ReportNotifier _notifier;
+    private readonly ILogger<ReportsController> _logger;
 
-    public ReportsController(AppDbContext dbContext, BarangayBoundary boundary, IWebHostEnvironment environment)
+    public ReportsController(
+        AppDbContext dbContext,
+        BarangayBoundary boundary,
+        IWebHostEnvironment environment,
+        ReportNotifier notifier,
+        ILogger<ReportsController> logger)
     {
         _dbContext = dbContext;
         _boundary = boundary;
         _environment = environment;
+        _notifier = notifier;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -199,7 +209,56 @@ public class ReportsController : ControllerBase
                 : Conflict("This report submission identifier is already in use.");
         }
 
+        await PublishArrivalAsync(report, account);
+
         return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, ToDto(report));
+    }
+
+    /// <summary>
+    /// Pushes a just-created report to every open admin dashboard (SSE stream).
+    /// Best-effort: a notification failure must never fail the resident's submission.
+    /// </summary>
+    private async Task PublishArrivalAsync(CasualtyReport report, Account account)
+    {
+        try
+        {
+            var household = await _dbContext.Households.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.HouseholdId == report.HouseholdId);
+
+            // Same grouping the dashboard uses, so the card links to the right cluster.
+            var points = await _dbContext.CasualtyReports.AsNoTracking()
+                .Select(item => new { item.ReportId, item.DisasterType, item.Status, item.Latitude, item.Longitude })
+                .ToListAsync();
+            var group = ClusterService.Group(points
+                .Select(item => new ClusterPoint(
+                    item.ReportId, item.DisasterType, item.Status,
+                    (double)item.Latitude, (double)item.Longitude))
+                .ToList())
+                .FirstOrDefault(members => members.Contains(report.ReportId));
+            var clusterId = ClusterService.ClusterId(group is { Count: > 0 } ? group[0] : report.ReportId);
+
+            var member = account.Member;
+            var reporterName = member is not null
+                ? $"{member.FirstName} {member.LastName}"
+                : account.Username ?? "Unknown";
+
+            _notifier.Publish(new ReportArrival(
+                report.ReportId,
+                $"T-{report.ReportId}",
+                clusterId,
+                report.DisasterType,
+                report.PriorityTag,
+                report.Description,
+                reporterName,
+                household?.Zone,
+                household?.Address,
+                report.PhotoUrl,
+                report.CreatedAt));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not push report {ReportId} to the admin stream.", report.ReportId);
+        }
     }
 
     /// <summary>Resident-side confirmation that the issue has been handled.</summary>

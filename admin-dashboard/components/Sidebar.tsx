@@ -6,6 +6,7 @@ import { Activity, ChevronsLeft, ChevronsRight, FileText, Map, Megaphone, Networ
 import Logo from "./Logo";
 import { BARANGAY } from "@/lib/config";
 import { useSession } from "./AuthGate";
+import { useNotifications } from "./ReportNotifications";
 import { clearSession } from "@/lib/api";
 
 const NAV = [
@@ -23,6 +24,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const session = useSession();
+  const { unread } = useNotifications();
   const [collapsed, setCollapsed] = useState(false);
 
   // Restore the saved preference after mount (localStorage is unavailable
@@ -60,6 +62,11 @@ export default function Sidebar() {
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className={`nav-item ${pathname.startsWith(href) ? "active" : ""}`} title={collapsed ? label : undefined}>
             <Icon size={18} aria-hidden />{!collapsed && <span>{label}</span>}
+            {href === "/reports" && unread > 0 && (
+              <b className="nav-badge" aria-label={`${unread} unread reports`}>
+                {unread > 99 ? "99+" : unread}
+              </b>
+            )}
           </Link>
         ))}
       </nav>
