@@ -16,7 +16,7 @@
 #     $env:LLM_API_KEY = "your-free-key"
 #     $env:LLM_BASE_URL = "https://api.groq.com/openai/v1"    # default
 #     $env:LLM_MODEL    = "openai/gpt-oss-120b"               # default
-#   See ai-service/README.md. Without a key the service still works
+#   Without a key the service still works
 #   and returns a data draft built from the same figures, so the demo
 #   never fails.
 # ============================================================
